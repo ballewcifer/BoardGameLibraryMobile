@@ -1,0 +1,135 @@
+name: Build APK
+
+# Push a version tag (e.g. v1.19.9) to build the Android APK via EAS Build and
+# publish a GitHub Release. Manual runs (Actions tab → Run workflow) build only,
+# without publishing a release.
+#
+# Required GitHub Secrets:
+#   EXPO_TOKEN    — Expo account access token for EAS Build authentication
+#                   Create at: https://expo.dev/accounts/[you]/settings/access-tokens
+#   BGG_APP_TOKEN — BGG application token, injected as EXPO_PUBLIC_BGG_TOKEN
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+# Opt into Node.js 24 for all actions now, ahead of the June 2026 deadline.
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: 'true'
+
+jobs:
+  # ── Android APK via EAS Build ────────────────────────────────────────────────
+  build-mobile:
+    name: Mobile app (Android APK)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Set up Expo + EAS CLI
+        uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+
+      - name: Extract version from tag
+        id: ver
+        shell: bash
+        run: |
+          if [[ "${GITHUB_REF_NAME}" == v* ]]; then
+            echo "VERSION=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+          else
+            echo "VERSION=0.0.0" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Stamp app.json version
+        run: |
+          node -e "
+            const fs = require('fs');
+            const cfg = JSON.parse(fs.readFileSync('app.json', 'utf8'));
+            cfg.expo.version = '${{ steps.ver.outputs.VERSION }}';
+            fs.writeFileSync('app.json', JSON.stringify(cfg, null, 2));
+          "
+
+      - name: Create artifacts directory
+        run: mkdir -p "${{ github.workspace }}/artifacts"
+
+      - name: Build Android APK (EAS cloud)
+        env:
+          # Injected into the JS bundle as process.env.EXPO_PUBLIC_BGG_TOKEN
+          EXPO_PUBLIC_BGG_TOKEN: ${{ secrets.BGG_APP_TOKEN }}
+        run: |
+          # Cloud build on EAS. `--json` implies `--non-interactive` and makes eas
+          # WAIT for the build to finish, then print the completed build object(s)
+          # to stdout. `--output` is only valid for `--local` builds, so for a
+          # cloud build we read the artifact URL from the JSON and curl it down.
+          eas build --platform android --profile preview --json --non-interactive \
+            > "$RUNNER_TEMP/eas-build.json"
+          APK_URL=$(node -e "const d=require('$RUNNER_TEMP/eas-build.json'); const b=Array.isArray(d)?d[0]:d; const u=b&&b.artifacts&&b.artifacts.applicationArchiveUrl; if(!u){console.error('Could not find artifacts.applicationArchiveUrl in EAS output'); process.exit(1);} console.log(u);")
+          echo "Downloading APK from EAS: $APK_URL"
+          curl -L --fail -o "${{ github.workspace }}/artifacts/BoardGameLibraryMobile-v${{ steps.ver.outputs.VERSION }}.apk" "$APK_URL"
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: mobile-apk
+          path: artifacts/BoardGameLibraryMobile-v${{ steps.ver.outputs.VERSION }}.apk
+          if-no-files-found: error
+
+  # ── GitHub Release ───────────────────────────────────────────────────────────
+  release:
+    name: Create Release
+    needs: [build-mobile]
+    runs-on: ubuntu-22.04
+    timeout-minutes: 15
+    if: startsWith(github.ref, 'refs/tags/v') && needs.build-mobile.result == 'success'
+
+    permissions:
+      contents: write
+
+    steps:
+      - name: Extract version from tag
+        id: ver
+        run: echo "VERSION=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+
+      - name: Download mobile APK
+        uses: actions/download-artifact@v4
+        with:
+          name: mobile-apk
+          path: artifacts/
+
+      - name: Create Release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: Board Game Library Mobile v${{ steps.ver.outputs.VERSION }}
+          draft: false
+          prerelease: false
+          files: artifacts/*
+          body: |
+            ## Board Game Library — Mobile v${{ steps.ver.outputs.VERSION }}
+
+            ### Download
+            | Platform | File |
+            |----------|------|
+            | Android | `BoardGameLibraryMobile-v${{ steps.ver.outputs.VERSION }}.apk` |
+
+            Android APK can be sideloaded (enable "Install from unknown sources" in Settings).
+
+            ### What's included
+            - Full game library synced from BoardGameGeek
+            - Check-in / check-out member tracking
+            - Play log with date, players, and winner
+            - Favorites and complexity filters
+            - Offline — all data stored locally
