@@ -1,4 +1,5 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useState, useMemo } from 'react';
+import { useTheme, type Palette } from '../../lib/theme';
 import { View, Text, ScrollView, Image, TouchableOpacity, StyleSheet, Alert, Modal, TextInput, Pressable, KeyboardAvoidingView, Platform } from 'react-native';
 import { useLocalSearchParams, router, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -46,6 +47,8 @@ const FONT = {
 };
 
 export default function GameDetail() {
+  const DS = useTheme();
+  const s  = useMemo(() => makeStyles(DS), [DS]);
   const { id } = useLocalSearchParams<{ id: string }>();
   const bggId = parseInt(id, 10);
 
@@ -394,7 +397,7 @@ export default function GameDetail() {
   );
 }
 
-const s = StyleSheet.create({
+const makeStyles = (DS: Palette) => StyleSheet.create({
   container:        { flex: 1, backgroundColor: DS.bg },
   back:             { flexDirection: 'row', alignItems: 'center', gap: SP.xs, paddingHorizontal: SP.lg, paddingTop: 52, paddingBottom: SP.md, backgroundColor: DS.navy900, borderBottomWidth: 0 },
   backTxt:          { color: '#FFFFFF', fontSize: 16, fontWeight: '600' },

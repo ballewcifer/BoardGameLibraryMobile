@@ -1,4 +1,5 @@
-import { useCallback, useState, useEffect } from 'react';
+import { useCallback, useState, useEffect, useMemo } from 'react';
+import { useTheme, type Palette } from '../../lib/theme';
 import { View, Text, FlatList, TouchableOpacity, StyleSheet, RefreshControl, Alert, Modal, TextInput, Pressable } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as db from '../../lib/db';
@@ -43,6 +44,8 @@ const SP = { xs: 4, sm: 8, md: 12, lg: 16, xl: 20, xxl: 24, xxxl: 32 };
 const R  = { sm: 6, md: 10, lg: 14, pill: 999 };
 
 export default function History({ isActive = true }: { isActive?: boolean }) {
+  const DS = useTheme();
+  const s  = useMemo(() => makeStyles(DS), [DS]);
   const [loans, setLoans]           = useState<Loan[]>([]);
   const [filter, setFilter]         = useState<'all' | 'active' | 'returned'>('all');
   const [refreshing, setRefreshing] = useState(false);
@@ -243,7 +246,7 @@ export default function History({ isActive = true }: { isActive?: boolean }) {
   );
 }
 
-const s = StyleSheet.create({
+const makeStyles = (DS: Palette) => StyleSheet.create({
   container:       { flex: 1, backgroundColor: DS.bg },
 
   // Filter row

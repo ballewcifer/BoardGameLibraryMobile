@@ -3,9 +3,10 @@
  * Reads the same comma-separated string PlayerPicker produces, and offers each
  * listed player plus "All" (co-op win) and "None" (clear). Single-select.
  */
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { View, Text, TouchableOpacity, Modal, Pressable, FlatList, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useTheme, type Palette } from '../lib/theme';
 
 const DS = {
   blue600: '#1366C9',
@@ -25,6 +26,8 @@ interface Props {
 }
 
 export default function WinnerPicker({ players, value, onChange }: Props) {
+  const DS = useTheme();
+  const s  = useMemo(() => makeStyles(DS), [DS]);
   const [open, setOpen] = useState(false);
 
   const names = players.split(',').map(s => s.trim()).filter(Boolean);
@@ -84,7 +87,7 @@ export default function WinnerPicker({ players, value, onChange }: Props) {
   );
 }
 
-const s = StyleSheet.create({
+const makeStyles = (DS: Palette) => StyleSheet.create({
   trigger:     { borderWidth: 1, borderColor: DS.line200, borderRadius: R.md, padding: SP.md, marginBottom: SP.md, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: DS.surface },
   triggerTxt:  { fontSize: 15, color: DS.ink900, flex: 1 },
   placeholder: { fontSize: 15, color: DS.ink500, flex: 1 },

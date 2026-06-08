@@ -2,13 +2,14 @@
  * PlayerPicker — select existing members and/or type custom names.
  * Returns a comma-separated string of player names.
  */
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import {
   View, Text, TouchableOpacity, Modal, Pressable, TextInput,
   FlatList, StyleSheet,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import type { User } from '../lib/types';
+import { useTheme, type Palette } from '../lib/theme';
 
 const DS = {
   navy900: '#0E2A47',
@@ -39,6 +40,8 @@ interface Props {
 }
 
 export default function PlayerPicker({ users, value, onChange, label = 'Players' }: Props) {
+  const DS = useTheme();
+  const s  = useMemo(() => makeStyles(DS), [DS]);
   const [open, setOpen]     = useState(false);
   const [custom, setCustom] = useState('');
 
@@ -164,7 +167,7 @@ export default function PlayerPicker({ users, value, onChange, label = 'Players'
   );
 }
 
-const s = StyleSheet.create({
+const makeStyles = (DS: Palette) => StyleSheet.create({
   trigger: {
     borderWidth: 1,
     borderColor: DS.line200,

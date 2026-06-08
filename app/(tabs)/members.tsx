@@ -1,4 +1,5 @@
-import { useCallback, useState, useEffect } from 'react';
+import { useCallback, useState, useEffect, useMemo } from 'react';
+import { useTheme, type Palette } from '../../lib/theme';
 import { View, Text, FlatList, TouchableOpacity, StyleSheet, Modal, TextInput, Alert, Pressable, RefreshControl, KeyboardAvoidingView, Platform } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as db from '../../lib/db';
@@ -31,6 +32,8 @@ const SP = { xs: 4, sm: 8, md: 12, lg: 16, xl: 20, xxl: 24, xxxl: 32 };
 const R  = { sm: 6, md: 10, lg: 14, pill: 999 };
 
 export default function Members({ isActive = true }: { isActive?: boolean }) {
+  const DS = useTheme();
+  const s  = useMemo(() => makeStyles(DS), [DS]);
   const [users, setUsers]           = useState<User[]>([]);
   const [modalOpen, setModalOpen]   = useState(false);
   const [first, setFirst]           = useState('');
@@ -112,7 +115,7 @@ export default function Members({ isActive = true }: { isActive?: boolean }) {
   );
 }
 
-const s = StyleSheet.create({
+const makeStyles = (DS: Palette) => StyleSheet.create({
   container:    { flex: 1, backgroundColor: DS.bg },
   card:         { backgroundColor: DS.surface, borderRadius: R.lg, padding: SP.lg, flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: DS.line200, shadowColor: 'rgba(16,32,47,0.08)', shadowOpacity: 1, shadowOffset: { width: 0, height: 1 }, shadowRadius: 3, elevation: 2 },
   avatar:       { width: 44, height: 44, borderRadius: 22, backgroundColor: DS.navy900, alignItems: 'center', justifyContent: 'center', marginRight: SP.md },

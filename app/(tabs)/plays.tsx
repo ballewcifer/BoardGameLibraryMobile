@@ -1,4 +1,5 @@
-import { useCallback, useState, useEffect } from 'react';
+import { useCallback, useState, useEffect, useMemo } from 'react';
+import { useTheme, type Palette } from '../../lib/theme';
 import { View, Text, FlatList, TouchableOpacity, StyleSheet, Alert, Modal, TextInput, Pressable, RefreshControl, ScrollView, ActivityIndicator, KeyboardAvoidingView, Platform } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as db from '../../lib/db';
@@ -38,6 +39,8 @@ const SP = { xs: 4, sm: 8, md: 12, lg: 16, xl: 20, xxl: 24, xxxl: 32 };
 const R  = { sm: 6, md: 10, lg: 14, pill: 999 };
 
 export default function Plays({ isActive = true }: { isActive?: boolean }) {
+  const DS = useTheme();
+  const s  = useMemo(() => makeStyles(DS), [DS]);
   const [plays, setPlays]           = useState<Play[]>([]);
   const [games, setGames]           = useState<Game[]>([]);
   const [users, setUsers]           = useState<User[]>([]);
@@ -346,7 +349,7 @@ export default function Plays({ isActive = true }: { isActive?: boolean }) {
   );
 }
 
-const s = StyleSheet.create({
+const makeStyles = (DS: Palette) => StyleSheet.create({
   container:    { flex: 1, backgroundColor: DS.bg },
   count:        { paddingHorizontal: SP.lg, paddingVertical: SP.sm, color: DS.ink500, fontSize: 12 },
   card:         { backgroundColor: DS.surface, borderRadius: R.lg, borderWidth: 1, borderColor: DS.line200, padding: SP.lg, shadowColor: 'rgba(16,32,47,0.08)', shadowOpacity: 1, shadowOffset: { width: 0, height: 1 }, shadowRadius: 3, elevation: 2 },

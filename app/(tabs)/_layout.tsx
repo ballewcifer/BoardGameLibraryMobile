@@ -1,4 +1,4 @@
-﻿import { useRef, useState, useCallback } from 'react';
+﻿import { useRef, useState, useCallback, useMemo } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import PagerView from 'react-native-pager-view';
 import { Ionicons } from '@expo/vector-icons';
@@ -10,6 +10,7 @@ import GamesScreen     from './games';
 import MembersScreen   from './members';
 import HistoryScreen   from './history';
 import PlaysScreen     from './plays';
+import { useTheme, type Palette } from '../../lib/theme';
 
 const DS = {
   navy900: '#0E2A47',
@@ -45,6 +46,8 @@ const TABS = [
 ];
 
 export default function TabLayout() {
+  const DS = useTheme();
+  const s  = useMemo(() => makeStyles(DS), [DS]);
   const pagerRef               = useRef<PagerView>(null);
   const [activeIndex, setActive] = useState(0);
   const insets                 = useSafeAreaInsets();
@@ -95,7 +98,7 @@ export default function TabLayout() {
   );
 }
 
-const s = StyleSheet.create({
+const makeStyles = (DS: Palette) => StyleSheet.create({
   root:           { flex: 1, backgroundColor: DS.navy900 },
   pager:          { flex: 1, backgroundColor: DS.bg },
   page:           { flex: 1 },
