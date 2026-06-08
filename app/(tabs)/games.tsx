@@ -63,6 +63,13 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
   const [filter, setFilter]         = useState<'all' | 'available' | 'out' | 'favs'>('all');
   const [refreshing, setRefreshing] = useState(false);
 
+  // Multi-collection
+  const [collections, setCollections]           = useState<db.Collection[]>([]);
+  const [gcMap, setGcMap]                         = useState<Record<number, number[]>>({});
+  const [activeCollection, setActiveCollection]   = useState<number | null>(null);
+  const [compareMode, setCompareMode]             = useState<'off' | 'shared' | 'only' | 'diff'>('off');
+  const [compareOther, setCompareOther]           = useState<number | null>(null);
+
   // Sync
   const [syncing, setSyncing]         = useState(false);
   const [syncMessage, setSyncMessage] = useState('');
@@ -94,10 +101,19 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
     setPlayCounts(db.playCounts());
   }, []);
 
+  const loadCollections = useCallback(() => {
+    const cols = db.listCollections().filter(c => c.game_count > 0);
+    setCollections(cols);
+    setGcMap(db.gameCollectionMap());
+    setActiveCollection(prev => (prev != null && !cols.some(c => c.id === prev) ? null : prev));
+    setCompareOther(prev => (prev != null && !cols.some(c => c.id === prev) ? null : prev));
+  }, []);
+
   const load = useCallback((q = search) => {
     loadGames(q);
     loadLoans();
-  }, [loadGames, loadLoans, search]);
+    loadCollections();
+  }, [loadGames, loadLoans, loadCollections, search]);
 
   // Reload whenever this tab is active AND the screen (re)gains focus — e.g.
   // returning from the game detail after a favorite or check-out change, or
@@ -146,6 +162,9 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
           own: 1, is_expansion: g.is_expansion ? 1 : 0,
         });
       }
+      // Link the synced games to this username's collection
+      const cid = db.getOrCreateCollection(settings.bgg_username, settings.bgg_username);
+      db.replaceCollectionGames(cid, collection.map(g => g.bgg_id));
       load();
       setSyncMessage(`✓ Synced ${collection.length} games`);
       setTimeout(() => setSyncMessage(''), 3500);
@@ -260,11 +279,26 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
     runSync();
   };
 
+  const collectionPass = (g: Game): boolean => {
+    if (collections.length < 2) return true;
+    const member = gcMap[g.bgg_id] || [];
+    if (compareMode === 'shared') return collections.every(c => member.includes(c.id));
+    if (compareMode === 'only')
+      return activeCollection != null && member.length === 1 && member[0] === activeCollection;
+    if (compareMode === 'diff') {
+      if (activeCollection == null || compareOther == null) return true;
+      return member.includes(activeCollection) && !member.includes(compareOther);
+    }
+    // 'off' — show the active collection (or everything on "All")
+    if (activeCollection == null) return true;
+    return member.includes(activeCollection);
+  };
+
   const filtered = games.filter(g => {
-    if (filter === 'favs')      return !!g.is_favorite;
-    if (filter === 'available') return !openLoans[g.bgg_id];
-    if (filter === 'out')       return !!openLoans[g.bgg_id];
-    return true; // 'all'
+    if (filter === 'favs' && !g.is_favorite) return false;
+    if (filter === 'available' && openLoans[g.bgg_id]) return false;
+    if (filter === 'out' && !openLoans[g.bgg_id]) return false;
+    return collectionPass(g);
   });
 
   // Normalise protocol-relative URLs stored before the https fix
@@ -322,6 +356,50 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
           <Text style={[s.filterChipTxt, filter === 'favs' && s.filterChipFavTxt]}>★ Favs</Text>
         </TouchableOpacity>
       </View>
+
+      {/* Library tabs + comparison — only when ≥2 collections exist */}
+      {collections.length >= 2 && (
+        <View style={s.collBar}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.collScroll}>
+            <TouchableOpacity
+              style={[s.collChip, activeCollection === null && s.collChipActive]}
+              onPress={() => { setActiveCollection(null); if (compareMode === 'only' || compareMode === 'diff') setCompareMode('off'); }}>
+              <Text style={[s.collChipTxt, activeCollection === null && s.collChipTxtActive]}>All</Text>
+            </TouchableOpacity>
+            {collections.map(col => (
+              <TouchableOpacity key={col.id}
+                style={[s.collChip, activeCollection === col.id && s.collChipActive]}
+                onPress={() => setActiveCollection(col.id)}>
+                <Text style={[s.collChipTxt, activeCollection === col.id && s.collChipTxtActive]}>{col.name} ({col.game_count})</Text>
+              </TouchableOpacity>
+            ))}
+          </ScrollView>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.cmpScroll}>
+            {(([['off', 'Compare: Off'], ['shared', 'Shared by all'], ['only', 'Only in this'], ['diff', 'In this, not in…']]) as [typeof compareMode, string][]).map(([m, label]) => (
+              <TouchableOpacity key={m}
+                style={[s.cmpChip, compareMode === m && s.cmpChipActive]}
+                onPress={() => {
+                  setCompareMode(m);
+                  if ((m === 'only' || m === 'diff') && activeCollection === null && collections.length) setActiveCollection(collections[0].id);
+                }}>
+                <Text style={[s.cmpChipTxt, compareMode === m && s.cmpChipTxtActive]}>{label}</Text>
+              </TouchableOpacity>
+            ))}
+          </ScrollView>
+          {compareMode === 'diff' && (
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.cmpScroll}>
+              <Text style={s.vsLabel}>not in:</Text>
+              {collections.filter(c => c.id !== activeCollection).map(col => (
+                <TouchableOpacity key={col.id}
+                  style={[s.cmpChip, compareOther === col.id && s.cmpChipActive]}
+                  onPress={() => setCompareOther(col.id)}>
+                  <Text style={[s.cmpChipTxt, compareOther === col.id && s.cmpChipTxtActive]}>{col.name}</Text>
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
+          )}
+        </View>
+      )}
 
       <Text style={s.count}>{filtered.length} game{filtered.length !== 1 ? 's' : ''}</Text>
 
@@ -533,6 +611,20 @@ const s = StyleSheet.create({
 
   // Count label
   count: { paddingHorizontal: SP.lg, paddingBottom: SP.xs, color: DS.ink500, fontSize: 12 },
+
+  // Collection (library) bar + comparison
+  collBar:        { paddingTop: SP.xs },
+  collScroll:     { paddingHorizontal: SP.lg, gap: SP.xs, alignItems: 'center' },
+  collChip:       { paddingHorizontal: SP.md, paddingVertical: SP.xs + 1, borderRadius: R.pill, backgroundColor: DS.surface, borderWidth: 1, borderColor: DS.line200 },
+  collChipActive: { backgroundColor: DS.blue600, borderColor: DS.blue600 },
+  collChipTxt:    { fontSize: 13, fontWeight: '700', color: DS.ink600 },
+  collChipTxtActive: { color: '#fff' },
+  cmpScroll:      { paddingHorizontal: SP.lg, gap: SP.xs, alignItems: 'center', paddingTop: SP.xs },
+  cmpChip:        { paddingHorizontal: SP.sm + 2, paddingVertical: SP.xs, borderRadius: R.pill, backgroundColor: DS.line100 },
+  cmpChipActive:  { backgroundColor: DS.blue050, borderWidth: 1, borderColor: '#B9D3F2' },
+  cmpChipTxt:     { fontSize: 12, fontWeight: '600', color: DS.ink600 },
+  cmpChipTxtActive: { color: DS.blue700 },
+  vsLabel:        { fontSize: 12, color: DS.ink500, alignSelf: 'center', marginRight: SP.xs },
 
   // Game card
   card:    { flex: 1, backgroundColor: DS.surface, borderRadius: R.lg, borderWidth: 1, borderColor: DS.line200, overflow: 'hidden', shadowColor: 'rgba(16,32,47,0.08)', shadowOpacity: 1, shadowOffset: { width: 0, height: 1 }, shadowRadius: 3, elevation: 2 },

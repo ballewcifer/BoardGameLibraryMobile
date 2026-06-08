@@ -79,6 +79,20 @@ export function initDb(): void {
       duration_minutes INTEGER,
       scores           TEXT
     );
+    CREATE TABLE IF NOT EXISTS collections (
+      id           INTEGER PRIMARY KEY AUTOINCREMENT,
+      name         TEXT NOT NULL,
+      bgg_username TEXT UNIQUE,
+      created_at   TEXT,
+      last_synced  TEXT
+    );
+    CREATE TABLE IF NOT EXISTS game_collections (
+      game_id       INTEGER NOT NULL REFERENCES games(bgg_id) ON DELETE CASCADE,
+      collection_id INTEGER NOT NULL REFERENCES collections(id) ON DELETE CASCADE,
+      PRIMARY KEY (game_id, collection_id)
+    );
+    CREATE INDEX IF NOT EXISTS idx_gc_collection ON game_collections(collection_id);
+    CREATE INDEX IF NOT EXISTS idx_gc_game       ON game_collections(game_id);
     PRAGMA foreign_keys = ON;
   `);
 }
@@ -143,6 +157,75 @@ export function setTags(bggId: number, tags: string): void {
 
 export function setMyComment(bggId: number, comment: string): void {
   getDb().runSync('UPDATE games SET my_comment = ? WHERE bgg_id = ?', [comment || null, bggId]);
+}
+
+// ── Collections (multi-collection support) ─────────────────────────────────────
+
+export interface Collection {
+  id: number;
+  name: string;
+  bgg_username: string | null;
+  game_count: number;
+}
+
+export function listCollections(): Collection[] {
+  return getDb().getAllSync<Collection>(
+    `SELECT col.id, col.name, col.bgg_username, COUNT(gc.game_id) AS game_count
+     FROM collections col
+     LEFT JOIN game_collections gc ON gc.collection_id = col.id
+     GROUP BY col.id ORDER BY col.name COLLATE NOCASE`
+  );
+}
+
+export function getOrCreateCollection(bggUsername: string | null, name?: string): number {
+  const db = getDb();
+  if (bggUsername) {
+    const row = db.getFirstSync<{ id: number }>(
+      'SELECT id FROM collections WHERE bgg_username = ?', [bggUsername]);
+    if (row) {
+      if (name) db.runSync('UPDATE collections SET name = ? WHERE id = ?', [name, row.id]);
+      return row.id;
+    }
+  }
+  const res = db.runSync(
+    'INSERT INTO collections (name, bgg_username, created_at) VALUES (?,?,?)',
+    [name || bggUsername || 'Collection', bggUsername ?? null, nowIso()]
+  );
+  return res.lastInsertRowId;
+}
+
+export function replaceCollectionGames(collectionId: number, gameIds: number[]): void {
+  const db = getDb();
+  db.runSync('DELETE FROM game_collections WHERE collection_id = ?', [collectionId]);
+  for (const gid of gameIds) {
+    db.runSync('INSERT OR IGNORE INTO game_collections (game_id, collection_id) VALUES (?,?)',
+      [gid, collectionId]);
+  }
+  db.runSync('UPDATE collections SET last_synced = ? WHERE id = ?', [nowIso(), collectionId]);
+}
+
+export function gameCollectionMap(): Record<number, number[]> {
+  const rows = getDb().getAllSync<{ game_id: number; collection_id: number }>(
+    'SELECT game_id, collection_id FROM game_collections');
+  const out: Record<number, number[]> = {};
+  for (const r of rows) {
+    if (!out[r.game_id]) out[r.game_id] = [];
+    out[r.game_id].push(r.collection_id);
+  }
+  return out;
+}
+
+export function ensureCollectionMigration(defaultUsername = '', defaultName = 'My Collection'): void {
+  const db = getDb();
+  const hasColl = db.getFirstSync<{ n: number }>('SELECT COUNT(*) AS n FROM collections')?.n ?? 0;
+  if (hasColl) return;
+  const hasGames = db.getFirstSync<{ n: number }>('SELECT COUNT(*) AS n FROM games WHERE own = 1')?.n ?? 0;
+  if (!hasGames) return;
+  const name = defaultName || defaultUsername || 'My Collection';
+  const cid = getOrCreateCollection(defaultUsername || null, name);
+  db.runSync(
+    'INSERT OR IGNORE INTO game_collections (game_id, collection_id) SELECT bgg_id, ? FROM games WHERE own = 1',
+    [cid]);
 }
 
 // ── Users ─────────────────────────────────────────────────────────────────────
