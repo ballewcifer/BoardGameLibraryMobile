@@ -1,6 +1,6 @@
 import { useCallback, useState, useEffect, useMemo } from 'react';
 import { useTheme, useThemeControls, THEME_NAMES, paletteFor, type Palette } from '../../lib/theme';
-import { View, Text, ScrollView, StyleSheet, TouchableOpacity, RefreshControl, Alert } from 'react-native';
+import { View, Text, ScrollView, StyleSheet, TouchableOpacity, RefreshControl, Alert, Modal, Pressable } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import * as db from '../../lib/db';
@@ -44,6 +44,7 @@ export default function Dashboard({ isActive = true }: { isActive?: boolean }) {
   const [topGames, setTopGames]     = useState<any[]>([]);
   const [topWins, setTopWins]       = useState<any[]>([]);
   const [refreshing, setRefreshing] = useState(false);
+  const [themePickerOpen, setThemePickerOpen] = useState(false);
 
   const load = useCallback(() => {
     setStats(db.statsSummary());
@@ -175,22 +176,35 @@ export default function Dashboard({ isActive = true }: { isActive?: boolean }) {
         {/* Colour theme */}
         <View style={s.card}>
           <Text style={s.sectionTitle}>Colour Theme</Text>
-          <View style={s.themeGrid}>
+          <TouchableOpacity style={s.themeDropdown} onPress={() => setThemePickerOpen(true)}
+            accessibilityRole="button" accessibilityLabel={`Colour theme, currently ${themeName}`}>
+            <View style={[s.themeDot, { backgroundColor: paletteFor(themeName).blue600 }]} />
+            <Text style={s.themeDropdownTxt}>{themeName}</Text>
+            <Ionicons name="chevron-down" size={18} color={DS.ink500} />
+          </TouchableOpacity>
+        </View>
+      </ScrollView>
+
+      <Modal visible={themePickerOpen} transparent animationType="slide" onRequestClose={() => setThemePickerOpen(false)} accessibilityViewIsModal={true}>
+        <Pressable style={s.overlay} onPress={() => setThemePickerOpen(false)} />
+        <View style={s.sheet}>
+          <View style={s.grab} />
+          <Text style={s.sheetTitle}>Colour Theme</Text>
+          <ScrollView style={{ maxHeight: 400 }}>
             {THEME_NAMES.map(name => {
               const active = name === themeName;
               return (
-                <TouchableOpacity key={name} style={s.themeSwatch} onPress={() => setTheme(name)}
+                <TouchableOpacity key={name} style={s.themeRow} onPress={() => { setTheme(name); setThemePickerOpen(false); }}
                   accessibilityRole="button" accessibilityState={{ selected: active }} accessibilityLabel={`${name} theme`}>
-                  <View style={[s.themeSwatchDot, { backgroundColor: paletteFor(name).blue600 }, active && s.themeSwatchDotActive]}>
-                    {active && <Ionicons name="checkmark" size={16} color="#fff" />}
-                  </View>
-                  <Text style={[s.themeSwatchLbl, active && s.themeSwatchLblActive]} numberOfLines={1}>{name}</Text>
+                  <View style={[s.themeRowDot, { backgroundColor: paletteFor(name).blue600 }]} />
+                  <Text style={s.themeRowTxt}>{name}</Text>
+                  {active && <Ionicons name="checkmark" size={18} color={DS.blue600} />}
                 </TouchableOpacity>
               );
             })}
-          </View>
+          </ScrollView>
         </View>
-      </ScrollView>
+      </Modal>
     </View>
   );
 }
@@ -223,10 +237,14 @@ const makeStyles = (DS: Palette) => StyleSheet.create({
   backupBtn:    { flex: 1, backgroundColor: DS.blue600, borderRadius: R.md, padding: SP.md, alignItems: 'center', gap: SP.xs },
   backupBtnTxt: { fontSize: 13, fontWeight: '600', color: DS.surface, textAlign: 'center' },
   backupBtnSub: { fontSize: 11, color: 'rgba(255,255,255,0.80)', textAlign: 'center' },
-  themeGrid:    { flexDirection: 'row', flexWrap: 'wrap', gap: SP.sm, marginTop: SP.xs },
-  themeSwatch:  { width: '30%', alignItems: 'center', gap: SP.xs, paddingVertical: SP.xs },
-  themeSwatchDot:       { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: 'transparent' },
-  themeSwatchDotActive: { borderColor: DS.ink900 },
-  themeSwatchLbl:       { fontSize: 11, color: DS.ink600, textAlign: 'center' },
-  themeSwatchLblActive: { color: DS.ink900, fontWeight: '700' },
+  themeDropdown:    { flexDirection: 'row', alignItems: 'center', gap: SP.sm, borderWidth: 1, borderColor: DS.line200, borderRadius: R.md, paddingVertical: SP.md, paddingHorizontal: SP.md, backgroundColor: DS.surface, marginTop: SP.xs },
+  themeDot:         { width: 20, height: 20, borderRadius: 10 },
+  themeDropdownTxt: { flex: 1, fontSize: 15, color: DS.ink900, fontWeight: '600' },
+  overlay:          { flex: 1, backgroundColor: 'rgba(11,26,42,0.35)' },
+  sheet:            { backgroundColor: DS.surface, borderTopLeftRadius: 18, borderTopRightRadius: 18, paddingHorizontal: SP.lg, paddingTop: SP.sm, paddingBottom: SP.xxxl },
+  grab:             { width: 40, height: 5, backgroundColor: DS.line200, borderRadius: R.pill, alignSelf: 'center', marginBottom: SP.md },
+  sheetTitle:       { fontSize: 17, fontWeight: '700', color: DS.ink900, marginBottom: SP.sm },
+  themeRow:         { flexDirection: 'row', alignItems: 'center', gap: SP.md, paddingVertical: SP.sm + 2 },
+  themeRowDot:      { width: 20, height: 20, borderRadius: 10 },
+  themeRowTxt:      { flex: 1, fontSize: 15, color: DS.ink900, fontWeight: '600' },
 });
