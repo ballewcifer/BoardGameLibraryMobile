@@ -11,7 +11,7 @@ import * as bgg from '../../lib/bgg';
 import { loadSettings, saveSettings } from '../../lib/settings';
 import { exportBackup, importBackup } from '../../lib/backup';
 import type { Game, Loan } from '../../lib/types';
-import { useTheme, useThemeControls, THEME_NAMES, paletteFor, type Palette } from '../../lib/theme';
+import { useTheme, type Palette } from '../../lib/theme';
 
 // Design tokens
 const DS = {
@@ -59,7 +59,6 @@ const GameThumb = memo(({ uri }: { uri: string }) => {
 export default function Games({ isActive = true }: { isActive?: boolean }) {
   const DS = useTheme();
   const s  = useMemo(() => makeStyles(DS), [DS]);
-  const { name: themeName, setTheme } = useThemeControls();
   const [games, setGames]           = useState<Game[]>([]);
   const [openLoans, setOpenLoans]   = useState<Record<number, Loan>>({});
   const [playCounts, setPlayCounts] = useState<Record<number, number>>({});
@@ -90,7 +89,6 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
   // Settings (behind ⋯)
   const [menuOpen, setMenuOpen]         = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [themeOpen, setThemeOpen]       = useState(false);
   const [bggUsername, setBggUsername]   = useState('');
   const [bggPassword, setBggPassword]   = useState('');
 
@@ -472,11 +470,6 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
             <Ionicons name="add-circle-outline" size={20} color={DS.blue600} />
             <Text style={s.menuTxt}>Add Game</Text>
           </TouchableOpacity>
-          <View style={s.menuDivider} />
-          <TouchableOpacity style={s.menuItem} onPress={() => { setMenuOpen(false); setThemeOpen(true); }} accessibilityRole="button" accessibilityLabel="Change colour theme">
-            <Ionicons name="color-palette-outline" size={20} color={DS.blue600} />
-            <Text style={s.menuTxt}>Colour Theme</Text>
-          </TouchableOpacity>
         </View>
       </Modal>
 
@@ -589,21 +582,6 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
         </KeyboardAvoidingView>
       </Modal>
 
-      {/* Colour theme picker */}
-      <Modal visible={themeOpen} transparent animationType="slide" onRequestClose={() => setThemeOpen(false)} accessibilityViewIsModal={true}>
-        <Pressable style={s.overlay} onPress={() => setThemeOpen(false)} />
-        <View style={s.sheet}>
-          <View style={s.grabHandle} />
-          <Text style={s.sheetTitle}>Colour Theme</Text>
-          {THEME_NAMES.map(name => (
-            <TouchableOpacity key={name} style={s.themeRow} onPress={() => { setTheme(name); setThemeOpen(false); }} accessibilityRole="button" accessibilityState={{ selected: name === themeName }}>
-              <View style={[s.themeDot, { backgroundColor: paletteFor(name).blue600 }]} />
-              <Text style={s.themeName}>{name}</Text>
-              {name === themeName && <Ionicons name="checkmark" size={18} color={DS.blue600} />}
-            </TouchableOpacity>
-          ))}
-        </View>
-      </Modal>
     </View>
   );
 }

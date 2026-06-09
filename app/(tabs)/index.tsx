@@ -1,5 +1,5 @@
 import { useCallback, useState, useEffect, useMemo } from 'react';
-import { useTheme, type Palette } from '../../lib/theme';
+import { useTheme, useThemeControls, THEME_NAMES, paletteFor, type Palette } from '../../lib/theme';
 import { View, Text, ScrollView, StyleSheet, TouchableOpacity, RefreshControl, Alert } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -37,6 +37,7 @@ const R  = { sm: 6, md: 10, lg: 14, pill: 999 };
 export default function Dashboard({ isActive = true }: { isActive?: boolean }) {
   const DS = useTheme();
   const s  = useMemo(() => makeStyles(DS), [DS]);
+  const { name: themeName, setTheme } = useThemeControls();
   const [stats, setStats]           = useState<Stats>({ total_games: 0, total_plays: 0, total_members: 0, checked_out: 0 });
   const [checkedOut, setCheckedOut] = useState<Loan[]>([]);
   const [recent, setRecent]         = useState<Play[]>([]);
@@ -170,6 +171,25 @@ export default function Dashboard({ isActive = true }: { isActive?: boolean }) {
             </TouchableOpacity>
           </View>
         </View>
+
+        {/* Colour theme */}
+        <View style={s.card}>
+          <Text style={s.sectionTitle}>Colour Theme</Text>
+          <View style={s.themeGrid}>
+            {THEME_NAMES.map(name => {
+              const active = name === themeName;
+              return (
+                <TouchableOpacity key={name} style={s.themeSwatch} onPress={() => setTheme(name)}
+                  accessibilityRole="button" accessibilityState={{ selected: active }} accessibilityLabel={`${name} theme`}>
+                  <View style={[s.themeSwatchDot, { backgroundColor: paletteFor(name).blue600 }, active && s.themeSwatchDotActive]}>
+                    {active && <Ionicons name="checkmark" size={16} color="#fff" />}
+                  </View>
+                  <Text style={[s.themeSwatchLbl, active && s.themeSwatchLblActive]} numberOfLines={1}>{name}</Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+        </View>
       </ScrollView>
     </View>
   );
@@ -203,4 +223,10 @@ const makeStyles = (DS: Palette) => StyleSheet.create({
   backupBtn:    { flex: 1, backgroundColor: DS.blue600, borderRadius: R.md, padding: SP.md, alignItems: 'center', gap: SP.xs },
   backupBtnTxt: { fontSize: 13, fontWeight: '600', color: DS.surface, textAlign: 'center' },
   backupBtnSub: { fontSize: 11, color: 'rgba(255,255,255,0.80)', textAlign: 'center' },
+  themeGrid:    { flexDirection: 'row', flexWrap: 'wrap', gap: SP.sm, marginTop: SP.xs },
+  themeSwatch:  { width: '30%', alignItems: 'center', gap: SP.xs, paddingVertical: SP.xs },
+  themeSwatchDot:       { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: 'transparent' },
+  themeSwatchDotActive: { borderColor: DS.ink900 },
+  themeSwatchLbl:       { fontSize: 11, color: DS.ink600, textAlign: 'center' },
+  themeSwatchLblActive: { color: DS.ink900, fontWeight: '700' },
 });
