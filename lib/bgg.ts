@@ -18,11 +18,13 @@ const parser = new XMLParser({
 
 // ── HTTP ──────────────────────────────────────────────────────────────────────
 
-async function fetchXml(url: string, attempts = 10, token?: string): Promise<any> {
+// withCookies must be true for collection requests (session cookies from loginBgg).
+// Public endpoints (/search, /thing) must use 'omit' — stale cookies cause 401.
+async function fetchXml(url: string, attempts = 10, token?: string, withCookies = false): Promise<any> {
   for (let i = 0; i < attempts; i++) {
     const headers: Record<string, string> = { 'User-Agent': UA };
     if (token) headers['Authorization'] = `Bearer ${token}`;
-    const res = await fetch(url, { headers, credentials: 'include' });
+    const res = await fetch(url, { headers, credentials: withCookies ? 'include' : 'omit' });
     if (res.status === 202) {
       // BGG is queuing the request — wait and retry
       await new Promise(r => setTimeout(r, 3000));
@@ -182,6 +184,7 @@ export async function fetchCollection(username: string, token?: string): Promise
     `${BASE}/collection?username=${encodeURIComponent(username)}&own=1&stats=1`,
     14,
     token,
+    true,  // send session cookies from loginBgg
   );
 
   const items: any[] = doc?.items?.item ?? [];
@@ -195,7 +198,7 @@ export async function fetchCollection(username: string, token?: string): Promise
   const results: GameDetails[] = [];
   for (let i = 0; i < ids.length; i += 20) {
     const batch = ids.slice(i, i + 20).join(',');
-    const batchDoc = await fetchXml(`${BASE}/thing?id=${batch}&stats=1`, 10, token);
+    const batchDoc = await fetchXml(`${BASE}/thing?id=${batch}&stats=1`, 10, token, true);
     const batchItems: any[] = batchDoc?.items?.item ?? [];
     for (const item of batchItems) {
       const links: any[] = item.link ?? [];
