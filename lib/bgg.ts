@@ -41,7 +41,8 @@ async function fetchXml(url: string, attempts = 10, token?: string, withCookies 
       }
       return doc;
     }
-    throw new Error(`BGG HTTP ${res.status}`);
+    const body = await res.text().catch(() => '');
+    throw new Error(`BGG HTTP ${res.status}${body ? ' — ' + body.slice(0, 120) : ''}`);
   }
   throw new Error('BGG is still processing — wait a moment and try again.');
 }

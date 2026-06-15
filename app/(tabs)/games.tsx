@@ -144,9 +144,11 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
     setSyncing(true);
     setSyncMessage('Connecting to BGG…');
     try {
-      // BG Stats approach: login for session cookies AND send Bearer token
-      // together — private collections work without making them public.
-      if (settings.bgg_password) {
+      // Login with password only when no app token is available.
+      // If a token is present it covers private collections, so we skip
+      // loginBgg — its session cookies linger in the native cookie jar and
+      // cause 401s on subsequent public /search and /thing requests.
+      if (settings.bgg_password && !settings.bgg_token) {
         setSyncMessage('Logging in to BGG…');
         await bgg.loginBgg(settings.bgg_username, settings.bgg_password);
       }

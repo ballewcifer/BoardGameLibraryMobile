@@ -2,6 +2,7 @@ import { useCallback, useState, useEffect, useMemo } from 'react';
 import { useTheme, useThemeControls, THEME_NAMES, paletteFor, type Palette } from '../../lib/theme';
 import { View, Text, ScrollView, StyleSheet, TouchableOpacity, RefreshControl, Alert, Modal, Pressable } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
+import Constants from 'expo-constants';
 import { Ionicons } from '@expo/vector-icons';
 import * as db from '../../lib/db';
 import { exportBackup, importBackup } from '../../lib/backup';
@@ -78,7 +79,10 @@ export default function Dashboard({ isActive = true, navigate }: { isActive?: bo
 
   return (
     <View style={{ flex: 1, backgroundColor: DS.bg }}>
-      <ScreenHeader title="🎲 Board Game Library" />
+      <ScreenHeader
+        title="🎲 Board Game Library"
+        right={<Text style={{ color: 'rgba(255,255,255,0.55)', fontSize: 12 }}>v{Constants.expoConfig?.version}</Text>}
+      />
 
       <ScrollView
         style={s.scroll}
