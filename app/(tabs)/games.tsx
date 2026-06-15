@@ -91,6 +91,7 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [bggUsername, setBggUsername]   = useState('');
   const [bggPassword, setBggPassword]   = useState('');
+  const [bggToken, setBggToken]         = useState('');
 
   // Separate loans/counts from games so loan changes never re-mount image components
   const loadGames = useCallback((q = search) => {
@@ -128,9 +129,9 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
     }, [isActive, load])
   );
 
-  // One-time: load the saved BGG username for the Settings sheet
+  // One-time: load saved BGG credentials for Settings sheet and API calls
   useEffect(() => {
-    loadSettings().then(s => { setBggUsername(s.bgg_username); });
+    loadSettings().then(s => { setBggUsername(s.bgg_username); setBggToken(s.bgg_token); });
   }, []);
 
   // ── Sync ──────────────────────────────────────────────────────────────────
@@ -195,7 +196,7 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
     setAddSelected(null);
     setAddDetails(null);
     try {
-      const results = await bgg.searchGames(addQuery.trim());
+      const results = await bgg.searchGames(addQuery.trim(), bggToken || undefined);
       setAddResults(results.slice(0, 30));
     } catch (e: any) {
       Alert.alert('Search failed', e.message ?? String(e));
@@ -209,7 +210,7 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
     setAddDetails(null);
     setAddSaving(false);
     try {
-      const details = await bgg.fetchGameDetails(result.bgg_id);
+      const details = await bgg.fetchGameDetails(result.bgg_id, bggToken || undefined);
       setAddDetails(details);
     } catch (e: any) {
       Alert.alert('Error loading details', e.message ?? String(e));
@@ -277,9 +278,10 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
   };
 
   const syncNow = async () => {
-    // Save the entered credentials (preserve the build-time token), then sync
     const existing = await loadSettings();
-    await saveSettings({ bgg_username: bggUsername.trim(), bgg_token: existing.bgg_token, bgg_password: bggPassword });
+    const token = existing.bgg_token;
+    await saveSettings({ bgg_username: bggUsername.trim(), bgg_token: token, bgg_password: bggPassword });
+    setBggToken(token);
     setSettingsOpen(false);
     runSync();
   };

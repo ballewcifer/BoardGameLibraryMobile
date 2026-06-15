@@ -108,10 +108,9 @@ export interface SearchResult {
   year?: number;
 }
 
-export async function searchGames(query: string): Promise<SearchResult[]> {
-  // BGG /search is public — no token needed (sending an invalid token causes 401)
+export async function searchGames(query: string, token?: string): Promise<SearchResult[]> {
   const params = new URLSearchParams({ query, type: 'boardgame,boardgameexpansion' });
-  const doc = await fetchXml(`${BASE}/search?${params}`, 8);
+  const doc = await fetchXml(`${BASE}/search?${params}`, 8, token);
   const items: any[] = doc?.items?.item ?? [];
   const results: SearchResult[] = items.map((item: any) => ({
     bgg_id: item._id,
@@ -145,9 +144,8 @@ export interface GameDetails {
   is_expansion: boolean;
 }
 
-export async function fetchGameDetails(bggId: number): Promise<GameDetails | null> {
-  // BGG /thing is public — no token needed (sending an invalid token causes 401)
-  const doc = await fetchXml(`${BASE}/thing?id=${bggId}&stats=1`, 10);
+export async function fetchGameDetails(bggId: number, token?: string): Promise<GameDetails | null> {
+  const doc = await fetchXml(`${BASE}/thing?id=${bggId}&stats=1`, 10, token);
   const items: any[] = doc?.items?.item ?? [];
   const item = items[0];
   if (!item) return null;
