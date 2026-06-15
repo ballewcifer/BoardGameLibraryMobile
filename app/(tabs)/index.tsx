@@ -34,7 +34,7 @@ const DS = {
 const SP = { xs: 4, sm: 8, md: 12, lg: 16, xl: 20, xxl: 24, xxxl: 32 };
 const R  = { sm: 6, md: 10, lg: 14, pill: 999 };
 
-export default function Dashboard({ isActive = true }: { isActive?: boolean }) {
+export default function Dashboard({ isActive = true, navigate }: { isActive?: boolean; navigate?: (i: number) => void }) {
   const DS = useTheme();
   const s  = useMemo(() => makeStyles(DS), [DS]);
   const { name: themeName, setTheme } = useThemeControls();
@@ -86,19 +86,19 @@ export default function Dashboard({ isActive = true }: { isActive?: boolean }) {
       >
         {/* Stat cards */}
         <View style={s.statGrid}>
-          <TouchableOpacity style={[s.statCard, { backgroundColor: DS.navy900 }]} onPress={() => router.push('/games')} accessibilityRole="button" accessibilityLabel={`Games: ${stats.total_games}, navigate to games list`}>
+          <TouchableOpacity style={[s.statCard, { backgroundColor: DS.navy900 }]} onPress={() => navigate?.(1)} accessibilityRole="button" accessibilityLabel={`Games: ${stats.total_games}, navigate to games list`}>
             <Text style={s.statNum}>{stats.total_games}</Text>
             <Text style={s.statLbl}>Games</Text>
           </TouchableOpacity>
-          <TouchableOpacity style={[s.statCard, { backgroundColor: DS.okSolid }]} onPress={() => router.push('/plays')} accessibilityRole="button" accessibilityLabel={`Total Plays: ${stats.total_plays}, navigate to plays`}>
+          <TouchableOpacity style={[s.statCard, { backgroundColor: DS.okSolid }]} onPress={() => navigate?.(3)} accessibilityRole="button" accessibilityLabel={`Total Plays: ${stats.total_plays}, navigate to plays`}>
             <Text style={s.statNum}>{stats.total_plays}</Text>
             <Text style={s.statLbl}>Total Plays</Text>
           </TouchableOpacity>
-          <TouchableOpacity style={[s.statCard, { backgroundColor: '#4a148c' }]} onPress={() => router.push('/members')} accessibilityRole="button" accessibilityLabel={`Members: ${stats.total_members}, navigate to members`}>
+          <TouchableOpacity style={[s.statCard, { backgroundColor: '#4a148c' }]} onPress={() => navigate?.(2)} accessibilityRole="button" accessibilityLabel={`Members: ${stats.total_members}, navigate to members`}>
             <Text style={s.statNum}>{stats.total_members}</Text>
             <Text style={s.statLbl}>Members</Text>
           </TouchableOpacity>
-          <TouchableOpacity style={[s.statCard, { backgroundColor: stats.checked_out ? DS.dangerSolid : DS.ink500 }]} onPress={() => router.push('/history')} accessibilityRole="button" accessibilityLabel={`Checked Out: ${stats.checked_out}, navigate to history`}>
+          <TouchableOpacity style={[s.statCard, { backgroundColor: stats.checked_out ? DS.dangerSolid : DS.ink500 }]} onPress={() => navigate?.(4)} accessibilityRole="button" accessibilityLabel={`Checked Out: ${stats.checked_out}, navigate to history`}>
             <Text style={s.statNum}>{stats.checked_out}</Text>
             <Text style={s.statLbl}>Checked Out</Text>
           </TouchableOpacity>

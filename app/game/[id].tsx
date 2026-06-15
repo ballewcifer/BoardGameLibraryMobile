@@ -78,6 +78,8 @@ export default function GameDetail() {
   const [editComment, setEditComment] = useState('');
   const [editTags, setEditTags]       = useState('');
   const [editRating, setEditRating]   = useState('');
+  const [editBestAt, setEditBestAt]   = useState('');
+  const [editInsert, setEditInsert]   = useState(false);
 
   const load = useCallback(() => {
     setGame(db.getGame(bggId));
@@ -142,14 +144,16 @@ export default function GameDetail() {
     setEditComment(game.my_comment ?? '');
     setEditTags(game.tags ?? '');
     setEditRating(game.my_rating != null ? String(game.my_rating) : '');
+    setEditBestAt(game.best_players ?? '');
+    setEditInsert(!!game.has_insert);
     setEditOpen(true);
   };
 
   const saveGameEdit = () => {
     const rating = editRating.trim() ? parseFloat(editRating.trim()) : null;
     db.getDb().runSync(
-      'UPDATE games SET my_comment=?, tags=?, my_rating=? WHERE bgg_id=?',
-      [editComment.trim() || null, editTags.trim() || null, rating, bggId]
+      'UPDATE games SET my_comment=?, tags=?, my_rating=?, best_players=?, has_insert=? WHERE bgg_id=?',
+      [editComment.trim() || null, editTags.trim() || null, rating, editBestAt.trim() || null, editInsert ? 1 : 0, bggId]
     );
     setEditOpen(false);
     load();
@@ -371,6 +375,8 @@ export default function GameDetail() {
           <ScrollView>
             <Text style={s.label}>My Rating (1–10)</Text>
             <TextInput style={s.input} value={editRating} onChangeText={setEditRating} keyboardType="decimal-pad" placeholder="e.g. 8.5" placeholderTextColor={DS.ink500} />
+            <Text style={s.label}>Best At (players)</Text>
+            <TextInput style={s.input} value={editBestAt} onChangeText={setEditBestAt} keyboardType="number-pad" placeholder="e.g. 4" placeholderTextColor={DS.ink500} />
             <Text style={s.label}>Tags (comma-separated)</Text>
             <TextInput style={s.input} value={editTags} onChangeText={setEditTags} placeholder="Family, Strategy, Filler" placeholderTextColor={DS.ink500} />
             <Text style={s.label}>My Note / Comment</Text>
@@ -382,6 +388,15 @@ export default function GameDetail() {
               placeholderTextColor={DS.ink500}
               multiline
             />
+            <TouchableOpacity
+              style={s.toggleRow}
+              onPress={() => setEditInsert(v => !v)}
+              accessibilityRole="switch"
+              accessibilityState={{ checked: editInsert }}
+            >
+              <Text style={s.toggleLbl}>Has 3D Insert</Text>
+              <Ionicons name={editInsert ? 'checkbox' : 'square-outline'} size={24} color={editInsert ? DS.blue600 : DS.ink500} />
+            </TouchableOpacity>
             <View style={s.btnRow}>
               <TouchableOpacity style={s.cancelBtn} onPress={() => setEditOpen(false)}>
                 <Text style={s.cancelBtnTxt}>Cancel</Text>
@@ -444,6 +459,8 @@ const makeStyles = (DS: Palette) => StyleSheet.create({
   sheetBtnTxt:      { color: '#FFFFFF', fontWeight: '700', fontSize: 15 },
   gameItem:         { paddingVertical: SP.md, borderBottomWidth: 1, borderBottomColor: DS.line100, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   gameItemTxt:      { fontSize: 15, color: DS.ink900 },
+  toggleRow:        { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: SP.sm, marginBottom: SP.md },
+  toggleLbl:        { fontSize: 15, color: DS.ink900, fontWeight: '500' },
   btnRow:           { flexDirection: 'row', gap: SP.md, marginTop: SP.sm, marginBottom: SP.sm },
   cancelBtn:        { flex: 1, backgroundColor: DS.bg, borderWidth: 1, borderColor: DS.line200, borderRadius: R.md, padding: SP.md, alignItems: 'center' },
   cancelBtnTxt:     { color: DS.ink600, fontWeight: '600', fontSize: 14 },

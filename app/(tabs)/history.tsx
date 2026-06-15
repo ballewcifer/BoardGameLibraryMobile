@@ -3,7 +3,7 @@ import { useTheme, type Palette } from '../../lib/theme';
 import { View, Text, FlatList, TouchableOpacity, StyleSheet, RefreshControl, Alert, Modal, TextInput, Pressable } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as db from '../../lib/db';
-import type { Loan } from '../../lib/types';
+import type { Loan, Play } from '../../lib/types';
 import ScreenHeader from '../../components/ScreenHeader';
 import DateInput from '../../components/DateInput';
 import { useFocusEffect } from 'expo-router';
@@ -46,7 +46,9 @@ const R  = { sm: 6, md: 10, lg: 14, pill: 999 };
 export default function History({ isActive = true }: { isActive?: boolean }) {
   const DS = useTheme();
   const s  = useMemo(() => makeStyles(DS), [DS]);
+  const [mode, setMode]             = useState<'loans' | 'plays'>('loans');
   const [loans, setLoans]           = useState<Loan[]>([]);
+  const [plays, setPlays]           = useState<Play[]>([]);
   const [filter, setFilter]         = useState<'all' | 'active' | 'returned'>('all');
   const [refreshing, setRefreshing] = useState(false);
   const [editingLoan, setEditingLoan] = useState<Loan | null>(null);
@@ -56,7 +58,10 @@ export default function History({ isActive = true }: { isActive?: boolean }) {
   const [editDue,   setEditDue]   = useState('');
   const [editNotes, setEditNotes] = useState('');
 
-  const load = useCallback(() => setLoans(db.loanHistory()), []);
+  const load = useCallback(() => {
+    setLoans(db.loanHistory());
+    setPlays(db.listPlays());
+  }, []);
   useFocusEffect(useCallback(() => { if (isActive) load(); }, [isActive, load]));
 
   const returnNow = (loan: Loan) => {
@@ -112,6 +117,46 @@ export default function History({ isActive = true }: { isActive?: boolean }) {
     <View style={s.container}>
       <ScreenHeader title="History" />
 
+      {/* Loans / Plays mode toggle */}
+      <View style={s.modeRow}>
+        <TouchableOpacity style={[s.modeBtn, mode === 'loans' && s.modeBtnActive]} onPress={() => setMode('loans')} accessibilityRole="button" accessibilityState={{ selected: mode === 'loans' }}>
+          <Text style={[s.modeTxt, mode === 'loans' && s.modeTxtActive]}>Checkouts</Text>
+        </TouchableOpacity>
+        <TouchableOpacity style={[s.modeBtn, mode === 'plays' && s.modeBtnActive]} onPress={() => setMode('plays')} accessibilityRole="button" accessibilityState={{ selected: mode === 'plays' }}>
+          <Text style={[s.modeTxt, mode === 'plays' && s.modeTxtActive]}>Plays</Text>
+        </TouchableOpacity>
+      </View>
+
+      {mode === 'plays' ? (
+        <FlatList
+          data={plays}
+          keyExtractor={p => String(p.id)}
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); setRefreshing(false); }} />}
+          contentContainerStyle={{ padding: SP.md }}
+          ItemSeparatorComponent={() => <View style={{ height: SP.sm }} />}
+          ListEmptyComponent={<Text style={s.empty}>No plays recorded yet.</Text>}
+          renderItem={({ item: p }) => (
+            <View style={s.card}>
+              <View style={s.cardTop}>
+                <Text style={s.gameName} numberOfLines={1}>{p.game_name}</Text>
+                <Text style={s.dateItem}>{p.played_at?.slice(0, 10)}</Text>
+              </View>
+              {p.player_names ? <Text style={s.member}>{p.player_names}</Text> : null}
+              {p.winner ? (
+                <View style={s.badgeOk}>
+                  <Text style={s.badgeOkTxt}>🏆 {p.winner}</Text>
+                </View>
+              ) : null}
+              <View style={s.dates}>
+                {p.duration_minutes ? <Text style={s.dateItem}>{p.duration_minutes} min</Text> : null}
+                {p.scores ? <Text style={s.dateItem}>{p.scores}</Text> : null}
+              </View>
+              {p.notes ? <Text style={s.notes}>{p.notes}</Text> : null}
+            </View>
+          )}
+        />
+      ) : (
+      <>
       <View style={s.filterRow}>
         {(['all', 'active', 'returned'] as const).map(f => (
           <TouchableOpacity
@@ -200,6 +245,9 @@ export default function History({ isActive = true }: { isActive?: boolean }) {
         }}
       />
 
+      </>
+      )}
+
       {/* Edit Loan modal */}
       <Modal visible={!!editingLoan} transparent animationType="slide" onRequestClose={() => setEditingLoan(null)} accessibilityViewIsModal={true}>
         <Pressable style={s.overlay} onPress={() => setEditingLoan(null)} />
@@ -248,6 +296,13 @@ export default function History({ isActive = true }: { isActive?: boolean }) {
 
 const makeStyles = (DS: Palette) => StyleSheet.create({
   container:       { flex: 1, backgroundColor: DS.bg },
+
+  // Mode toggle (Checkouts / Plays)
+  modeRow:         { flexDirection: 'row', backgroundColor: DS.surface, paddingHorizontal: SP.lg, paddingTop: SP.sm, paddingBottom: SP.xs, gap: SP.sm, borderBottomWidth: 1, borderBottomColor: DS.line200 },
+  modeBtn:         { flex: 1, paddingVertical: SP.sm, alignItems: 'center', borderBottomWidth: 2, borderBottomColor: 'transparent' },
+  modeBtnActive:   { borderBottomColor: DS.blue600 },
+  modeTxt:         { fontSize: 14, fontWeight: '600', color: DS.ink500 },
+  modeTxtActive:   { color: DS.blue600 },
 
   // Filter row
   filterRow:       { flexDirection: 'row', backgroundColor: DS.surface, paddingHorizontal: SP.lg, paddingVertical: SP.sm, gap: SP.sm, borderBottomWidth: 1, borderBottomColor: DS.line200 },

@@ -444,6 +444,7 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
                 <Text style={s.cardMeta}>
                   {[g.year, g.min_players && g.max_players ? `${g.min_players}–${g.max_players}p` : null, g.playing_time ? `${g.playing_time}m` : null].filter(Boolean).join(' · ')}
                 </Text>
+                {g.best_players ? <Text style={s.cardBestAt}>Best: {g.best_players}p</Text> : null}
                 {plays > 0 && <Text style={s.cardPlays}>{plays} play{plays !== 1 ? 's' : ''}</Text>}
               </View>
             </TouchableOpacity>
@@ -652,6 +653,7 @@ const makeStyles = (DS: Palette) => StyleSheet.create({
 
   cardName:  { fontSize: 15, fontWeight: '700', color: DS.ink900, lineHeight: 20, marginTop: 2 },
   cardMeta:  { fontSize: 12, color: DS.ink600, marginTop: 2 },
+  cardBestAt: { fontSize: 11, color: DS.blue700, fontWeight: '600', marginTop: 2 },
   cardPlays: { fontSize: 12, color: DS.ink500, marginTop: 2 },
 
   // Favorite badge

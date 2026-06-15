@@ -73,7 +73,9 @@ export default function TabLayout() {
       >
         {TABS.map(({ name, Component }, i) => (
           <View key={name} style={s.page}>
-            <Component isActive={activeIndex === i} />
+            {i === 0
+              ? <DashboardScreen isActive={activeIndex === 0} navigate={goTo} />
+              : <Component isActive={activeIndex === i} />}
           </View>
         ))}
       </PagerView>
