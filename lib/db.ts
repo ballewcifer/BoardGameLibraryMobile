@@ -393,3 +393,14 @@ export function playCounts(): Record<number, number> {
   );
   return Object.fromEntries(rows.map(r => [r.game_id, r.n]));
 }
+
+export function clearAllData(): void {
+  const db = getDb();
+  // Delete in FK-safe order; CASCADE handles child rows automatically.
+  db.runSync('DELETE FROM plays');
+  db.runSync('DELETE FROM loans');
+  db.runSync('DELETE FROM game_collections');
+  db.runSync('DELETE FROM games');
+  db.runSync('DELETE FROM users');
+  db.runSync('DELETE FROM collections');
+}

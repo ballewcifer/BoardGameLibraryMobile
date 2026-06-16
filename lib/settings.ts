@@ -45,3 +45,8 @@ export async function saveSettings(s: Settings): Promise<void> {
     await SecureStore.deleteItemAsync(PWD_KEY).catch(() => {});
   }
 }
+
+export async function clearAllSettings(): Promise<void> {
+  await AsyncStorage.removeItem(KEY);
+  await SecureStore.deleteItemAsync(PWD_KEY).catch(() => {});
+}

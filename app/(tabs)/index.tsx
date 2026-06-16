@@ -6,6 +6,7 @@ import Constants from 'expo-constants';
 import { Ionicons } from '@expo/vector-icons';
 import * as db from '../../lib/db';
 import { exportBackup, importBackup } from '../../lib/backup';
+import { clearAllSettings } from '../../lib/settings';
 import type { Stats, Loan, Play } from '../../lib/types';
 import ScreenHeader from '../../components/ScreenHeader';
 import RibbonBadge from '../../components/RibbonBadge';
@@ -75,6 +76,37 @@ export default function Dashboard({ isActive = true, navigate }: { isActive?: bo
     } catch (e: any) {
       if (e.message !== 'Cancelled') Alert.alert('Import failed', e.message ?? String(e));
     }
+  };
+
+  const onClearAll = () => {
+    Alert.alert(
+      'Clear All Data',
+      'This will permanently delete all games, members, plays, loan history, and BGG credentials from this device. This cannot be undone.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Clear All Data',
+          style: 'destructive',
+          onPress: () =>
+            Alert.alert(
+              'Are you sure?',
+              'All data will be erased. Export a backup first if you want to keep anything.',
+              [
+                { text: 'Cancel', style: 'cancel' },
+                {
+                  text: 'Yes, delete everything',
+                  style: 'destructive',
+                  onPress: async () => {
+                    db.clearAllData();
+                    await clearAllSettings();
+                    load();
+                  },
+                },
+              ]
+            ),
+        },
+      ]
+    );
   };
 
   return (
@@ -175,6 +207,13 @@ export default function Dashboard({ isActive = true, navigate }: { isActive?: bo
               <Text style={s.backupBtnSub}>Restore from a .json file</Text>
             </TouchableOpacity>
           </View>
+          <TouchableOpacity style={s.clearBtn} onPress={onClearAll} accessibilityRole="button" accessibilityLabel="Clear all data from this device">
+            <Ionicons name="trash-outline" size={16} color={DS.dangerText} />
+            <Text style={s.clearBtnTxt}>Clear All Data</Text>
+          </TouchableOpacity>
+          <Text style={s.privacyNote}>
+            All data is stored locally on this device. No analytics or tracking. BGG username is sent to BoardGameGeek only when you sync.
+          </Text>
         </View>
 
         {/* Colour theme */}
@@ -241,6 +280,9 @@ const makeStyles = (DS: Palette) => StyleSheet.create({
   backupBtn:    { flex: 1, backgroundColor: DS.blue600, borderRadius: R.md, padding: SP.md, alignItems: 'center', gap: SP.xs },
   backupBtnTxt: { fontSize: 13, fontWeight: '600', color: DS.surface, textAlign: 'center' },
   backupBtnSub: { fontSize: 11, color: 'rgba(255,255,255,0.80)', textAlign: 'center' },
+  clearBtn:     { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: SP.xs, marginTop: SP.md, paddingVertical: SP.sm, borderWidth: 1, borderColor: DS.dangerText, borderRadius: R.md },
+  clearBtnTxt:  { fontSize: 13, fontWeight: '600', color: DS.dangerText },
+  privacyNote:  { fontSize: 11, color: DS.ink500, textAlign: 'center', marginTop: SP.sm, lineHeight: 16 },
   themeDropdown:    { flexDirection: 'row', alignItems: 'center', gap: SP.sm, borderWidth: 1, borderColor: DS.line200, borderRadius: R.md, paddingVertical: SP.md, paddingHorizontal: SP.md, backgroundColor: DS.surface, marginTop: SP.xs },
   themeDot:         { width: 20, height: 20, borderRadius: 10 },
   themeDropdownTxt: { flex: 1, fontSize: 15, color: DS.ink900, fontWeight: '600' },
