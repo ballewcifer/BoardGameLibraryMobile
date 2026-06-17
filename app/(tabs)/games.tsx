@@ -95,7 +95,8 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
 
   // Separate loans/counts from games so loan changes never re-mount image components
   const loadGames = useCallback((q = search) => {
-    setGames(db.listGames(q));
+    // Decode HTML entities left by older imports (e.g. Aeon&#039;s End)
+    setGames(db.listGames(q).map(g => ({ ...g, name: bgg.decodeEntities(g.name) ?? g.name })));
   }, [search]);
 
   const loadLoans = useCallback(() => {

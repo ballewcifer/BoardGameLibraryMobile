@@ -67,6 +67,37 @@ export async function loginBgg(username: string, password: string): Promise<void
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
+// BGG double-encodes HTML entities in its XML (e.g. "Aeon&amp;#039;s End",
+// "&amp;ldquo;…&amp;rdquo;"). The XML parser strips one layer, leaving raw
+// entities like &#039; / &ldquo; / &mdash; in the text. Decode those here.
+const NAMED_ENTITIES: Record<string, string> = {
+  amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ',
+  ndash: '–', mdash: '—', hellip: '…',
+  lsquo: '‘', rsquo: '’', sbquo: '‚',
+  ldquo: '“', rdquo: '”', bdquo: '„',
+  laquo: '«', raquo: '»', copy: '©', reg: '®',
+  trade: '™', deg: '°', middot: '·', bull: '•',
+  frac12: '½', frac14: '¼', frac34: '¾',
+  aacute: 'á', eacute: 'é', iacute: 'í', oacute: 'ó',
+  uacute: 'ú', ntilde: 'ñ', uuml: 'ü', ouml: 'ö',
+  auml: 'ä', agrave: 'à', egrave: 'è', acirc: 'â',
+  ecirc: 'ê', ccedil: 'ç', szlig: 'ß', euml: 'ë',
+};
+
+export function decodeEntities(s?: string): string | undefined {
+  if (s == null) return s;
+  let out = String(s);
+  // Two passes covers BGG's double-encoding; it's a no-op once clean.
+  for (let pass = 0; pass < 2; pass++) {
+    if (!out.includes('&')) break;
+    out = out
+      .replace(/&#x([0-9a-fA-F]+);/g, (_, h) => String.fromCodePoint(parseInt(h, 16)))
+      .replace(/&#(\d+);/g, (_, d) => String.fromCodePoint(parseInt(d, 10)))
+      .replace(/&([a-zA-Z][a-zA-Z0-9]*);/g, (m, n) => NAMED_ENTITIES[n] ?? m);
+  }
+  return out;
+}
+
 function strVal(obj: any): string | undefined {
   if (obj == null) return undefined;
   if (typeof obj === 'string') return obj;
@@ -84,7 +115,7 @@ function numVal(obj: any): number | undefined {
 function linkValues(items: any[], type: string): string[] {
   return (items || [])
     .filter((l: any) => l._type === type)
-    .map((l: any) => String(l._value ?? ''))
+    .map((l: any) => decodeEntities(String(l._value ?? '')) ?? '')
     .filter(Boolean);
 }
 
@@ -92,7 +123,7 @@ function primaryName(names: any[]): string {
   if (!names?.length) return '';
   const primary = names.find((n: any) => n._type === 'primary');
   const n = primary ?? names[0];
-  return String(n._value ?? n['#text'] ?? '');
+  return decodeEntities(String(n._value ?? n['#text'] ?? '')) ?? '';
 }
 
 function ensureHttps(url?: string): string | undefined {
@@ -167,7 +198,7 @@ export async function fetchGameDetails(bggId: number, token?: string): Promise<G
     min_age:       numVal(item.minage),
     weight:        numVal(ratings.averageweight),
     avg_rating:    numVal(ratings.average),
-    description:   typeof item.description === 'string' ? item.description.slice(0, 2000) : undefined,
+    description:   typeof item.description === 'string' ? decodeEntities(item.description)!.slice(0, 2000) : undefined,
     categories:    linkValues(links, 'boardgamecategory'),
     mechanics:     linkValues(links, 'boardgamemechanic'),
     designers:     linkValues(links, 'boardgamedesigner'),
@@ -216,7 +247,7 @@ export async function fetchCollection(username: string, token?: string): Promise
         min_age:       numVal(item.minage),
         weight:        numVal(ratings.averageweight),
         avg_rating:    numVal(ratings.average),
-        description:   typeof item.description === 'string' ? item.description.slice(0, 2000) : undefined,
+        description:   typeof item.description === 'string' ? decodeEntities(item.description)!.slice(0, 2000) : undefined,
         categories:    linkValues(links, 'boardgamecategory'),
         mechanics:     linkValues(links, 'boardgamemechanic'),
         designers:     linkValues(links, 'boardgamedesigner'),

@@ -5,6 +5,7 @@ import { useLocalSearchParams, router, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import * as db from '../../lib/db';
+import { decodeEntities } from '../../lib/bgg';
 import type { Game, Loan, User } from '../../lib/types';
 import PlayerPicker from '../../components/PlayerPicker';
 import WinnerPicker from '../../components/WinnerPicker';
@@ -82,7 +83,13 @@ export default function GameDetail() {
   const [editInsert, setEditInsert]   = useState(false);
 
   const load = useCallback(() => {
-    setGame(db.getGame(bggId));
+    const g = db.getGame(bggId);
+    if (g) {
+      // Decode any HTML entities left by older imports (e.g. Aeon&#039;s End)
+      g.name = decodeEntities(g.name) ?? g.name;
+      if (g.description) g.description = decodeEntities(g.description) ?? g.description;
+    }
+    setGame(g);
     setLoan(db.openLoanForGame(bggId));
     setUsers(db.listUsers());
   }, [bggId]);
@@ -421,8 +428,8 @@ const makeStyles = (DS: Palette) => StyleSheet.create({
   backTxt:          { color: '#FFFFFF', fontSize: 16, fontWeight: '600' },
   scroll:           { padding: SP.lg, gap: SP.md },
   headerRow:        { flexDirection: 'row', gap: SP.md, backgroundColor: DS.surface, borderRadius: R.lg, padding: SP.md, borderWidth: 1, borderColor: DS.line200, shadowColor: 'rgba(16,32,47,0.08)', shadowOffset: { width: 0, height: 1 }, shadowRadius: 3, shadowOpacity: 1, elevation: 1 },
-  thumbWrap:        { position: 'relative', width: 90, height: 90 },
-  thumb:            { width: 90, height: 90, borderRadius: R.md, resizeMode: 'cover' },
+  thumbWrap:        { position: 'relative', width: 104, height: 132 },
+  thumb:            { width: 104, height: 132, borderRadius: R.md, resizeMode: 'contain', backgroundColor: DS.line100 },
   thumbPlaceholder: { backgroundColor: DS.blue050, alignItems: 'center', justifyContent: 'center' },
   camOverlay:       { position: 'absolute', bottom: SP.xs, right: SP.xs, backgroundColor: 'rgba(0,0,0,0.55)', borderRadius: R.md, padding: 3 },
   headerInfo:       { flex: 1 },
