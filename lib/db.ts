@@ -204,6 +204,34 @@ export function replaceCollectionGames(collectionId: number, gameIds: number[]):
   db.runSync('UPDATE collections SET last_synced = ? WHERE id = ?', [nowIso(), collectionId]);
 }
 
+/**
+ * Delete the given collections and any games left orphaned by the removal.
+ * A game shared with a kept collection stays; a game in no remaining collection
+ * is deleted along with its loans and plays. Returns the deleted bgg_ids.
+ */
+export function clearCollections(ids: number[]): number[] {
+  const db = getDb();
+  if (!ids.length) return [];
+  const qs = ids.map(() => '?').join(',');
+  const affected = db.getAllSync<{ game_id: number }>(
+    `SELECT DISTINCT game_id FROM game_collections WHERE collection_id IN (${qs})`, ids
+  ).map(r => r.game_id);
+  db.runSync(`DELETE FROM game_collections WHERE collection_id IN (${qs})`, ids);
+  db.runSync(`DELETE FROM collections WHERE id IN (${qs})`, ids);
+  const orphaned: number[] = [];
+  for (const gid of affected) {
+    const still = db.getFirstSync<{ one: number }>(
+      'SELECT 1 AS one FROM game_collections WHERE game_id = ? LIMIT 1', [gid]);
+    if (!still) orphaned.push(gid);
+  }
+  for (const gid of orphaned) {
+    db.runSync('DELETE FROM plays WHERE game_id = ?', [gid]);
+    db.runSync('DELETE FROM loans WHERE game_id = ?', [gid]);
+    db.runSync('DELETE FROM games WHERE bgg_id = ?', [gid]);
+  }
+  return orphaned;
+}
+
 export function gameCollectionMap(): Record<number, number[]> {
   const rows = getDb().getAllSync<{ game_id: number; collection_id: number }>(
     'SELECT game_id, collection_id FROM game_collections');

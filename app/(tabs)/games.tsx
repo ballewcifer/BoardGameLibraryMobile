@@ -93,6 +93,18 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
   const [bggPassword, setBggPassword]   = useState('');
   const [bggToken, setBggToken]         = useState('');
 
+  // Random game picker
+  const [randomOpen, setRandomOpen]         = useState(false);
+  const [rndPlayers, setRndPlayers]         = useState('Any');   // 'Any'|'1'..'7'|'8+'
+  const [rndTime, setRndTime]               = useState('Any');   // 'Any'|'30'|'60'|'90'|'120'
+  const [rndComplexity, setRndComplexity]   = useState('Any');   // 'Any'|'light'|'medium'|'heavy'
+  const [rndAvailable, setRndAvailable]     = useState(true);
+  const [rndResult, setRndResult]           = useState<Game | 'none' | null>(null);
+
+  // Clear collections
+  const [clearOpen, setClearOpen]           = useState(false);
+  const [clearSel, setClearSel]             = useState<Record<number, boolean>>({});
+
   // Separate loans/counts from games so loan changes never re-mount image components
   const loadGames = useCallback((q = search) => {
     // Decode HTML entities left by older imports (e.g. Aeon&#039;s End)
@@ -302,6 +314,79 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
     return member.includes(activeCollection);
   };
 
+  const openRandom = () => {
+    setMenuOpen(false);
+    setRndResult(null);
+    setRandomOpen(true);
+  };
+
+  const pickRandom = () => {
+    const lim = rndTime === 'Any' ? null : parseInt(rndTime, 10);
+    const pool = db.listGames('').filter(g => {
+      if (rndAvailable && openLoans[g.bgg_id]) return false;
+      if (!collectionPass(g)) return false;
+      if (rndPlayers !== 'Any') {
+        const mn = g.min_players, mx = g.max_players;
+        if (rndPlayers === '8+') {
+          if (!mx || mx < 8) return false;
+        } else {
+          const n = parseInt(rndPlayers, 10);
+          const lo = mn || 1;
+          const hi = mx || mn;
+          if (!hi || !(lo <= n && n <= hi)) return false;
+        }
+      }
+      if (lim != null) {
+        const pt = g.playing_time;
+        if (pt == null || pt > lim) return false;
+      }
+      if (rndComplexity !== 'Any') {
+        const w = g.weight;
+        if (w == null) return false;
+        if (rndComplexity === 'light'  && !(w >= 1 && w <= 2)) return false;
+        if (rndComplexity === 'medium' && !(w > 2 && w <= 3)) return false;
+        if (rndComplexity === 'heavy'  && !(w > 3)) return false;
+      }
+      return true;
+    });
+    if (!pool.length) { setRndResult('none'); return; }
+    const g = pool[Math.floor(Math.random() * pool.length)];
+    setRndResult({ ...g, name: bgg.decodeEntities(g.name) ?? g.name });
+  };
+
+  const openClear = () => {
+    setMenuOpen(false);
+    setClearSel({});
+    setClearOpen(true);
+  };
+
+  const doClearCollections = () => {
+    const ids = Object.entries(clearSel).filter(([, v]) => v).map(([k]) => parseInt(k, 10));
+    if (!ids.length) return;
+    const names = collections.filter(c => ids.includes(c.id)).map(c => c.name).join(', ');
+    Alert.alert(
+      'Clear collections',
+      `Clear ${ids.length} collection${ids.length !== 1 ? 's' : ''}?\n\n${names}\n\n`
+      + 'Games kept only by these collections will be permanently deleted, '
+      + 'along with their play and loan history. This cannot be undone.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Clear', style: 'destructive', onPress: () => {
+            const deleted = db.clearCollections(ids);
+            setClearOpen(false);
+            setClearSel({});
+            setActiveCollection(null);
+            load();
+            Alert.alert('Done',
+              `Cleared ${ids.length} collection${ids.length !== 1 ? 's' : ''}; `
+              + `deleted ${deleted.length} game${deleted.length !== 1 ? 's' : ''}.`);
+          },
+        },
+      ]
+    );
+  };
+
   const filtered = games.filter(g => {
     if (filter === 'favs' && !g.is_favorite) return false;
     if (filter === 'available' && openLoans[g.bgg_id]) return false;
@@ -476,6 +561,20 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
             <Ionicons name="add-circle-outline" size={20} color={DS.blue600} />
             <Text style={s.menuTxt}>Add Game</Text>
           </TouchableOpacity>
+          <View style={s.menuDivider} />
+          <TouchableOpacity style={s.menuItem} onPress={openRandom} accessibilityRole="button" accessibilityLabel="Pick a random game">
+            <Ionicons name="dice-outline" size={20} color={DS.blue600} />
+            <Text style={s.menuTxt}>Pick a Random Game</Text>
+          </TouchableOpacity>
+          {collections.length >= 2 && (
+            <>
+              <View style={s.menuDivider} />
+              <TouchableOpacity style={s.menuItem} onPress={openClear} accessibilityRole="button" accessibilityLabel="Clear collections">
+                <Ionicons name="trash-outline" size={20} color={DS.dangerSolid} />
+                <Text style={[s.menuTxt, { color: DS.dangerText }]}>Clear Collections…</Text>
+              </TouchableOpacity>
+            </>
+          )}
         </View>
       </Modal>
 
@@ -569,6 +668,106 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
         </KeyboardAvoidingView>
       </Modal>
 
+      {/* ── Random game modal ──────────────────────────────────────────────── */}
+      <Modal visible={randomOpen} transparent animationType="slide" onRequestClose={() => setRandomOpen(false)} accessibilityViewIsModal={true}>
+        <Pressable style={s.overlay} onPress={() => setRandomOpen(false)} />
+        <View style={s.sheet}>
+          <View style={s.grabHandle} />
+          <View style={s.sheetHeaderRow}>
+            <Text style={s.sheetTitle}>🎲 Pick a Random Game</Text>
+            <TouchableOpacity onPress={() => setRandomOpen(false)}>
+              <Ionicons name="close" size={22} color={DS.ink500} />
+            </TouchableOpacity>
+          </View>
+          <ScrollView>
+            <Text style={s.rndLabel}>Players</Text>
+            <View style={s.rndChipRow}>
+              {['Any', '1', '2', '3', '4', '5', '6', '7', '8+'].map(v => (
+                <TouchableOpacity key={v} style={[s.filterChip, rndPlayers === v && s.filterChipActive]} onPress={() => setRndPlayers(v)}>
+                  <Text style={[s.filterChipTxt, rndPlayers === v && s.filterChipTxtActive]}>{v}</Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+            <Text style={s.rndLabel}>Max play time</Text>
+            <View style={s.rndChipRow}>
+              {([['Any', 'Any'], ['30', '≤30m'], ['60', '≤60m'], ['90', '≤90m'], ['120', '≤120m']] as const).map(([val, lab]) => (
+                <TouchableOpacity key={val} style={[s.filterChip, rndTime === val && s.filterChipActive]} onPress={() => setRndTime(val)}>
+                  <Text style={[s.filterChipTxt, rndTime === val && s.filterChipTxtActive]}>{lab}</Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+            <Text style={s.rndLabel}>Complexity</Text>
+            <View style={s.rndChipRow}>
+              {([['Any', 'Any'], ['light', 'Light'], ['medium', 'Medium'], ['heavy', 'Heavy']] as const).map(([val, lab]) => (
+                <TouchableOpacity key={val} style={[s.filterChip, rndComplexity === val && s.filterChipActive]} onPress={() => setRndComplexity(val)}>
+                  <Text style={[s.filterChipTxt, rndComplexity === val && s.filterChipTxtActive]}>{lab}</Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+            <TouchableOpacity style={s.rndCheckRow} onPress={() => setRndAvailable(v => !v)}>
+              <Ionicons name={rndAvailable ? 'checkbox' : 'square-outline'} size={20} color={DS.blue600} />
+              <Text style={s.rndCheckTxt}>Only available (not checked out)</Text>
+            </TouchableOpacity>
+
+            {rndResult === 'none' ? (
+              <View style={s.rndResultBox}>
+                <Text style={s.rndResultName}>No games match.</Text>
+                <Text style={s.rndResultMeta}>Try loosening the criteria.</Text>
+              </View>
+            ) : rndResult ? (
+              <View style={s.rndResultBox}>
+                <Text style={s.rndResultName}>{rndResult.name}</Text>
+                <Text style={s.rndResultMeta}>
+                  {[
+                    rndResult.year,
+                    (rndResult.min_players && rndResult.max_players) ? `${rndResult.min_players}–${rndResult.max_players}p` : null,
+                    rndResult.playing_time ? `${rndResult.playing_time}m` : null,
+                    rndResult.weight ? `Complexity ${rndResult.weight.toFixed(1)}/5` : null,
+                    openLoans[rndResult.bgg_id] ? 'checked out' : null,
+                  ].filter(Boolean).join(' · ')}
+                </Text>
+                <TouchableOpacity style={s.rndOpenBtn} onPress={() => { const id = (rndResult as Game).bgg_id; setRandomOpen(false); router.push(`/game/${id}`); }}>
+                  <Text style={s.rndOpenBtnTxt}>Open</Text>
+                </TouchableOpacity>
+              </View>
+            ) : null}
+
+            <TouchableOpacity style={s.rndPickBtn} onPress={pickRandom}>
+              <Text style={s.rndPickBtnTxt}>🎲  Pick</Text>
+            </TouchableOpacity>
+          </ScrollView>
+        </View>
+      </Modal>
+
+      {/* ── Clear collections modal ────────────────────────────────────────── */}
+      <Modal visible={clearOpen} transparent animationType="slide" onRequestClose={() => setClearOpen(false)} accessibilityViewIsModal={true}>
+        <Pressable style={s.overlay} onPress={() => setClearOpen(false)} />
+        <View style={s.sheet}>
+          <View style={s.grabHandle} />
+          <View style={s.sheetHeaderRow}>
+            <Text style={s.sheetTitle}>Clear Collections</Text>
+            <TouchableOpacity onPress={() => setClearOpen(false)}>
+              <Ionicons name="close" size={22} color={DS.ink500} />
+            </TouchableOpacity>
+          </View>
+          <Text style={s.rndResultMeta}>A game is deleted only if no kept collection still has it. Members are kept.</Text>
+          <ScrollView style={{ maxHeight: 320, marginTop: SP.sm }}>
+            {collections.map(col => {
+              const on = !!clearSel[col.id];
+              return (
+                <TouchableOpacity key={col.id} style={s.rndCheckRow} onPress={() => setClearSel(p => ({ ...p, [col.id]: !p[col.id] }))}>
+                  <Ionicons name={on ? 'checkbox' : 'square-outline'} size={20} color={DS.blue600} />
+                  <Text style={s.rndCheckTxt}>{col.name} · {col.game_count} game{col.game_count !== 1 ? 's' : ''}</Text>
+                </TouchableOpacity>
+              );
+            })}
+          </ScrollView>
+          <TouchableOpacity style={[s.rndPickBtn, { backgroundColor: DS.dangerSolid }]} onPress={doClearCollections}>
+            <Text style={s.rndPickBtnTxt}>Clear Selected</Text>
+          </TouchableOpacity>
+        </View>
+      </Modal>
+
       {/* Sync with BGG modal */}
       <Modal visible={settingsOpen} transparent animationType="slide" onRequestClose={() => setSettingsOpen(false)} accessibilityViewIsModal={true}>
         <KeyboardAvoidingView style={s.modalRoot} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
@@ -618,6 +817,19 @@ const makeStyles = (DS: Palette) => StyleSheet.create({
   filterChipTxt:       { fontSize: 13, fontWeight: '600', color: DS.ink600 },
   filterChipTxtActive: { color: DS.blue700 },
   filterChipFavTxt:    { color: DS.blue700 },
+
+  // Random-game / clear-collections modals
+  rndLabel:      { fontSize: 11, fontWeight: '700', color: DS.ink600, textTransform: 'uppercase', letterSpacing: 0.4, marginTop: SP.md, marginBottom: SP.xs },
+  rndChipRow:    { flexDirection: 'row', flexWrap: 'wrap', gap: SP.xs },
+  rndCheckRow:   { flexDirection: 'row', alignItems: 'center', gap: SP.sm, paddingVertical: SP.sm },
+  rndCheckTxt:   { fontSize: 14, color: DS.ink900 },
+  rndResultBox:  { marginTop: SP.md, padding: SP.md, borderRadius: R.md, backgroundColor: DS.blue050, borderWidth: 1, borderColor: '#B9D3F2' },
+  rndResultName: { fontSize: 16, fontWeight: '700', color: DS.ink900 },
+  rndResultMeta: { fontSize: 13, color: DS.ink600, marginTop: 2 },
+  rndOpenBtn:    { alignSelf: 'flex-start', marginTop: SP.sm, backgroundColor: DS.blue600, paddingHorizontal: SP.md, paddingVertical: SP.xs + 2, borderRadius: R.sm },
+  rndOpenBtnTxt: { color: '#fff', fontWeight: '700', fontSize: 14 },
+  rndPickBtn:    { marginTop: SP.lg, backgroundColor: DS.blue600, paddingVertical: SP.md, borderRadius: R.md, alignItems: 'center' },
+  rndPickBtnTxt: { color: '#fff', fontWeight: '700', fontSize: 15 },
 
   // Count label
   count: { paddingHorizontal: SP.lg, paddingBottom: SP.xs, color: DS.ink500, fontSize: 12 },
