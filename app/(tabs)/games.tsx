@@ -53,7 +53,7 @@ const FONT = {
 const GameThumb = memo(({ uri }: { uri: string }) => {
   const [err, setErr] = useState(false);
   if (err) return <Text style={{ fontSize: 36 }}>🎲</Text>;
-  return <Image source={{ uri }} style={{ width: '100%', height: '100%', resizeMode: 'cover' }} onError={() => setErr(true)} accessible={false} />;
+  return <Image source={{ uri }} style={{ width: '100%', height: '100%', resizeMode: 'contain' }} onError={() => setErr(true)} accessible={false} />;
 });
 
 export default function Games({ isActive = true }: { isActive?: boolean }) {
