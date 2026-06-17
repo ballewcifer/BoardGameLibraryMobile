@@ -181,10 +181,13 @@ export default function GameDetail() {
         <View style={s.headerRow}>
           <TouchableOpacity onPress={pickImage} style={s.thumbWrap}
             accessibilityRole="button" accessibilityLabel="Change cover image">
-            {game.image_path || game.thumbnail_url
+            {game.image_path || game.image_url || game.thumbnail_url
               ? <Image
-                  source={{ uri: game.image_path
-                    ?? (game.thumbnail_url?.startsWith('//') ? `https:${game.thumbnail_url}` : game.thumbnail_url!) }}
+                  source={{ uri: game.image_path ?? (() => {
+                    // Prefer the full-resolution image over the tiny thumbnail
+                    const u = game.image_url || game.thumbnail_url!;
+                    return u.startsWith('//') ? `https:${u}` : u;
+                  })() }}
                   style={s.thumb}
                 />
               : <View style={[s.thumb, s.thumbPlaceholder]}><Text style={{ fontSize: 32 }}>🎲</Text></View>}
