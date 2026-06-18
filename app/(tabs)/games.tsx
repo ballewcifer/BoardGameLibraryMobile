@@ -167,9 +167,18 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
         await bgg.loginBgg(settings.bgg_username, settings.bgg_password);
       }
       setSyncMessage('Fetching collection…');
-      const collection = await bgg.fetchCollection(settings.bgg_username, settings.bgg_token || undefined);
-      setSyncMessage(`Saving ${collection.length} games…`);
+      const collection = await bgg.fetchCollection(
+        settings.bgg_username,
+        settings.bgg_token || undefined,
+        (done, total) => setSyncMessage(`Fetching details ${done} of ${total}…`),
+      );
+      let saved = 0;
+      const total = collection.length;
       for (const g of collection) {
+        saved++;
+        if (saved === 1 || saved % 10 === 0 || saved === total) {
+          setSyncMessage(`Saving ${saved} of ${total} games…`);
+        }
         db.upsertGame({
           bgg_id: g.bgg_id, name: g.name, year: g.year,
           image_url: g.image_url, thumbnail_url: g.thumbnail_url,

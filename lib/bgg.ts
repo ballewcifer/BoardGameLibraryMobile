@@ -209,7 +209,11 @@ export async function fetchGameDetails(bggId: number, token?: string): Promise<G
 
 // ── Collection sync ───────────────────────────────────────────────────────────
 
-export async function fetchCollection(username: string, token?: string): Promise<GameDetails[]> {
+export async function fetchCollection(
+  username: string,
+  token?: string,
+  onProgress?: (done: number, total: number) => void,
+): Promise<GameDetails[]> {
   const doc = await fetchXml(
     `${BASE}/collection?username=${encodeURIComponent(username)}&own=1&stats=1`,
     14,
@@ -255,6 +259,7 @@ export async function fetchCollection(username: string, token?: string): Promise
         is_expansion:  item._type === 'boardgameexpansion',
       });
     }
+    onProgress?.(Math.min(i + 20, ids.length), ids.length);
   }
   return results;
 }
