@@ -95,6 +95,12 @@ export function initDb(): void {
     CREATE INDEX IF NOT EXISTS idx_gc_game       ON game_collections(game_id);
     PRAGMA foreign_keys = ON;
   `);
+  // Migration: a collection can be "claimed" by a member (its owner).
+  try {
+    db.execSync('ALTER TABLE collections ADD COLUMN owner_user_id INTEGER');
+  } catch (e) {
+    // column already exists — ignore
+  }
 }
 
 // ── Games ─────────────────────────────────────────────────────────────────────
@@ -166,15 +172,49 @@ export interface Collection {
   name: string;
   bgg_username: string | null;
   game_count: number;
+  owner_user_id: number | null;
 }
 
 export function listCollections(): Collection[] {
   return getDb().getAllSync<Collection>(
-    `SELECT col.id, col.name, col.bgg_username, COUNT(gc.game_id) AS game_count
+    `SELECT col.id, col.name, col.bgg_username, col.owner_user_id,
+            COUNT(gc.game_id) AS game_count
      FROM collections col
      LEFT JOIN game_collections gc ON gc.collection_id = col.id
      GROUP BY col.id ORDER BY col.name COLLATE NOCASE`
   );
+}
+
+// ── Collection ownership ("claiming") ──────────────────────────────────────────
+
+export function claimCollection(collectionId: number, userId: number | null): void {
+  getDb().runSync('UPDATE collections SET owner_user_id = ? WHERE id = ?',
+                  [userId, collectionId]);
+}
+
+export function ownedCollectionIds(userId: number): number[] {
+  return getDb().getAllSync<{ id: number }>(
+    'SELECT id FROM collections WHERE owner_user_id = ?', [userId]
+  ).map(r => r.id);
+}
+
+/** A member who has claimed any collection may only check out games from one of
+ * them; a member who owns none may check out anything. */
+export function userCanCheckout(userId: number, gameId: number): boolean {
+  const owned = ownedCollectionIds(userId);
+  if (!owned.length) return true;
+  const qs = owned.map(() => '?').join(',');
+  const row = getDb().getFirstSync<{ one: number }>(
+    `SELECT 1 AS one FROM game_collections
+     WHERE game_id = ? AND collection_id IN (${qs}) LIMIT 1`,
+    [gameId, ...owned]
+  );
+  return !!row;
+}
+
+/** Member ids permitted to check out a game. */
+export function membersAllowedToCheckout(gameId: number, users: User[]): number[] {
+  return users.filter(u => userCanCheckout(u.id, gameId)).map(u => u.id);
 }
 
 export function getOrCreateCollection(bggUsername: string | null, name?: string): number {

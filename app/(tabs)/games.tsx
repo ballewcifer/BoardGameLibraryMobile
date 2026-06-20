@@ -92,6 +92,9 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
   const [bggUsername, setBggUsername]   = useState('');
   const [bggPassword, setBggPassword]   = useState('');
   const [bggToken, setBggToken]         = useState('');
+  // Optional collection owner (added as a member + claims the collection)
+  const [ownerFirst, setOwnerFirst]     = useState('');
+  const [ownerLast, setOwnerLast]       = useState('');
 
   // Random game picker
   const [randomOpen, setRandomOpen]         = useState(false);
@@ -104,6 +107,9 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
   // Clear collections
   const [clearOpen, setClearOpen]           = useState(false);
   const [clearSel, setClearSel]             = useState<Record<number, boolean>>({});
+  // Claim a collection for a member
+  const [claimOpen, setClaimOpen]           = useState(false);
+  const [claimColId, setClaimColId]         = useState<number | null>(null);
 
   // Separate loans/counts from games so loan changes never re-mount image components
   const loadGames = useCallback((q = search) => {
@@ -193,6 +199,15 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
       // Link the synced games to this username's collection
       const cid = db.getOrCreateCollection(settings.bgg_username, settings.bgg_username);
       db.replaceCollectionGames(cid, collection.map(g => g.bgg_id));
+      // Optionally add the importer as a member and claim this collection.
+      const of = ownerFirst.trim(), ol = ownerLast.trim();
+      if (of || ol) {
+        const existing = db.listUsers().find(
+          u => u.first_name.trim().toLowerCase() === of.toLowerCase()
+            && u.last_name.trim().toLowerCase() === ol.toLowerCase());
+        const uid = existing ? existing.id : db.addUser(of, ol);
+        db.claimCollection(cid, uid);
+      }
       load();
       setSyncMessage(`✓ Synced ${collection.length} games`);
       setTimeout(() => setSyncMessage(''), 3500);
@@ -396,6 +411,29 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
     );
   };
 
+  const openClaim = () => {
+    setMenuOpen(false);
+    setClaimColId(collections[0]?.id ?? null);
+    setClaimOpen(true);
+  };
+
+  const members = db.listUsers();
+  const ownerName = (col: db.Collection) =>
+    col.owner_user_id ? (members.find(m => m.id === col.owner_user_id)?.first_name ?? null) : null;
+
+  const doClaim = (userId: number | null) => {
+    if (claimColId == null) return;
+    db.claimCollection(claimColId, userId);
+    setClaimOpen(false);
+    loadCollections();
+    const col = collections.find(c => c.id === claimColId);
+    const who = userId == null ? 'released'
+      : (() => { const u = members.find(m => m.id === userId); return u ? `${u.first_name} ${u.last_name}` : 'updated'; })();
+    setSyncMessage(userId == null ? `Released claim on ${col?.name ?? 'collection'}`
+                                  : `${col?.name ?? 'Collection'} claimed by ${who}`);
+    setTimeout(() => setSyncMessage(''), 3000);
+  };
+
   const filtered = games.filter(g => {
     if (filter === 'favs' && !g.is_favorite) return false;
     if (filter === 'available' && openLoans[g.bgg_id]) return false;
@@ -472,7 +510,7 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
               <TouchableOpacity key={col.id}
                 style={[s.collChip, activeCollection === col.id && s.collChipActive]}
                 onPress={() => setActiveCollection(col.id)}>
-                <Text style={[s.collChipTxt, activeCollection === col.id && s.collChipTxtActive]}>{col.name} ({col.game_count})</Text>
+                <Text style={[s.collChipTxt, activeCollection === col.id && s.collChipTxtActive]}>{col.name} ({col.game_count}){ownerName(col) ? ` 👤 ${ownerName(col)}` : ''}</Text>
               </TouchableOpacity>
             ))}
           </ScrollView>
@@ -575,6 +613,15 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
             <Ionicons name="dice-outline" size={20} color={DS.blue600} />
             <Text style={s.menuTxt}>Pick a Random Game</Text>
           </TouchableOpacity>
+          {collections.length >= 1 && (
+            <>
+              <View style={s.menuDivider} />
+              <TouchableOpacity style={s.menuItem} onPress={openClaim} accessibilityRole="button" accessibilityLabel="Claim a collection">
+                <Ionicons name="person-outline" size={20} color={DS.blue600} />
+                <Text style={s.menuTxt}>Claim Collection…</Text>
+              </TouchableOpacity>
+            </>
+          )}
           {collections.length >= 2 && (
             <>
               <View style={s.menuDivider} />
@@ -777,6 +824,45 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
         </View>
       </Modal>
 
+      {/* ── Claim collection modal ─────────────────────────────────────────── */}
+      <Modal visible={claimOpen} transparent animationType="slide" onRequestClose={() => setClaimOpen(false)} accessibilityViewIsModal={true}>
+        <Pressable style={s.overlay} onPress={() => setClaimOpen(false)} />
+        <View style={s.sheet}>
+          <View style={s.grabHandle} />
+          <View style={s.sheetHeaderRow}>
+            <Text style={s.sheetTitle}>Claim Collection</Text>
+            <TouchableOpacity onPress={() => setClaimOpen(false)}>
+              <Ionicons name="close" size={22} color={DS.ink500} />
+            </TouchableOpacity>
+          </View>
+          <Text style={s.rndResultMeta}>The owner can check out only games from their collection. Pick the collection, then who owns it.</Text>
+          <Text style={[s.rndLabel, { marginTop: SP.md }]}>Collection</Text>
+          <View style={s.rndChipRow}>
+            {collections.map(col => (
+              <TouchableOpacity key={col.id} style={[s.filterChip, claimColId === col.id && s.filterChipActive]} onPress={() => setClaimColId(col.id)}>
+                <Text style={[s.filterChipTxt, claimColId === col.id && s.filterChipTxtActive]}>{col.name}</Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+          <Text style={[s.rndLabel, { marginTop: SP.md }]}>Owner</Text>
+          <ScrollView style={{ maxHeight: 240 }}>
+            <TouchableOpacity style={s.rndCheckRow} onPress={() => doClaim(null)}>
+              <Ionicons name="close-circle-outline" size={20} color={DS.ink500} />
+              <Text style={s.rndCheckTxt}>No owner (release claim)</Text>
+            </TouchableOpacity>
+            {members.map(u => (
+              <TouchableOpacity key={u.id} style={s.rndCheckRow} onPress={() => doClaim(u.id)}>
+                <Ionicons name="person-outline" size={20} color={DS.blue600} />
+                <Text style={s.rndCheckTxt}>{u.first_name} {u.last_name}</Text>
+              </TouchableOpacity>
+            ))}
+            {members.length === 0 && (
+              <Text style={s.body}>No members yet — add one on the Members tab first.</Text>
+            )}
+          </ScrollView>
+        </View>
+      </Modal>
+
       {/* Sync with BGG modal */}
       <Modal visible={settingsOpen} transparent animationType="slide" onRequestClose={() => setSettingsOpen(false)} accessibilityViewIsModal={true}>
         <KeyboardAvoidingView style={s.modalRoot} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
@@ -789,6 +875,12 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
           <Text style={s.label}>BGG Password</Text>
           <Text style={s.settingsHint}>Needed only for private collections. Leave blank if your collection is public.</Text>
           <TextInput style={s.input} value={bggPassword} onChangeText={setBggPassword} placeholder="Optional" placeholderTextColor={DS.ink500} secureTextEntry autoCapitalize="none" autoCorrect={false} />
+          <Text style={s.label}>Collection owner (optional)</Text>
+          <Text style={s.settingsHint}>Adds this person as a member and lets them check out only games from this collection.</Text>
+          <View style={{ flexDirection: 'row', gap: SP.sm }}>
+            <TextInput style={[s.input, { flex: 1 }]} value={ownerFirst} onChangeText={setOwnerFirst} placeholder="First name" placeholderTextColor={DS.ink500} autoCorrect={false} />
+            <TextInput style={[s.input, { flex: 1 }]} value={ownerLast} onChangeText={setOwnerLast} placeholder="Last name" placeholderTextColor={DS.ink500} autoCorrect={false} />
+          </View>
           <TouchableOpacity style={s.sheetBtn} onPress={syncNow} disabled={syncing}>
             {syncing ? <ActivityIndicator color="#fff" /> : <Text style={s.sheetBtnTxt}>Sync Now</Text>}
           </TouchableOpacity>

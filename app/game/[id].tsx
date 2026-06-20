@@ -65,6 +65,7 @@ export default function GameDetail() {
   const [dueDate, setDueDate]     = useState('');
   const [coNotes, setCoNotes]     = useState('');
   const [pickingUser, setPickingUser] = useState(false);
+  const [allowedIds, setAllowedIds] = useState<number[]>([]);
 
   // Log play form
   const [playDate, setPlayDate]       = useState('');
@@ -91,7 +92,11 @@ export default function GameDetail() {
     }
     setGame(g);
     setLoan(db.openLoanForGame(bggId));
-    setUsers(db.listUsers());
+    const us = db.listUsers();
+    setUsers(us);
+    // Members who may borrow this game (owners of a claimed collection that
+    // contains it, plus members who claimed nothing).
+    setAllowedIds(db.membersAllowedToCheckout(bggId, us));
   }, [bggId]);
 
   useFocusEffect(useCallback(() => { load(); }, [load]));
@@ -103,6 +108,11 @@ export default function GameDetail() {
 
   const checkOut = () => {
     if (!selUserId) { Alert.alert('Select a member'); return; }
+    if (!db.userCanCheckout(selUserId, bggId)) {
+      Alert.alert('Not in their collection',
+        'That member has claimed a collection and can only check out games from it.');
+      return;
+    }
     try {
       db.checkOut(bggId, selUserId, coNotes, dueDate || undefined);
       setCheckoutOpen(false);
@@ -339,12 +349,16 @@ export default function GameDetail() {
         <View style={s.sheet}>
           <View style={s.sheetGrab} />
           <Text style={s.sheetTitle}>Select Member</Text>
-          {users.map(u => (
+          {users.filter(u => allowedIds.includes(u.id)).map(u => (
             <TouchableOpacity key={u.id} style={s.gameItem} onPress={() => { setSelUserId(u.id); setPickingUser(false); }}>
               <Text style={s.gameItemTxt}>{u.first_name} {u.last_name}</Text>
               {selUserId === u.id && <Ionicons name="checkmark" size={18} color={DS.blue600} />}
             </TouchableOpacity>
           ))}
+          {users.filter(u => allowedIds.includes(u.id)).length === 0 && (
+            <Text style={s.body}>No member can check out this game — it isn't in
+              any claimed collection. Members who claim nothing can borrow any game.</Text>
+          )}
         </View>
       </Modal>
 
