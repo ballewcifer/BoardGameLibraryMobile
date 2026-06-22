@@ -87,6 +87,10 @@ jobs:
           name: mobile-apk
           path: artifacts/BoardGameLibraryMobile-v${{ steps.ver.outputs.VERSION }}.apk
           if-no-files-found: error
+          # This artifact is only an intermediate handoff to the release job; the
+          # published GitHub Release is the real deliverable. Expire it fast so
+          # artifacts don't pile up and exhaust the account storage quota.
+          retention-days: 1
 
   # ── GitHub Release ───────────────────────────────────────────────────────────
   release:

@@ -404,8 +404,15 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
       [
         { text: 'Cancel', style: 'cancel' },
         {
-          text: 'Clear', style: 'destructive', onPress: () => {
+          text: 'Clear', style: 'destructive', onPress: async () => {
             const deleted = db.clearCollections(ids);
+            // If the device owner's collection was just cleared, drop the claim
+            // so a new collection can be claimed.
+            const s = await loadSettings();
+            if (s.claimed_member_id != null && db.ownedCollectionIds(s.claimed_member_id).length === 0) {
+              await saveSettings({ ...s, claimed_member_id: null });
+              setClaimedId(null);
+            }
             setClearOpen(false);
             setClearSel({});
             setActiveCollection(null);
