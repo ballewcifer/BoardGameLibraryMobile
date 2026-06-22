@@ -95,6 +95,8 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
   // Optional collection owner (added as a member + claims the collection)
   const [ownerFirst, setOwnerFirst]     = useState('');
   const [ownerLast, setOwnerLast]       = useState('');
+  const [claimMine, setClaimMine]       = useState(false);
+  const [claimedId, setClaimedId]       = useState<number | null>(null);  // device owner
 
   // Random game picker
   const [randomOpen, setRandomOpen]         = useState(false);
@@ -150,7 +152,10 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
 
   // One-time: load saved BGG credentials for Settings sheet and API calls
   useEffect(() => {
-    loadSettings().then(s => { setBggUsername(s.bgg_username); setBggToken(s.bgg_token); });
+    loadSettings().then(s => {
+      setBggUsername(s.bgg_username); setBggToken(s.bgg_token);
+      setClaimedId(s.claimed_member_id ?? null);
+    });
   }, []);
 
   // ── Sync ──────────────────────────────────────────────────────────────────
@@ -199,14 +204,17 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
       // Link the synced games to this username's collection
       const cid = db.getOrCreateCollection(settings.bgg_username, settings.bgg_username);
       db.replaceCollectionGames(cid, collection.map(g => g.bgg_id));
-      // Optionally add the importer as a member and claim this collection.
+      // Optionally add the importer as a member, claim this collection, and
+      // mark them as this device's owner ("me").
       const of = ownerFirst.trim(), ol = ownerLast.trim();
-      if (of || ol) {
+      if (claimMine && (of || ol)) {
         const existing = db.listUsers().find(
           u => u.first_name.trim().toLowerCase() === of.toLowerCase()
             && u.last_name.trim().toLowerCase() === ol.toLowerCase());
         const uid = existing ? existing.id : db.addUser(of, ol);
         db.claimCollection(cid, uid);
+        await saveSettings({ ...settings, claimed_member_id: uid });
+        setClaimedId(uid);
       }
       load();
       setSyncMessage(`✓ Synced ${collection.length} games`);
@@ -880,12 +888,23 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
           <Text style={s.label}>BGG Password</Text>
           <Text style={s.settingsHint}>Needed only for private collections. Leave blank if your collection is public.</Text>
           <TextInput style={s.input} value={bggPassword} onChangeText={setBggPassword} placeholder="Optional" placeholderTextColor={DS.ink500} secureTextEntry autoCapitalize="none" autoCorrect={false} />
-          <Text style={s.label}>Collection owner (optional)</Text>
-          <Text style={s.settingsHint}>Adds this person as a member and lets them check out only games from this collection.</Text>
-          <View style={{ flexDirection: 'row', gap: SP.sm }}>
-            <TextInput style={[s.input, { flex: 1 }]} value={ownerFirst} onChangeText={setOwnerFirst} placeholder="First name" placeholderTextColor={DS.ink500} autoCorrect={false} />
-            <TextInput style={[s.input, { flex: 1 }]} value={ownerLast} onChangeText={setOwnerLast} placeholder="Last name" placeholderTextColor={DS.ink500} autoCorrect={false} />
-          </View>
+          {claimedId != null ? (
+            <Text style={s.settingsHint}>You've already claimed a collection as your own.</Text>
+          ) : (
+            <>
+              <TouchableOpacity style={s.rndCheckRow} onPress={() => setClaimMine(v => !v)}
+                accessibilityRole="checkbox" accessibilityState={{ checked: claimMine }}
+                accessibilityLabel="Claim this collection as my own">
+                <Ionicons name={claimMine ? 'checkbox' : 'square-outline'} size={20} color={DS.blue600} />
+                <Text style={s.rndCheckTxt}>Claim this collection as my own</Text>
+              </TouchableOpacity>
+              <Text style={s.settingsHint}>Adds you as a member and lets only you check out games from this collection.</Text>
+              <View style={{ flexDirection: 'row', gap: SP.sm }}>
+                <TextInput style={[s.input, { flex: 1 }]} value={ownerFirst} onChangeText={setOwnerFirst} placeholder="First name" placeholderTextColor={DS.ink500} autoCorrect={false} accessibilityLabel="Your first name" />
+                <TextInput style={[s.input, { flex: 1 }]} value={ownerLast} onChangeText={setOwnerLast} placeholder="Last name" placeholderTextColor={DS.ink500} autoCorrect={false} accessibilityLabel="Your last name" />
+              </View>
+            </>
+          )}
           <TouchableOpacity style={s.sheetBtn} onPress={syncNow} disabled={syncing}>
             {syncing ? <ActivityIndicator color="#fff" /> : <Text style={s.sheetBtnTxt}>Sync Now</Text>}
           </TouchableOpacity>

@@ -6,6 +6,7 @@ import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import * as db from '../../lib/db';
 import { decodeEntities } from '../../lib/bgg';
+import { loadSettings } from '../../lib/settings';
 import type { Game, Loan, User } from '../../lib/types';
 import PlayerPicker from '../../components/PlayerPicker';
 import WinnerPicker from '../../components/WinnerPicker';
@@ -66,6 +67,7 @@ export default function GameDetail() {
   const [coNotes, setCoNotes]     = useState('');
   const [pickingUser, setPickingUser] = useState(false);
   const [allowedIds, setAllowedIds] = useState<number[]>([]);
+  const [canCheckoutHere, setCanCheckoutHere] = useState(true);
 
   // Log play form
   const [playDate, setPlayDate]       = useState('');
@@ -97,6 +99,12 @@ export default function GameDetail() {
     // Members who may borrow this game (owners of a claimed collection that
     // contains it, plus members who claimed nothing).
     setAllowedIds(db.membersAllowedToCheckout(bggId, us));
+    // If this device's owner has claimed a collection, only their own games may
+    // be checked out here.
+    loadSettings().then(s => {
+      const mid = s.claimed_member_id;
+      setCanCheckoutHere(mid == null || db.userCanCheckout(mid, bggId));
+    });
   }, [bggId]);
 
   useFocusEffect(useCallback(() => { load(); }, [load]));
@@ -240,7 +248,8 @@ export default function GameDetail() {
                 <Ionicons name="return-down-back" size={18} color={DS.ink900} />
                 <Text style={s.actionTxtOutline}>Check In</Text>
               </TouchableOpacity>
-            : <TouchableOpacity
+            : canCheckoutHere
+            ? <TouchableOpacity
                 style={[s.actionBtnPrimary, users.length === 0 && s.actionBtnDisabled]}
                 onPress={() => (users.length > 0 ? setCheckoutOpen(true) : setNoMemberOpen(true))}
                 accessibilityRole="button"
@@ -248,7 +257,11 @@ export default function GameDetail() {
                 accessibilityLabel={`Check out ${game.name}`}>
                 <Ionicons name="arrow-forward-circle" size={18} color="#fff" />
                 <Text style={s.actionTxtPrimary}>Check Out</Text>
-              </TouchableOpacity>}
+              </TouchableOpacity>
+            : <View style={[s.actionBtnOutline, { opacity: 0.7 }]}>
+                <Ionicons name="lock-closed-outline" size={16} color={DS.ink500} />
+                <Text style={[s.actionTxtOutline, { color: DS.ink500 }]}>Not in your collection</Text>
+              </View>}
           <TouchableOpacity style={s.actionBtnOutline} onPress={() => { setPlayDate(today); setLogPlayOpen(true); }} accessibilityRole="button" accessibilityLabel="Log a play for this game">
             <Ionicons name="trophy" size={18} color={DS.ink900} />
             <Text style={s.actionTxtOutline}>Log Play</Text>

@@ -8,6 +8,7 @@ export interface Settings {
   bgg_username: string;
   bgg_token: string;
   bgg_password: string; // runtime only — stored in SecureStore, not AsyncStorage
+  claimed_member_id: number | null; // device owner ("me") who claimed a collection
 }
 
 const DEFAULTS: Settings = {
@@ -15,6 +16,7 @@ const DEFAULTS: Settings = {
   // Token injected from .env at build time — not stored in source
   bgg_token: process.env.EXPO_PUBLIC_BGG_TOKEN ?? '',
   bgg_password: '',
+  claimed_member_id: null,
 };
 
 export async function loadSettings(): Promise<Settings> {
