@@ -547,6 +547,11 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
         data={filtered}
         numColumns={2}
         keyExtractor={g => String(g.bgg_id)}
+        initialNumToRender={10}
+        maxToRenderPerBatch={8}
+        updateCellsBatchingPeriod={50}
+        windowSize={7}
+        removeClippedSubviews
         renderItem={({ item: g }) => {
           const loan = openLoans[g.bgg_id];
           const plays = playCounts[g.bgg_id] ?? 0;
