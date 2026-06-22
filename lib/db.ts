@@ -188,8 +188,12 @@ export function listCollections(): Collection[] {
 // ── Collection ownership ("claiming") ──────────────────────────────────────────
 
 export function claimCollection(collectionId: number, userId: number | null): void {
-  getDb().runSync('UPDATE collections SET owner_user_id = ? WHERE id = ?',
-                  [userId, collectionId]);
+  const db = getDb();
+  // A member may own only one collection — release any other they owned.
+  if (userId != null) {
+    db.runSync('UPDATE collections SET owner_user_id = NULL WHERE owner_user_id = ?', [userId]);
+  }
+  db.runSync('UPDATE collections SET owner_user_id = ? WHERE id = ?', [userId, collectionId]);
 }
 
 export function ownedCollectionIds(userId: number): number[] {
@@ -247,7 +251,8 @@ export function replaceCollectionGames(collectionId: number, gameIds: number[]):
 /**
  * Delete the given collections and any games left orphaned by the removal.
  * A game shared with a kept collection stays; a game in no remaining collection
- * is deleted along with its loans and plays. Returns the deleted bgg_ids.
+ * is deleted — UNLESS it has play history, which is preserved (the game stays so
+ * its plays are never lost). Returns the deleted bgg_ids.
  */
 export function clearCollections(ids: number[]): number[] {
   const db = getDb();
@@ -262,10 +267,13 @@ export function clearCollections(ids: number[]): number[] {
   for (const gid of affected) {
     const still = db.getFirstSync<{ one: number }>(
       'SELECT 1 AS one FROM game_collections WHERE game_id = ? LIMIT 1', [gid]);
-    if (!still) orphaned.push(gid);
+    if (still) continue;   // still in another collection
+    const hasPlays = db.getFirstSync<{ one: number }>(
+      'SELECT 1 AS one FROM plays WHERE game_id = ? LIMIT 1', [gid]);
+    if (hasPlays) continue; // keep games with play history so plays aren't deleted
+    orphaned.push(gid);
   }
   for (const gid of orphaned) {
-    db.runSync('DELETE FROM plays WHERE game_id = ?', [gid]);
     db.runSync('DELETE FROM loans WHERE game_id = ?', [gid]);
     db.runSync('DELETE FROM games WHERE bgg_id = ?', [gid]);
   }
