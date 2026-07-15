@@ -1,4 +1,4 @@
-import { useCallback, useState, useEffect, useMemo } from 'react';
+import { useCallback, useState, useEffect, useMemo, useRef } from 'react';
 import { useTheme, type Palette } from '../../lib/theme';
 import { View, Text, FlatList, TouchableOpacity, StyleSheet, RefreshControl, Alert, Modal, TextInput, Pressable } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -52,9 +52,12 @@ export default function History({ isActive = true }: { isActive?: boolean }) {
   const [filter, setFilter]         = useState<'all' | 'active' | 'returned'>('all');
   const [refreshing, setRefreshing] = useState(false);
   const [editingLoan, setEditingLoan] = useState<Loan | null>(null);
+  const lastTapRef = useRef<Record<number, number>>({});
 
-  const [editOut,   setEditOut]   = useState('');
-  const [editRet,   setEditRet]   = useState('');
+  const [editOut,     setEditOut]     = useState('');
+  const [editOutTime, setEditOutTime] = useState('');
+  const [editRet,     setEditRet]     = useState('');
+  const [editRetTime, setEditRetTime] = useState('');
   const [editDue,   setEditDue]   = useState('');
   const [editNotes, setEditNotes] = useState('');
 
@@ -76,8 +79,10 @@ export default function History({ isActive = true }: { isActive?: boolean }) {
 
   const openEdit = (loan: Loan) => {
     setEditingLoan(loan);
-    setEditOut(loan.checked_out_at?.slice(0, 16).replace('T', ' ') ?? '');
-    setEditRet(loan.returned_at?.slice(0, 16).replace('T', ' ')  ?? '');
+    setEditOut(loan.checked_out_at?.slice(0, 10) ?? '');
+    setEditOutTime(loan.checked_out_at?.slice(11, 16) ?? '00:00');
+    setEditRet(loan.returned_at?.slice(0, 10) ?? '');
+    setEditRetTime(loan.returned_at?.slice(11, 16) ?? '00:00');
     setEditDue(loan.due_date ?? '');
     setEditNotes(loan.notes ?? '');
   };
@@ -87,11 +92,12 @@ export default function History({ isActive = true }: { isActive?: boolean }) {
       Alert.alert('Checked-out date is required.');
       return;
     }
+    const combine = (date: string, time: string) => date ? `${date} ${time.trim() || '00:00'}` : '';
     db.getDb().runSync(
       'UPDATE loans SET checked_out_at=?, returned_at=?, due_date=?, notes=? WHERE id=?',
       [
-        editOut.trim(),
-        editRet.trim() || null,
+        combine(editOut.trim(), editOutTime),
+        combine(editRet.trim(), editRetTime) || null,
         editDue.trim() || null,
         editNotes.trim() || null,
         editingLoan.id,
@@ -101,8 +107,21 @@ export default function History({ isActive = true }: { isActive?: boolean }) {
     load();
   };
 
-  const setNow = (setter: (v: string) => void) => {
-    setter(new Date().toISOString().slice(0, 16).replace('T', ' '));
+  const handleCardTap = (loan: Loan) => {
+    const now = Date.now();
+    const prev = lastTapRef.current[loan.id] || 0;
+    if (now - prev < 300) {
+      lastTapRef.current[loan.id] = 0;
+      openEdit(loan);
+    } else {
+      lastTapRef.current[loan.id] = now;
+    }
+  };
+
+  const setNow = (setDate: (v: string) => void, setTime: (v: string) => void) => {
+    const now = new Date();
+    setDate(now.toISOString().slice(0, 10));
+    setTime(String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0'));
   };
 
   const today = new Date().toISOString().slice(0, 10);
@@ -186,7 +205,13 @@ export default function History({ isActive = true }: { isActive?: boolean }) {
           const activeOut = !l.returned_at && !overdue;
 
           return (
-            <View style={[s.card, overdue && s.cardOverdue, activeOut && s.cardActive]}>
+            <TouchableOpacity
+              activeOpacity={0.85}
+              onPress={() => handleCardTap(l)}
+              style={[s.card, overdue && s.cardOverdue, activeOut && s.cardActive]}
+              accessibilityRole="button"
+              accessibilityLabel={`${l.game_name} checkout, double-tap to edit`}
+            >
               <View style={s.cardTop}>
                 <Text style={[s.gameName, overdue && s.overdueText]} numberOfLines={1}>{l.game_name}</Text>
                 <View style={s.cardActions}>
@@ -240,7 +265,7 @@ export default function History({ isActive = true }: { isActive?: boolean }) {
               </View>
 
               {l.notes ? <Text style={s.notes}>{l.notes}</Text> : null}
-            </View>
+            </TouchableOpacity>
           );
         }}
       />
@@ -258,18 +283,20 @@ export default function History({ isActive = true }: { isActive?: boolean }) {
             <Text style={s.sheetSub}>{editingLoan.game_name} — {editingLoan.first_name} {editingLoan.last_name}</Text>
           )}
 
-          <Text style={s.label}>Checked Out (YYYY-MM-DD HH:MM)</Text>
+          <Text style={s.label}>Checked Out (date + time)</Text>
           <View style={s.inputRow}>
-            <DateInput value={editOut.slice(0,10)} onChange={v => setEditOut(v)} />
-            <TouchableOpacity style={s.nowBtn} onPress={() => setNow(setEditOut)}>
+            <DateInput value={editOut} onChange={setEditOut} />
+            <TextInput style={s.timeInput} value={editOutTime} onChangeText={setEditOutTime} placeholder="HH:MM" />
+            <TouchableOpacity style={s.nowBtn} onPress={() => setNow(setEditOut, setEditOutTime)}>
               <Text style={s.nowBtnTxt}>Now</Text>
             </TouchableOpacity>
           </View>
 
           <Text style={s.label}>Returned (blank = still out)</Text>
           <View style={s.inputRow}>
-            <DateInput value={editRet.slice(0,10)} onChange={v => setEditRet(v)} nullable />
-            <TouchableOpacity style={s.nowBtn} onPress={() => setNow(setEditRet)}>
+            <DateInput value={editRet} onChange={setEditRet} nullable />
+            <TextInput style={s.timeInput} value={editRetTime} onChangeText={setEditRetTime} placeholder="HH:MM" />
+            <TouchableOpacity style={s.nowBtn} onPress={() => setNow(setEditRet, setEditRetTime)}>
               <Text style={s.nowBtnTxt}>Now</Text>
             </TouchableOpacity>
           </View>
@@ -353,6 +380,7 @@ const makeStyles = (DS: Palette) => StyleSheet.create({
   label:           { fontSize: 12, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.4, color: DS.ink600, marginBottom: SP.xs },
   input:           { borderWidth: 1, borderColor: DS.line200, borderRadius: R.md, padding: SP.md, fontSize: 15, marginBottom: SP.md, color: DS.ink900, backgroundColor: DS.surface },
   inputRow:        { flexDirection: 'row', gap: SP.sm, marginBottom: SP.md, alignItems: 'center' },
+  timeInput:       { width: 64, borderWidth: 1, borderColor: DS.line200, borderRadius: R.md, padding: SP.md - 2, fontSize: 14, color: DS.ink900, backgroundColor: DS.surface, textAlign: 'center' },
   nowBtn:          { backgroundColor: DS.blue050, borderRadius: R.sm, paddingHorizontal: SP.md, paddingVertical: SP.md },
   nowBtnTxt:       { color: DS.blue600, fontSize: 12, fontWeight: '600' },
   clearBtn:        { backgroundColor: DS.dangerBg, borderRadius: R.sm, paddingHorizontal: SP.sm, paddingVertical: SP.md },
