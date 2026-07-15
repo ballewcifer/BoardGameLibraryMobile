@@ -105,7 +105,7 @@ export function initDb(): void {
 
 // ── Games ─────────────────────────────────────────────────────────────────────
 
-export function upsertGame(g: Partial<Game>): void {
+export function upsertGame(g: Pick<Game, 'bgg_id' | 'name'> & Partial<Game>): void {
   const db = getDb();
   db.runSync(
     `INSERT INTO games (bgg_id,name,year,image_url,thumbnail_url,min_players,max_players,

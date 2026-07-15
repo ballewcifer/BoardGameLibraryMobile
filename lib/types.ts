@@ -7,6 +7,8 @@ export interface Game {
   image_path?: string;
   min_players?: number;
   max_players?: number;
+  min_playtime?: number;
+  max_playtime?: number;
   playing_time?: number;
   min_age?: number;
   weight?: number;
@@ -43,8 +45,10 @@ export interface Loan {
   due_date?: string;
   notes?: string;
   game_name?: string;
+  bgg_id?: number;
   first_name?: string;
   last_name?: string;
+  overdue?: boolean;
 }
 
 export interface Play {

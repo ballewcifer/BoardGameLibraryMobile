@@ -59,7 +59,7 @@ export default function TabLayout() {
 
   return (
     <View style={s.root}>
-      <StatusBar style="light" backgroundColor={DS.navy900} translucent={false} />
+      <StatusBar style="light" />
 
       {/* Navy status-bar spacer — fills the area behind the status bar */}
       <View style={{ height: insets.top, backgroundColor: DS.navy900 }} />

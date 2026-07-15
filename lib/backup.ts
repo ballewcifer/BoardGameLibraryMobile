@@ -11,7 +11,7 @@
  *   - Full game catalogue (name, description, mechanics, etc.)
  */
 
-import * as FileSystem from 'expo-file-system';
+import * as FileSystem from 'expo-file-system/legacy';
 import * as Sharing     from 'expo-sharing';
 import * as DocumentPicker from 'expo-document-picker';
 import { getDb, nowIso } from './db';

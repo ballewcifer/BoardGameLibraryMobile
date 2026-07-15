@@ -267,12 +267,12 @@ export default function GameDetail() {
             <Text style={s.actionTxtOutline}>Log Play</Text>
           </TouchableOpacity>
           <TouchableOpacity
-            style={[s.actionBtnOutline, game.is_favorite && s.actionBtnFav]}
+            style={[s.actionBtnOutline, !!game.is_favorite && s.actionBtnFav]}
             onPress={() => { db.setFavorite(bggId, !game.is_favorite); load(); }}
             accessibilityRole="button"
             accessibilityLabel={game.is_favorite ? 'Remove from favorites' : 'Add to favorites'}>
             <Text style={{ fontSize: 16, color: game.is_favorite ? DS.starFill : DS.ink500 }} accessible={false}>{game.is_favorite ? '★' : '☆'}</Text>
-            <Text style={[s.actionTxtOutline, game.is_favorite && { color: DS.starText }]}>
+            <Text style={[s.actionTxtOutline, !!game.is_favorite && { color: DS.starText }]}>
               {game.is_favorite ? 'Unfavorite' : 'Favorite'}
             </Text>
           </TouchableOpacity>

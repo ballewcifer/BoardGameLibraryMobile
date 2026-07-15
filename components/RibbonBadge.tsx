@@ -43,7 +43,7 @@ export default function RibbonBadge({ rank, size = 1 }: Props) {
   const cfg = CONFIGS[rank];
 
   // Build the scalloped outer ring as overlapping circles
-  const scallops: JSX.Element[] = [];
+  const scallops: React.JSX.Element[] = [];
   for (let i = 0; i < PETALS; i++) {
     const angle = (i / PETALS) * 2 * Math.PI - Math.PI / 2;
     const sx = CX + OUTER_R * Math.cos(angle);
@@ -106,7 +106,7 @@ export default function RibbonBadge({ rank, size = 1 }: Props) {
       <SvgText
         x={CX} y={CY}
         textAnchor="middle"
-        dominantBaseline="central"
+        alignmentBaseline="central"
         fill={GOLD}
         fontSize={13}
         fontWeight="bold"

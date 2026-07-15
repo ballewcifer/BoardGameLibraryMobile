@@ -124,8 +124,11 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
   }, [search]);
 
   const loadLoans = useCallback(() => {
+    const today = new Date().toISOString().slice(0, 10);
     const loans: Record<number, Loan> = {};
-    db.currentlyCheckedOut().forEach(l => { if (l.bgg_id) loans[l.bgg_id] = l; });
+    db.currentlyCheckedOut().forEach(l => {
+      if (l.bgg_id) loans[l.bgg_id] = { ...l, overdue: !!(l.due_date && l.due_date < today) };
+    });
     setOpenLoans(loans);
     setPlayCounts(db.playCounts());
   }, []);
@@ -329,7 +332,7 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
   const syncNow = async () => {
     const existing = await loadSettings();
     const token = existing.bgg_token;
-    await saveSettings({ bgg_username: bggUsername.trim(), bgg_token: token, bgg_password: bggPassword });
+    await saveSettings({ ...existing, bgg_username: bggUsername.trim(), bgg_token: token, bgg_password: bggPassword });
     setBggToken(token);
     setSettingsOpen(false);
     runSync();
@@ -600,7 +603,7 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
         maxToRenderPerBatch={8}
         updateCellsBatchingPeriod={50}
         windowSize={7}
-        removeClippedSubviews
+        removeClippedSubviews={false}
         renderItem={({ item: g }) => {
           const loan = openLoans[g.bgg_id];
           const plays = playCounts[g.bgg_id] ?? 0;
@@ -656,7 +659,6 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
           );
         }}
         extraData={{ openLoans, playCounts, selectMode, selectedIds }}
-        removeClippedSubviews={false}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); setRefreshing(false); }} />}
         contentContainerStyle={{ padding: SP.sm }}
         columnWrapperStyle={{ gap: SP.sm }}
@@ -943,7 +945,7 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
               </TouchableOpacity>
             ))}
             {members.length === 0 && (
-              <Text style={s.body}>No members yet — add one on the Members tab first.</Text>
+              <Text style={s.emptyTxt}>No members yet — add one on the Members tab first.</Text>
             )}
           </ScrollView>
         </View>
