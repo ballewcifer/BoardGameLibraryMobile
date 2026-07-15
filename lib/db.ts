@@ -165,6 +165,19 @@ export function setMyComment(bggId: number, comment: string): void {
   getDb().runSync('UPDATE games SET my_comment = ? WHERE bgg_id = ?', [comment || null, bggId]);
 }
 
+export function setInsert(bggId: number, value: boolean): void {
+  getDb().runSync('UPDATE games SET has_insert = ? WHERE bgg_id = ?', [value ? 1 : 0, bggId]);
+}
+
+export function bulkSetInsert(bggIds: number[], value: boolean): void {
+  const database = getDb();
+  database.withTransactionSync(() => {
+    for (const id of bggIds) {
+      database.runSync('UPDATE games SET has_insert = ? WHERE bgg_id = ?', [value ? 1 : 0, id]);
+    }
+  });
+}
+
 // ── Collections (multi-collection support) ─────────────────────────────────────
 
 export interface Collection {

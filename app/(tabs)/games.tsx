@@ -113,6 +113,10 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
   const [claimOpen, setClaimOpen]           = useState(false);
   const [claimColId, setClaimColId]         = useState<number | null>(null);
 
+  // Multi-select bulk edit (long-press a card to enter)
+  const [selectMode, setSelectMode]         = useState(false);
+  const [selectedIds, setSelectedIds]       = useState<Record<number, boolean>>({});
+
   // Separate loans/counts from games so loan changes never re-mount image components
   const loadGames = useCallback((q = search) => {
     // Decode HTML entities left by older imports (e.g. Aeon&#039;s End)
@@ -432,6 +436,36 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
     setClaimOpen(true);
   };
 
+  // ── Multi-select bulk edit ───────────────────────────────────────────────
+
+  const enterSelectMode = (firstId: number) => {
+    setSelectMode(true);
+    setSelectedIds({ [firstId]: true });
+  };
+
+  const toggleSelected = (id: number) => {
+    setSelectedIds(prev => {
+      const next = { ...prev, [id]: !prev[id] };
+      if (!next[id]) delete next[id];
+      return next;
+    });
+  };
+
+  const exitSelectMode = () => {
+    setSelectMode(false);
+    setSelectedIds({});
+  };
+
+  const selectedCount = Object.keys(selectedIds).length;
+
+  const bulkToggleInsert = (value: boolean) => {
+    const ids = Object.keys(selectedIds).map(Number);
+    if (!ids.length) return;
+    db.bulkSetInsert(ids, value);
+    exitSelectMode();
+    load();
+  };
+
   const members = db.listUsers();
   const ownerName = (col: db.Collection) =>
     col.owner_user_id ? (members.find(m => m.id === col.owner_user_id)?.first_name ?? null) : null;
@@ -581,8 +615,22 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
             : loan
             ? `Out · ${loan.first_name}`
             : 'Available';
+          const isSelected = !!selectedIds[g.bgg_id];
           return (
-            <TouchableOpacity style={s.card} onPress={() => router.push(`/game/${g.bgg_id}`)} accessibilityRole="button" accessibilityLabel={`${g.name}, ${loan ? 'checked out' : 'available'}`}>
+            <TouchableOpacity
+              style={[s.card, isSelected && s.cardSelected]}
+              onPress={() => selectMode ? toggleSelected(g.bgg_id) : router.push(`/game/${g.bgg_id}`)}
+              onLongPress={() => selectMode ? toggleSelected(g.bgg_id) : enterSelectMode(g.bgg_id)}
+              accessibilityRole="button"
+              accessibilityLabel={selectMode
+                ? `${g.name}, ${isSelected ? 'selected' : 'not selected'}`
+                : `${g.name}, ${loan ? 'checked out' : 'available'}`}
+            >
+              {selectMode ? (
+                <View style={s.selectCheck} accessible={false}>
+                  <Ionicons name={isSelected ? 'checkmark-circle' : 'ellipse-outline'} size={22} color={isSelected ? DS.blue600 : '#fff'} />
+                </View>
+              ) : null}
               {g.is_favorite ? (
                 <View style={s.favBadge} accessible={true} accessibilityLabel="Favorite">
                   <Text style={s.favBadgeTxt}>★</Text>
@@ -607,13 +655,31 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
             </TouchableOpacity>
           );
         }}
-        extraData={{ openLoans, playCounts }}
+        extraData={{ openLoans, playCounts, selectMode, selectedIds }}
         removeClippedSubviews={false}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); setRefreshing(false); }} />}
         contentContainerStyle={{ padding: SP.sm }}
         columnWrapperStyle={{ gap: SP.sm }}
         ItemSeparatorComponent={() => <View style={{ height: SP.sm }} />}
       />
+
+      {/* Bulk-edit action bar (select mode) */}
+      {selectMode ? (
+        <View style={s.bulkBar}>
+          <Text style={s.bulkBarCount}>{selectedCount} selected</Text>
+          <View style={{ flexDirection: 'row', gap: SP.sm }}>
+            <TouchableOpacity style={s.bulkBarBtn} onPress={() => bulkToggleInsert(true)} accessibilityRole="button" accessibilityLabel="Mark selected games as has 3D insert">
+              <Text style={s.bulkBarBtnTxt}>📦 Mark Insert</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={[s.bulkBarBtn, s.bulkBarBtnGhost]} onPress={() => bulkToggleInsert(false)} accessibilityRole="button" accessibilityLabel="Clear 3D insert on selected games">
+              <Text style={[s.bulkBarBtnTxt, s.bulkBarBtnGhostTxt]}>Clear Insert</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={s.bulkBarCancel} onPress={exitSelectMode} accessibilityRole="button" accessibilityLabel="Cancel selection">
+              <Text style={s.bulkBarCancelTxt}>Cancel</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      ) : null}
 
       {/* ⋯ menu */}
       <Modal visible={menuOpen} transparent animationType="fade" onRequestClose={() => setMenuOpen(false)} accessibilityViewIsModal={true}>
@@ -982,6 +1048,8 @@ const makeStyles = (DS: Palette) => StyleSheet.create({
 
   // Game card
   card:    { flex: 1, backgroundColor: DS.surface, borderRadius: R.lg, borderWidth: 1, borderColor: DS.line200, overflow: 'hidden', shadowColor: 'rgba(16,32,47,0.08)', shadowOpacity: 1, shadowOffset: { width: 0, height: 1 }, shadowRadius: 3, elevation: 2 },
+  cardSelected: { borderColor: DS.blue600, borderWidth: 2 },
+  selectCheck: { position: 'absolute', top: SP.xs, left: SP.xs, zIndex: 2, backgroundColor: 'rgba(11,26,42,0.35)', borderRadius: R.pill },
   imgBox:  { aspectRatio: 1, backgroundColor: DS.line100, justifyContent: 'center', alignItems: 'center' },
   imgPlaceholder: { fontSize: 36 },
   cardBody: { padding: SP.sm },
@@ -1008,6 +1076,16 @@ const makeStyles = (DS: Palette) => StyleSheet.create({
   // Favorite badge
   favBadge:    { position: 'absolute', top: SP.xs, right: SP.xs, backgroundColor: DS.starFill, borderRadius: R.sm, paddingHorizontal: SP.xs, paddingVertical: 2, zIndex: 1 },
   favBadgeTxt: { fontSize: 12, color: DS.navy900 },
+
+  // Bulk-edit action bar
+  bulkBar:          { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: DS.surface, borderTopWidth: 1, borderTopColor: DS.line200, paddingHorizontal: SP.lg, paddingVertical: SP.sm + 2 },
+  bulkBarCount:     { fontSize: 13, fontWeight: '700', color: DS.ink600 },
+  bulkBarBtn:       { backgroundColor: DS.blue600, paddingHorizontal: SP.md, paddingVertical: SP.xs + 2, borderRadius: R.sm },
+  bulkBarBtnGhost:  { backgroundColor: DS.surface, borderWidth: 1, borderColor: DS.line200 },
+  bulkBarBtnTxt:    { color: '#fff', fontWeight: '700', fontSize: 13 },
+  bulkBarBtnGhostTxt: { color: DS.ink900 },
+  bulkBarCancel:    { paddingHorizontal: SP.sm, paddingVertical: SP.xs + 2 },
+  bulkBarCancelTxt: { color: DS.ink600, fontWeight: '600', fontSize: 13 },
 
   // Modal overlay
   modalRoot: { flex: 1 },
