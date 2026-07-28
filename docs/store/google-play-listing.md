@@ -10,13 +10,15 @@
 | Tags | board games, tabletop, library, collection tracker |
 | Developer name | ballewcifer |
 | Support URL | https://github.com/ballewcifer/BoardGameLibraryMobile/issues |
-| Privacy policy URL | *(publish `docs/privacy-policy.html` — see note below)* |
+| Privacy policy URL | https://ballewcifer.github.io/boardgamelibrary-privacy/ |
 | Contact email | *(required by Play Console even with a support URL — provide one)* |
 
-> **Privacy policy URL**: Play Console requires an actual reachable URL, not a file. Easiest option: enable
-> GitHub Pages for this repo (Settings → Pages → Source: `main` branch, `/docs` folder) and the policy will be
-> served at `https://ballewcifer.github.io/BoardGameLibraryMobile/privacy-policy.html`. Say the word and I can
-> enable Pages via the GitHub API — that's a repo-settings change so I'm holding off until you confirm.
+> **Privacy policy hosting**: since the mobile source repo is private (GitHub Pages for private repos needs a
+> paid plan), the policy is hosted from a separate small public repo,
+> [ballewcifer/boardgamelibrary-privacy](https://github.com/ballewcifer/boardgamelibrary-privacy), with Pages
+> enabled. The canonical source is still `docs/privacy-policy.html` in *this* repo — if you edit the policy,
+> copy the updated file to the `boardgamelibrary-privacy` repo's `index.html` and push, since the two aren't
+> auto-synced.
 
 ---
 

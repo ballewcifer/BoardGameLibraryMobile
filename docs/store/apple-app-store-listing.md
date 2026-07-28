@@ -10,7 +10,7 @@
 | Secondary category | Utilities *(optional)* |
 | Support URL | https://github.com/ballewcifer/BoardGameLibraryMobile/issues |
 | Marketing URL | *(optional — leave blank or use the GitHub repo)* |
-| Privacy Policy URL | *(same page as the Play listing — see note in `google-play-listing.md`)* |
+| Privacy Policy URL | https://ballewcifer.github.io/boardgamelibrary-privacy/ |
 | Copyright | © 2026 ballewcifer |
 
 ---
