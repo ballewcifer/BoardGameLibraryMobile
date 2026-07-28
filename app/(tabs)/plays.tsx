@@ -139,6 +139,7 @@ export default function Plays({ isActive = true }: { isActive?: boolean }) {
         bgg_id: details.bgg_id, name: details.name, year: details.year,
         image_url: details.image_url, thumbnail_url: details.thumbnail_url,
         min_players: details.min_players, max_players: details.max_players,
+        min_playtime: details.min_playtime, max_playtime: details.max_playtime,
         playing_time: details.playing_time, weight: details.weight,
         avg_rating: details.avg_rating, description: details.description,
         categories: details.categories?.join(', '), mechanics: details.mechanics?.join(', '),

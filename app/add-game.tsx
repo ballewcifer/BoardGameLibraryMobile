@@ -58,6 +58,7 @@ export default function AddGame() {
         bgg_id: d.bgg_id, name: d.name, year: d.year,
         image_url: d.image_url, thumbnail_url: d.thumbnail_url,
         min_players: d.min_players, max_players: d.max_players,
+        min_playtime: d.min_playtime, max_playtime: d.max_playtime,
         playing_time: d.playing_time, min_age: d.min_age,
         weight: d.weight, avg_rating: d.avg_rating,
         description: d.description,

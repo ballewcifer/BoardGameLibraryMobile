@@ -107,6 +107,9 @@ export function initDb(): void {
 
 export function upsertGame(g: Pick<Game, 'bgg_id' | 'name'> & Partial<Game>): void {
   const db = getDb();
+  // my_rating/my_comment/best_players are never sourced from BGG — COALESCE keeps
+  // a re-sync from wiping them out when the caller omits those fields.
+
   db.runSync(
     `INSERT INTO games (bgg_id,name,year,image_url,thumbnail_url,min_players,max_players,
       min_playtime,max_playtime,playing_time,min_age,weight,avg_rating,my_rating,
@@ -119,10 +122,11 @@ export function upsertGame(g: Pick<Game, 'bgg_id' | 'name'> & Partial<Game>): vo
        max_players=excluded.max_players, min_playtime=excluded.min_playtime,
        max_playtime=excluded.max_playtime, playing_time=excluded.playing_time,
        min_age=excluded.min_age, weight=excluded.weight, avg_rating=excluded.avg_rating,
-       my_rating=excluded.my_rating, description=excluded.description,
+       my_rating=COALESCE(excluded.my_rating, my_rating), description=excluded.description,
        categories=excluded.categories, mechanics=excluded.mechanics,
        designers=excluded.designers, publishers=excluded.publishers,
-       best_players=excluded.best_players, my_comment=excluded.my_comment,
+       best_players=COALESCE(excluded.best_players, best_players),
+       my_comment=COALESCE(excluded.my_comment, my_comment),
        own=excluded.own, last_synced=excluded.last_synced, is_expansion=excluded.is_expansion`,
     [g.bgg_id,g.name,g.year??null,g.image_url??null,g.thumbnail_url??null,
      g.min_players??null,g.max_players??null,g.min_playtime??null,g.max_playtime??null,
