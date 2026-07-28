@@ -631,10 +631,24 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
             <Ionicons name="close-circle" size={16} color={DS.ink500} />
           </TouchableOpacity>
         ) : null}
+        <TouchableOpacity
+          onPress={() => setFiltersOpen(true)}
+          style={s.filtersIconBtn}
+          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+          accessibilityRole="button"
+          accessibilityLabel={activeFilterCount > 0 ? `Filters, ${activeFilterCount} active` : 'Filters'}
+        >
+          <Ionicons name="options-outline" size={18} color={activeFilterCount > 0 ? DS.blue600 : DS.ink500} />
+          {activeFilterCount > 0 ? (
+            <View style={s.filtersBadge}>
+              <Text style={s.filtersBadgeTxt}>{activeFilterCount}</Text>
+            </View>
+          ) : null}
+        </TouchableOpacity>
       </View>
 
       {/* Quick filters — single mutually-exclusive group */}
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.filterRow}>
+      <View style={s.filterRow}>
         {(['all', 'available', 'out'] as const).map(f => (
           <TouchableOpacity key={f} style={[s.filterChip, filter === f && s.filterChipActive]} onPress={() => setFilter(f)} accessibilityRole="button" accessibilityLabel={f === 'all' ? 'Show all games' : f === 'available' ? 'Show available games only' : 'Show checked out games only'} accessibilityState={{ selected: filter === f }}>
             <Text style={[s.filterChipTxt, filter === f && s.filterChipTxtActive]}>
@@ -645,18 +659,7 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
         <TouchableOpacity style={[s.filterChip, filter === 'favs' && s.filterChipFav]} onPress={() => setFilter('favs')} accessibilityRole="button" accessibilityLabel="Show favorites only" accessibilityState={{ selected: filter === 'favs' }}>
           <Text style={[s.filterChipTxt, filter === 'favs' && s.filterChipFavTxt]}>★ Favs</Text>
         </TouchableOpacity>
-        <TouchableOpacity
-          style={[s.filterChip, s.filtersBtn, activeFilterCount > 0 && s.filterChipActive]}
-          onPress={() => setFiltersOpen(true)}
-          accessibilityRole="button"
-          accessibilityLabel={activeFilterCount > 0 ? `Filters, ${activeFilterCount} active` : 'Filters'}
-        >
-          <Ionicons name="options-outline" size={14} color={activeFilterCount > 0 ? DS.blue700 : DS.ink600} />
-          <Text style={[s.filterChipTxt, activeFilterCount > 0 && s.filterChipTxtActive, { marginLeft: 4 }]}>
-            Filters{activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}
-          </Text>
-        </TouchableOpacity>
-      </ScrollView>
+      </View>
 
       {/* Library tabs + comparison — only when ≥2 collections exist */}
       {collections.length >= 2 && (
@@ -1206,6 +1209,9 @@ const makeStyles = (DS: Palette) => StyleSheet.create({
   // Search bar
   searchBar:   { flexDirection: 'row', alignItems: 'center', backgroundColor: DS.surface, marginHorizontal: SP.lg, marginVertical: SP.sm, borderRadius: R.md, paddingHorizontal: SP.md, paddingVertical: SP.sm + 2, borderWidth: 1, borderColor: DS.line200, shadowColor: 'rgba(16,32,47,0.08)', shadowOpacity: 1, shadowOffset: { width: 0, height: 1 }, shadowRadius: 3, elevation: 2 },
   searchInput: { flex: 1, fontSize: 15, color: DS.ink900 },
+  filtersIconBtn:  { marginLeft: SP.sm, position: 'relative' },
+  filtersBadge:    { position: 'absolute', top: -5, right: -7, minWidth: 15, height: 15, borderRadius: 8, backgroundColor: DS.blue600, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3 },
+  filtersBadgeTxt: { color: '#fff', fontSize: 10, fontWeight: '700' },
 
   // Filter chips
   filterRow:           { flexDirection: 'row', paddingHorizontal: SP.lg, paddingVertical: SP.xs, gap: SP.sm },
@@ -1215,7 +1221,6 @@ const makeStyles = (DS: Palette) => StyleSheet.create({
   filterChipTxt:       { fontSize: 13, fontWeight: '600', color: DS.ink600 },
   filterChipTxtActive: { color: DS.blue700 },
   filterChipFavTxt:    { color: DS.blue700 },
-  filtersBtn:          { flexDirection: 'row', alignItems: 'center' },
 
   // Random-game / clear-collections modals
   rndLabel:      { fontSize: 11, fontWeight: '700', color: DS.ink600, textTransform: 'uppercase', letterSpacing: 0.4, marginTop: SP.md, marginBottom: SP.xs },
