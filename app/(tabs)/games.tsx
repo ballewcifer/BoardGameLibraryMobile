@@ -56,6 +56,64 @@ const GameThumb = memo(({ uri }: { uri: string }) => {
   return <Image source={{ uri }} style={{ width: '100%', height: '100%', resizeMode: 'contain' }} onError={() => setErr(true)} accessible={false} />;
 });
 
+// Filter predicates — mirror app.pyw's _apply_filters bucket semantics exactly.
+function matchesPlayers(g: Game, target: string, exact: boolean): boolean {
+  if (target === 'Any') return true;
+  const mn = g.min_players, mx = g.max_players;
+  if (exact) {
+    if (target === '8+') return !!(mn && mx && mn >= 8 && mn === mx);
+    const n = parseInt(target, 10);
+    return mn === n && mx === n;
+  }
+  if (target === '8+') return !!(mx && mx >= 8);
+  const n = parseInt(target, 10);
+  const lo = mn || 1;
+  const hi = mx || mn;
+  return !!hi && lo <= n && n <= hi;
+}
+
+function matchesBestAt(g: Game, target: string): boolean {
+  if (target === 'Any') return true;
+  const bp = g.best_players || '';
+  if (!bp) return false;
+  const targetN = target === '8+' ? 8 : parseInt(target, 10);
+  for (const token of bp.split(/[,\s]+/).map(t => t.trim()).filter(Boolean)) {
+    if (token.includes('-')) {
+      const [loStr, hiStr] = token.split('-', 2);
+      const lo = parseInt(loStr, 10), hi = parseInt(hiStr, 10);
+      if (Number.isNaN(lo) || Number.isNaN(hi)) continue;
+      if (target === '8+' ? hi >= 8 : lo <= targetN && targetN <= hi) return true;
+    } else {
+      const v = parseInt(token, 10);
+      if (Number.isNaN(v)) continue;
+      if (target === '8+' ? v >= 8 : v === targetN) return true;
+    }
+  }
+  return false;
+}
+
+function matchesTime(g: Game, bucket: string): boolean {
+  if (bucket === 'Any') return true;
+  const pt = g.playing_time ?? g.max_playtime ?? g.min_playtime;
+  if (pt == null) return false;
+  if (bucket === '30')  return pt <= 30;
+  if (bucket === '60')  return pt >= 31 && pt <= 60;
+  if (bucket === '90')  return pt >= 61 && pt <= 90;
+  if (bucket === '120') return pt >= 91 && pt <= 120;
+  if (bucket === '121') return pt >= 121;
+  return true;
+}
+
+function matchesComplexity(g: Game, level: string): boolean {
+  if (level === 'Any') return true;
+  const w = g.weight;
+  if (w == null) return false;
+  if (level === 'light')  return w >= 1 && w <= 2;
+  if (level === 'medium') return w > 2 && w <= 3;
+  if (level === 'heavy')  return w > 3;
+  return true;
+}
+
 export default function Games({ isActive = true }: { isActive?: boolean }) {
   const DS = useTheme();
   const s  = useMemo(() => makeStyles(DS), [DS]);
@@ -65,6 +123,17 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
   const [search, setSearch]         = useState('');
   const [filter, setFilter]         = useState<'all' | 'available' | 'out' | 'favs'>('all');
   const [refreshing, setRefreshing] = useState(false);
+
+  // Advanced filters (bottom sheet) — mirror Desktop's filter bar
+  const [filtersOpen, setFiltersOpen]         = useState(false);
+  const [fPlayers, setFPlayers]               = useState('Any');   // 'Any'|'1'..'7'|'8+'
+  const [fExactPlayers, setFExactPlayers]     = useState(false);
+  const [fBestAt, setFBestAt]                 = useState('Any');   // 'Any'|'1'..'7'|'8+'
+  const [fTime, setFTime]                     = useState('Any');   // 'Any'|'30'|'60'|'90'|'120'|'121'
+  const [fComplexity, setFComplexity]         = useState('Any');   // 'Any'|'light'|'medium'|'heavy'
+  const [fTag, setFTag]                       = useState('Any');
+  const [fShowExpansions, setFShowExpansions] = useState(true);
+  const [fHasInsert, setFHasInsert]           = useState(false);
 
   // Multi-collection
   const [collections, setCollections]           = useState<db.Collection[]>([]);
@@ -488,10 +557,37 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
     setTimeout(() => setSyncMessage(''), 3000);
   };
 
+  const allTags = useMemo(() => {
+    const set = new Set<string>();
+    games.forEach(g => (g.tags || '').split(',').forEach(t => { const v = t.trim(); if (v) set.add(v); }));
+    return Array.from(set).sort();
+  }, [games]);
+
+  const activeFilterCount = [
+    fPlayers !== 'Any', fBestAt !== 'Any', fTime !== 'Any', fComplexity !== 'Any',
+    fTag !== 'Any', !fShowExpansions, fHasInsert,
+  ].filter(Boolean).length;
+
+  const resetFilters = () => {
+    setFPlayers('Any'); setFExactPlayers(false); setFBestAt('Any');
+    setFTime('Any'); setFComplexity('Any'); setFTag('Any');
+    setFShowExpansions(true); setFHasInsert(false);
+  };
+
   const filtered = games.filter(g => {
     if (filter === 'favs' && !g.is_favorite) return false;
     if (filter === 'available' && openLoans[g.bgg_id]) return false;
     if (filter === 'out' && !openLoans[g.bgg_id]) return false;
+    if (!fShowExpansions && g.is_expansion) return false;
+    if (fHasInsert && !g.has_insert) return false;
+    if (fTag !== 'Any') {
+      const tags = (g.tags || '').split(',').map(t => t.trim()).filter(Boolean);
+      if (!tags.includes(fTag)) return false;
+    }
+    if (!matchesPlayers(g, fPlayers, fExactPlayers)) return false;
+    if (!matchesBestAt(g, fBestAt)) return false;
+    if (!matchesTime(g, fTime)) return false;
+    if (!matchesComplexity(g, fComplexity)) return false;
     return collectionPass(g);
   });
 
@@ -538,7 +634,7 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
       </View>
 
       {/* Quick filters — single mutually-exclusive group */}
-      <View style={s.filterRow}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.filterRow}>
         {(['all', 'available', 'out'] as const).map(f => (
           <TouchableOpacity key={f} style={[s.filterChip, filter === f && s.filterChipActive]} onPress={() => setFilter(f)} accessibilityRole="button" accessibilityLabel={f === 'all' ? 'Show all games' : f === 'available' ? 'Show available games only' : 'Show checked out games only'} accessibilityState={{ selected: filter === f }}>
             <Text style={[s.filterChipTxt, filter === f && s.filterChipTxtActive]}>
@@ -549,7 +645,18 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
         <TouchableOpacity style={[s.filterChip, filter === 'favs' && s.filterChipFav]} onPress={() => setFilter('favs')} accessibilityRole="button" accessibilityLabel="Show favorites only" accessibilityState={{ selected: filter === 'favs' }}>
           <Text style={[s.filterChipTxt, filter === 'favs' && s.filterChipFavTxt]}>★ Favs</Text>
         </TouchableOpacity>
-      </View>
+        <TouchableOpacity
+          style={[s.filterChip, s.filtersBtn, activeFilterCount > 0 && s.filterChipActive]}
+          onPress={() => setFiltersOpen(true)}
+          accessibilityRole="button"
+          accessibilityLabel={activeFilterCount > 0 ? `Filters, ${activeFilterCount} active` : 'Filters'}
+        >
+          <Ionicons name="options-outline" size={14} color={activeFilterCount > 0 ? DS.blue700 : DS.ink600} />
+          <Text style={[s.filterChipTxt, activeFilterCount > 0 && s.filterChipTxtActive, { marginLeft: 4 }]}>
+            Filters{activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}
+          </Text>
+        </TouchableOpacity>
+      </ScrollView>
 
       {/* Library tabs + comparison — only when ≥2 collections exist */}
       {collections.length >= 2 && (
@@ -885,6 +992,95 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
         </View>
       </Modal>
 
+      {/* ── Filters modal ─────────────────────────────────────────────────── */}
+      <Modal visible={filtersOpen} transparent animationType="slide" onRequestClose={() => setFiltersOpen(false)} accessibilityViewIsModal={true}>
+        <Pressable style={s.overlay} onPress={() => setFiltersOpen(false)} />
+        <View style={s.sheet}>
+          <View style={s.grabHandle} />
+          <View style={s.sheetHeaderRow}>
+            <Text style={s.sheetTitle}>Filters</Text>
+            <TouchableOpacity onPress={() => setFiltersOpen(false)}>
+              <Ionicons name="close" size={22} color={DS.ink500} />
+            </TouchableOpacity>
+          </View>
+          <ScrollView>
+            <Text style={s.rndLabel}>Players</Text>
+            <View style={s.rndChipRow}>
+              {['Any', '1', '2', '3', '4', '5', '6', '7', '8+'].map(v => (
+                <TouchableOpacity key={v} style={[s.filterChip, fPlayers === v && s.filterChipActive]} onPress={() => setFPlayers(v)}>
+                  <Text style={[s.filterChipTxt, fPlayers === v && s.filterChipTxtActive]}>{v}</Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+            <TouchableOpacity style={s.rndCheckRow} onPress={() => setFExactPlayers(v => !v)}>
+              <Ionicons name={fExactPlayers ? 'checkbox' : 'square-outline'} size={20} color={DS.blue600} />
+              <Text style={s.rndCheckTxt}>Exact count (not just "supports")</Text>
+            </TouchableOpacity>
+
+            <Text style={s.rndLabel}>Best At</Text>
+            <View style={s.rndChipRow}>
+              {['Any', '1', '2', '3', '4', '5', '6', '7', '8+'].map(v => (
+                <TouchableOpacity key={v} style={[s.filterChip, fBestAt === v && s.filterChipActive]} onPress={() => setFBestAt(v)}>
+                  <Text style={[s.filterChipTxt, fBestAt === v && s.filterChipTxtActive]}>{v}</Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+
+            <Text style={s.rndLabel}>Play Time</Text>
+            <View style={s.rndChipRow}>
+              {([['Any', 'Any'], ['30', '≤30m'], ['60', '31–60m'], ['90', '61–90m'], ['120', '91–120m'], ['121', '121m+']] as const).map(([val, lab]) => (
+                <TouchableOpacity key={val} style={[s.filterChip, fTime === val && s.filterChipActive]} onPress={() => setFTime(val)}>
+                  <Text style={[s.filterChipTxt, fTime === val && s.filterChipTxtActive]}>{lab}</Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+
+            <Text style={s.rndLabel}>Complexity</Text>
+            <View style={s.rndChipRow}>
+              {([['Any', 'Any'], ['light', 'Light'], ['medium', 'Medium'], ['heavy', 'Heavy']] as const).map(([val, lab]) => (
+                <TouchableOpacity key={val} style={[s.filterChip, fComplexity === val && s.filterChipActive]} onPress={() => setFComplexity(val)}>
+                  <Text style={[s.filterChipTxt, fComplexity === val && s.filterChipTxtActive]}>{lab}</Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+
+            {allTags.length ? (
+              <>
+                <Text style={s.rndLabel}>Tag</Text>
+                <View style={s.rndChipRow}>
+                  <TouchableOpacity style={[s.filterChip, fTag === 'Any' && s.filterChipActive]} onPress={() => setFTag('Any')}>
+                    <Text style={[s.filterChipTxt, fTag === 'Any' && s.filterChipTxtActive]}>Any</Text>
+                  </TouchableOpacity>
+                  {allTags.map(t => (
+                    <TouchableOpacity key={t} style={[s.filterChip, fTag === t && s.filterChipActive]} onPress={() => setFTag(t)}>
+                      <Text style={[s.filterChipTxt, fTag === t && s.filterChipTxtActive]}>{t}</Text>
+                    </TouchableOpacity>
+                  ))}
+                </View>
+              </>
+            ) : null}
+
+            <TouchableOpacity style={s.rndCheckRow} onPress={() => setFShowExpansions(v => !v)}>
+              <Ionicons name={fShowExpansions ? 'checkbox' : 'square-outline'} size={20} color={DS.blue600} />
+              <Text style={s.rndCheckTxt}>Show expansions</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={s.rndCheckRow} onPress={() => setFHasInsert(v => !v)}>
+              <Ionicons name={fHasInsert ? 'checkbox' : 'square-outline'} size={20} color={DS.blue600} />
+              <Text style={s.rndCheckTxt}>Has 3D printed insert</Text>
+            </TouchableOpacity>
+
+            <View style={{ flexDirection: 'row', gap: SP.md, marginTop: SP.lg }}>
+              <TouchableOpacity style={s.cancelBtn} onPress={resetFilters}>
+                <Text style={s.cancelBtnTxt}>Reset</Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={[s.rndPickBtn, { flex: 1, marginTop: 0 }]} onPress={() => setFiltersOpen(false)}>
+                <Text style={s.rndPickBtnTxt}>Done</Text>
+              </TouchableOpacity>
+            </View>
+          </ScrollView>
+        </View>
+      </Modal>
+
       {/* ── Clear collections modal ────────────────────────────────────────── */}
       <Modal visible={clearOpen} transparent animationType="slide" onRequestClose={() => setClearOpen(false)} accessibilityViewIsModal={true}>
         <Pressable style={s.overlay} onPress={() => setClearOpen(false)} />
@@ -1019,6 +1215,7 @@ const makeStyles = (DS: Palette) => StyleSheet.create({
   filterChipTxt:       { fontSize: 13, fontWeight: '600', color: DS.ink600 },
   filterChipTxtActive: { color: DS.blue700 },
   filterChipFavTxt:    { color: DS.blue700 },
+  filtersBtn:          { flexDirection: 'row', alignItems: 'center' },
 
   // Random-game / clear-collections modals
   rndLabel:      { fontSize: 11, fontWeight: '700', color: DS.ink600, textTransform: 'uppercase', letterSpacing: 0.4, marginTop: SP.md, marginBottom: SP.xs },
@@ -1032,6 +1229,8 @@ const makeStyles = (DS: Palette) => StyleSheet.create({
   rndOpenBtnTxt: { color: '#fff', fontWeight: '700', fontSize: 14 },
   rndPickBtn:    { marginTop: SP.lg, backgroundColor: DS.blue600, paddingVertical: SP.md, borderRadius: R.md, alignItems: 'center' },
   rndPickBtnTxt: { color: '#fff', fontWeight: '700', fontSize: 15 },
+  cancelBtn:     { flex: 1, backgroundColor: DS.bg, borderRadius: R.md, borderWidth: 1, borderColor: DS.line200, paddingVertical: SP.md, alignItems: 'center' },
+  cancelBtnTxt:  { color: DS.ink600, fontWeight: '600', fontSize: 14 },
 
   // Count label
   count: { paddingHorizontal: SP.lg, paddingBottom: SP.xs, color: DS.ink500, fontSize: 12 },
