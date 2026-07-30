@@ -1,0 +1,89 @@
+name: Build AAB (Play Store)
+
+# Produces a signed Android App Bundle (.aab) for Google Play upload.
+# Run it from the Actions tab (Run workflow), or push a `store-v*` tag.
+# The versionName comes from app.json; the Play versionCode is the run number
+# (monotonically increasing, which Google Play requires for each upload).
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'store-v*'
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: 'true'
+
+jobs:
+  build-aab:
+    name: Android App Bundle (AAB)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Set up Expo + EAS CLI
+        uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+
+      - name: Read versionName and stamp Play versionCode
+        id: ver
+        run: |
+          VERSION=$(node -e "console.log(require('./app.json').expo.version)")
+          echo "VERSION=$VERSION" >> "$GITHUB_OUTPUT"
+          node -e "
+            const fs = require('fs');
+            const cfg = JSON.parse(fs.readFileSync('app.json', 'utf8'));
+            cfg.expo.android = cfg.expo.android || {};
+            cfg.expo.android.versionCode = ${{ github.run_number }};
+            fs.writeFileSync('app.json', JSON.stringify(cfg, null, 2));
+          "
+          echo "versionName $VERSION, versionCode ${{ github.run_number }}"
+
+      - name: Create artifacts directory
+        run: mkdir -p "${{ github.workspace }}/artifacts"
+
+      - name: Build AAB (EAS cloud, production profile)
+        env:
+          EXPO_PUBLIC_BGG_TOKEN: ${{ secrets.BGG_APP_TOKEN }}
+        run: |
+          # production profile → app-bundle (.aab). --json waits and prints the
+          # finished build; applicationArchiveUrl is the signed .aab.
+          eas build --platform android --profile production --json --non-interactive \
+            > "$RUNNER_TEMP/eas-build.json"
+          AAB_URL=$(node -e "const d=require('$RUNNER_TEMP/eas-build.json'); const b=Array.isArray(d)?d[0]:d; const u=b&&b.artifacts&&b.artifacts.applicationArchiveUrl; if(!u){console.error('Could not find artifacts.applicationArchiveUrl in EAS output'); process.exit(1);} console.log(u);")
+          echo "Downloading AAB from EAS: $AAB_URL"
+          curl -L --fail -o "${{ github.workspace }}/artifacts/BoardGameLibraryMobile-v${{ steps.ver.outputs.VERSION }}.aab" "$AAB_URL"
+
+      - name: Upload AAB artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: mobile-aab
+          path: artifacts/BoardGameLibraryMobile-v${{ steps.ver.outputs.VERSION }}.aab
+          if-no-files-found: error
+
+      - name: Publish AAB release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: aab-v${{ steps.ver.outputs.VERSION }}-b${{ github.run_number }}
+          name: Play Store AAB v${{ steps.ver.outputs.VERSION }} (build ${{ github.run_number }})
+          prerelease: true
+          make_latest: 'false'
+          files: artifacts/*
+          body: |
+            Signed Android App Bundle for Google Play upload.
+            versionName `${{ steps.ver.outputs.VERSION }}` · versionCode `${{ github.run_number }}`.
