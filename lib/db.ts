@@ -398,10 +398,27 @@ export function currentlyCheckedOut(): Loan[] {
 
 // ── Plays ─────────────────────────────────────────────────────────────────────
 
+/** Auto-create a Member for any comma-separated player-name token that doesn't
+ * already match an existing member's "First Last" (case-insensitive). */
+function ensurePlayersAsMembers(playerNames: string): void {
+  const tokens = (playerNames || '').split(',').map(t => t.trim()).filter(Boolean);
+  if (!tokens.length) return;
+  const known = new Set(listUsers().map(u => `${u.first_name} ${u.last_name}`.trim().toLowerCase()));
+  for (const token of tokens) {
+    if (known.has(token.toLowerCase())) continue;
+    const lastSpace = token.lastIndexOf(' ');
+    const firstName = lastSpace === -1 ? token : token.slice(0, lastSpace);
+    const lastName  = lastSpace === -1 ? '' : token.slice(lastSpace + 1);
+    addUser(firstName, lastName);
+    known.add(token.toLowerCase());
+  }
+}
+
 export function logPlay(
   gameId: number, playedAt: string, playerNames = '',
   winner = '', notes = '', durationMinutes?: number, scores?: string
 ): number {
+  ensurePlayersAsMembers(playerNames);
   const result = getDb().runSync(
     `INSERT INTO plays (game_id, played_at, player_names, winner, notes, duration_minutes, scores)
      VALUES (?,?,?,?,?,?,?)`,
@@ -416,6 +433,7 @@ export function updatePlay(
   playerNames = '', winner = '', notes = '',
   durationMinutes?: number, scores?: string
 ): void {
+  ensurePlayersAsMembers(playerNames);
   getDb().runSync(
     `UPDATE plays SET game_id=?, played_at=?, player_names=?, winner=?,
      notes=?, duration_minutes=?, scores=? WHERE id=?`,
