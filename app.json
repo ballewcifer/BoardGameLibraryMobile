@@ -18,7 +18,10 @@
     ],
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.ballewcifer.boardgamelibrary"
+      "bundleIdentifier": "com.ballewcifer.boardgamelibrary",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
     },
     "android": {
       "package": "com.ballewcifer.boardgamelibrary",
