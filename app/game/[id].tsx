@@ -405,6 +405,7 @@ export default function GameDetail() {
 
       {/* Edit Game personal data modal */}
       <Modal visible={editOpen} transparent animationType="slide" onRequestClose={() => setEditOpen(false)} accessibilityViewIsModal={true}>
+        <KeyboardAvoidingView style={s.modalRoot} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
         <Pressable style={s.overlay} onPress={() => setEditOpen(false)} />
         <View style={s.sheet}>
           <View style={s.sheetGrab} />
@@ -444,6 +445,7 @@ export default function GameDetail() {
             </View>
           </ScrollView>
         </View>
+        </KeyboardAvoidingView>
       </Modal>
     </View>
   );

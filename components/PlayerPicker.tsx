@@ -5,7 +5,7 @@
 import { useState, useMemo } from 'react';
 import {
   View, Text, TouchableOpacity, Modal, Pressable, TextInput,
-  FlatList, StyleSheet,
+  FlatList, StyleSheet, KeyboardAvoidingView, Platform,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import type { User } from '../lib/types';
@@ -49,6 +49,16 @@ export default function PlayerPicker({ users, value, onChange, label = 'Players'
     value.split(',').map(s => s.trim()).filter(Boolean)
   );
 
+  // Names already on this play that don't match a current member — e.g. the
+  // member was deleted since, or the name was always just typed in. Without
+  // surfacing these as rows, they're stuck in `value` with no way to remove them.
+  const memberNames = new Set(users.map(u => `${u.first_name} ${u.last_name}`));
+  const orphanNames = [...selected].filter(name => !memberNames.has(name));
+  const rows = [
+    ...users.map(u => ({ key: `u${u.id}`, name: `${u.first_name} ${u.last_name}`, isMember: true })),
+    ...orphanNames.map(name => ({ key: `o${name}`, name, isMember: false })),
+  ];
+
   const toggle = (name: string) => {
     const next = new Set(selected);
     if (next.has(name)) next.delete(name);
@@ -90,6 +100,7 @@ export default function PlayerPicker({ users, value, onChange, label = 'Players'
         onRequestClose={() => setOpen(false)}
         accessibilityViewIsModal={true}
       >
+        <KeyboardAvoidingView style={s.modalRoot} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
         <Pressable style={s.overlay} onPress={() => setOpen(false)} />
         <View style={s.sheet}>
           <View style={s.grab} />
@@ -106,26 +117,26 @@ export default function PlayerPicker({ users, value, onChange, label = 'Players'
             )}
           </View>
 
-          {users.length > 0 && (
+          {(users.length > 0 || orphanNames.length > 0) && (
             <FlatList
-              data={users}
-              keyExtractor={u => String(u.id)}
+              data={rows}
+              keyExtractor={r => r.key}
               style={{ maxHeight: 260 }}
-              renderItem={({ item: u }) => {
-                const name = `${u.first_name} ${u.last_name}`;
-                const checked = selected.has(name);
+              renderItem={({ item: r }) => {
+                const checked = selected.has(r.name);
                 return (
                   <TouchableOpacity
                     style={s.row}
-                    onPress={() => toggle(name)}
+                    onPress={() => toggle(r.name)}
                     accessibilityRole="checkbox"
                     accessibilityState={{ checked }}
-                    accessibilityLabel={name}
+                    accessibilityLabel={r.isMember ? r.name : `${r.name}, not a current member`}
                   >
                     <View style={[s.checkbox, checked && s.checkboxChecked]}>
                       {checked && <Ionicons name="checkmark" size={14} color={DS.surface} />}
                     </View>
-                    <Text style={s.rowTxt}>{name}</Text>
+                    <Text style={s.rowTxt}>{r.name}</Text>
+                    {!r.isMember && <Text style={s.rowHint}>not a member</Text>}
                   </TouchableOpacity>
                 );
               }}
@@ -162,6 +173,7 @@ export default function PlayerPicker({ users, value, onChange, label = 'Players'
             <Text style={s.doneBtnTxt}>Done  ({selected.size} selected)</Text>
           </TouchableOpacity>
         </View>
+        </KeyboardAvoidingView>
       </Modal>
     </>
   );
@@ -187,6 +199,9 @@ const makeStyles = (DS: Palette) => StyleSheet.create({
   placeholder: {
     fontSize: 15,
     color: DS.ink500,
+  },
+  modalRoot: {
+    flex: 1,
   },
   overlay: {
     flex: 1,
@@ -251,6 +266,12 @@ const makeStyles = (DS: Palette) => StyleSheet.create({
   rowTxt: {
     fontSize: 15,
     color: DS.ink900,
+    flex: 1,
+  },
+  rowHint: {
+    fontSize: 11,
+    color: DS.dangerText,
+    fontStyle: 'italic',
   },
   sep: {
     height: 1,

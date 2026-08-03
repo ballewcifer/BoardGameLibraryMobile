@@ -1,6 +1,6 @@
 import { useCallback, useState, useEffect, useMemo, useRef } from 'react';
 import { useTheme, type Palette } from '../../lib/theme';
-import { View, Text, FlatList, TouchableOpacity, StyleSheet, RefreshControl, Alert, Modal, TextInput, Pressable } from 'react-native';
+import { View, Text, FlatList, TouchableOpacity, StyleSheet, RefreshControl, Alert, Modal, TextInput, Pressable, KeyboardAvoidingView, Platform } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as db from '../../lib/db';
 import type { Loan, Play } from '../../lib/types';
@@ -275,6 +275,7 @@ export default function History({ isActive = true }: { isActive?: boolean }) {
 
       {/* Edit Loan modal */}
       <Modal visible={!!editingLoan} transparent animationType="slide" onRequestClose={() => setEditingLoan(null)} accessibilityViewIsModal={true}>
+        <KeyboardAvoidingView style={s.modalRoot} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
         <Pressable style={s.overlay} onPress={() => setEditingLoan(null)} />
         <View style={s.sheet}>
           <View style={s.grabBar} />
@@ -316,6 +317,7 @@ export default function History({ isActive = true }: { isActive?: boolean }) {
             </TouchableOpacity>
           </View>
         </View>
+        </KeyboardAvoidingView>
       </Modal>
     </View>
   );
@@ -372,6 +374,7 @@ const makeStyles = (DS: Palette) => StyleSheet.create({
   empty:           { textAlign: 'center', color: DS.ink500, marginTop: 40, fontStyle: 'italic' },
 
   // Modal / sheet
+  modalRoot:       { flex: 1 },
   overlay:         { flex: 1, backgroundColor: 'rgba(11,26,42,0.35)' },
   sheet:           { backgroundColor: DS.surface, borderTopLeftRadius: 18, borderTopRightRadius: 18, padding: SP.xxl, paddingBottom: 44 },
   grabBar:         { width: 40, height: 5, backgroundColor: DS.line200, borderRadius: 99, alignSelf: 'center', marginBottom: SP.lg },
