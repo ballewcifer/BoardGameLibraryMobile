@@ -6,7 +6,9 @@
       "ios": { "simulator": false }
     },
     "production": {
-      "android": { "buildType": "app-bundle" }
+      "distribution": "store",
+      "android": { "buildType": "app-bundle" },
+      "ios": { "simulator": false }
     }
   },
   "submit": {

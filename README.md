@@ -23,13 +23,43 @@ npx expo start        # then press 'a' for Android, 'i' for iOS, or scan the QR
 Read the exact versioned Expo docs before changing code: https://docs.expo.dev/versions/v56.0.0/
 
 ## Releases
-Push a version tag to build the APK on EAS and publish a GitHub Release:
+Two separate release tracks, both driven by tags:
+
+**Free/sideload APK** — push a `v*` tag:
 ```bash
 # bump the version in app.json, commit, then:
 git tag -a v1.19.9 -m "v1.19.9: ..."
 git push origin v1.19.9
 ```
-The [Build APK workflow](.github/workflows/build.yml) builds the Android APK via EAS Build and attaches it to a release.
+The [Build APK workflow](.github/workflows/build.yml) builds a debug-signed Android APK via EAS Build and attaches it to a GitHub Release. Anyone can sideload this — no store account needed.
+
+**Store submissions (Google Play + Apple App Store)** — push a `store-v*` tag once you're ready to
+publish a version to the stores:
+```bash
+git tag -a store-v1.19.9 -m "store-v1.19.9: ..."
+git push origin store-v1.19.9
+```
+This triggers both the [Build AAB workflow](.github/workflows/build-aab.yml) (signed Android App Bundle for
+Google Play) and the [Build IPA workflow](.github/workflows/build-ipa.yml) (signed iOS build for the App
+Store), each attaching its signed artifact to its own GitHub prerelease. Upload the `.aab` to Play Console and
+the `.ipa` to App Store Connect (via Transporter or `eas submit`) manually — these workflows build and sign
+only, they don't auto-submit.
+
+**Going forward, every mobile release that's meant to ship to users should get a `store-v*` tag** (in addition
+to, or instead of, a plain `v*` tag) so a Play/App Store-ready build always exists for that version — not just
+the sideload APK.
+
+Store listing content (descriptions, keywords, privacy policy, Data Safety / App Privacy answers) lives in
+[`docs/store/`](docs/store/).
+
+### One-time iOS credentials setup
+The IPA build needs EAS-managed iOS distribution credentials, generated once by running locally (with the
+Apple Developer account signed in):
+```bash
+npx eas build --platform ios --profile production
+```
+Follow the prompts to let EAS generate/store the Distribution Certificate + Provisioning Profile on Expo's
+servers — after that, CI builds reuse them automatically with no extra secrets needed.
 
 ### Required GitHub Secrets
 | Secret | Purpose |

@@ -1,0 +1,103 @@
+name: Build IPA (App Store)
+
+# Produces a signed iOS build (.ipa) for App Store upload.
+# Run it from the Actions tab (Run workflow), or push a `store-v*` tag
+# (same tag pattern as Build AAB — one tag triggers both store builds).
+# The versionName comes from app.json; the iOS build number is the run number
+# (monotonically increasing, which App Store Connect requires per submission).
+#
+# ONE-TIME SETUP REQUIRED before this workflow can succeed: EAS needs iOS
+# distribution credentials (a Distribution Certificate + Provisioning Profile)
+# tied to the Apple Developer account. Generate them by running, from a local
+# machine with the Apple Developer account signed in:
+#   npx eas build --platform ios --profile production
+# and follow the prompts to let EAS generate/manage credentials. They're then
+# stored on Expo's servers for this project and reused automatically by CI —
+# no credentials need to be added as GitHub secrets for the build step itself.
+#
+# Required GitHub Secrets (same as Build AAB):
+#   EXPO_TOKEN    — Expo account access token for EAS Build authentication
+#   BGG_APP_TOKEN — BGG application token, injected as EXPO_PUBLIC_BGG_TOKEN
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'store-v*'
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: 'true'
+
+jobs:
+  build-ipa:
+    name: iOS build (IPA)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Set up Expo + EAS CLI
+        uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+
+      - name: Read versionName and stamp iOS build number
+        id: ver
+        run: |
+          VERSION=$(node -e "console.log(require('./app.json').expo.version)")
+          echo "VERSION=$VERSION" >> "$GITHUB_OUTPUT"
+          node -e "
+            const fs = require('fs');
+            const cfg = JSON.parse(fs.readFileSync('app.json', 'utf8'));
+            cfg.expo.ios = cfg.expo.ios || {};
+            cfg.expo.ios.buildNumber = String(${{ github.run_number }});
+            fs.writeFileSync('app.json', JSON.stringify(cfg, null, 2));
+          "
+          echo "versionName $VERSION, buildNumber ${{ github.run_number }}"
+
+      - name: Create artifacts directory
+        run: mkdir -p "${{ github.workspace }}/artifacts"
+
+      - name: Build IPA (EAS cloud, production profile)
+        env:
+          EXPO_PUBLIC_BGG_TOKEN: ${{ secrets.BGG_APP_TOKEN }}
+        run: |
+          # production profile → signed .ipa. --json waits and prints the
+          # finished build; applicationArchiveUrl is the signed .ipa.
+          eas build --platform ios --profile production --json --non-interactive \
+            > "$RUNNER_TEMP/eas-build.json"
+          IPA_URL=$(node -e "const d=require('$RUNNER_TEMP/eas-build.json'); const b=Array.isArray(d)?d[0]:d; const u=b&&b.artifacts&&b.artifacts.applicationArchiveUrl; if(!u){console.error('Could not find artifacts.applicationArchiveUrl in EAS output'); process.exit(1);} console.log(u);")
+          echo "Downloading IPA from EAS: $IPA_URL"
+          curl -L --fail -o "${{ github.workspace }}/artifacts/BoardGameLibraryMobile-v${{ steps.ver.outputs.VERSION }}.ipa" "$IPA_URL"
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: mobile-ipa
+          path: artifacts/BoardGameLibraryMobile-v${{ steps.ver.outputs.VERSION }}.ipa
+          if-no-files-found: error
+
+      - name: Publish IPA release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ipa-v${{ steps.ver.outputs.VERSION }}-b${{ github.run_number }}
+          name: App Store IPA v${{ steps.ver.outputs.VERSION }} (build ${{ github.run_number }})
+          prerelease: true
+          make_latest: 'false'
+          files: artifacts/*
+          body: |
+            Signed iOS build for App Store upload (via Transporter or `eas submit`).
+            version `${{ steps.ver.outputs.VERSION }}` · build number `${{ github.run_number }}`.
