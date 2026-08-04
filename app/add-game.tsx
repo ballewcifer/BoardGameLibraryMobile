@@ -80,7 +80,7 @@ export default function AddGame() {
   return (
     <View style={s.container}>
       <View style={s.header}>
-        <TouchableOpacity onPress={() => router.back()} style={s.back}>
+        <TouchableOpacity onPress={() => router.back()} style={s.back} accessibilityRole="button" accessibilityLabel="Back" hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
           <Ionicons name="arrow-back" size={22} color="#fff" />
         </TouchableOpacity>
         <Text style={s.title}>Add Game from BGG</Text>
@@ -96,7 +96,7 @@ export default function AddGame() {
           onSubmitEditing={search}
           autoFocus
         />
-        <TouchableOpacity style={s.searchBtn} onPress={search}>
+        <TouchableOpacity style={s.searchBtn} onPress={search} accessibilityRole="button" accessibilityLabel="Search">
           <Ionicons name="search" size={20} color="#fff" />
         </TouchableOpacity>
       </View>
@@ -111,7 +111,7 @@ export default function AddGame() {
         data={results}
         keyExtractor={r => String(r.bgg_id)}
         renderItem={({ item }) => (
-          <TouchableOpacity style={s.result} onPress={() => addGame(item)}>
+          <TouchableOpacity style={s.result} onPress={() => addGame(item)} accessibilityRole="button" accessibilityLabel={`Add ${item.name}${item.year ? `, ${item.year}` : ''} to library`}>
             <View style={{ flex: 1 }}>
               <Text style={s.resultName}>{item.name}</Text>
               {item.year ? <Text style={s.resultYear}>{item.year}</Text> : null}

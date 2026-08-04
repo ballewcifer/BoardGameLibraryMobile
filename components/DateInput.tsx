@@ -65,7 +65,13 @@ export default function DateInput({ value, onChange, placeholder = 'Select dateâ
 
   return (
     <View style={s.wrap}>
-      <TouchableOpacity style={s.btn} onPress={() => setShow(true)} activeOpacity={0.7}>
+      <TouchableOpacity
+        style={s.btn}
+        onPress={() => setShow(true)}
+        activeOpacity={0.7}
+        accessibilityRole="button"
+        accessibilityLabel={value ? `Date: ${value}` : placeholder}
+      >
         <Ionicons name="calendar-outline" size={16} color={DS.ink500} style={{ marginRight: SP.sm - 2 }} />
         <Text style={value ? s.value : s.placeholder}>
           {value || placeholder}
@@ -73,7 +79,7 @@ export default function DateInput({ value, onChange, placeholder = 'Select dateâ
       </TouchableOpacity>
 
       {nullable && value ? (
-        <TouchableOpacity style={s.clearBtn} onPress={() => onChange('')}>
+        <TouchableOpacity style={s.clearBtn} onPress={() => onChange('')} accessibilityRole="button" accessibilityLabel="Clear date" hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
           <Ionicons name="close-circle" size={18} color={DS.ink500} />
         </TouchableOpacity>
       ) : null}

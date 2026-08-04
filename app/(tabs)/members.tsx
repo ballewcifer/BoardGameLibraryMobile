@@ -5,6 +5,7 @@ import { Ionicons } from '@expo/vector-icons';
 import * as db from '../../lib/db';
 import type { User } from '../../lib/types';
 import ScreenHeader from '../../components/ScreenHeader';
+import { formatDateUS } from '../../lib/format';
 
 const DS = {
   navy900: '#0E2A47',
@@ -83,7 +84,7 @@ export default function Members({ isActive = true }: { isActive?: boolean }) {
             </View>
             <View style={s.info}>
               <Text style={s.name}>{u.first_name} {u.last_name}</Text>
-              <Text style={s.since}>Member since {u.created_at.slice(0, 10)}</Text>
+              <Text style={s.since}>Member since {formatDateUS(u.created_at)}</Text>
             </View>
             <TouchableOpacity onPress={() => remove(u)} style={s.removeBtn} accessibilityRole="button" accessibilityLabel={`Remove ${u.first_name} ${u.last_name}`}>
               <Ionicons name="trash-outline" size={20} color={DS.dangerSolid} />

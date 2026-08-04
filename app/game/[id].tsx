@@ -8,6 +8,7 @@ import * as db from '../../lib/db';
 import { decodeEntities } from '../../lib/bgg';
 import { loadSettings } from '../../lib/settings';
 import type { Game, Loan, User } from '../../lib/types';
+import { formatDateUS } from '../../lib/format';
 import PlayerPicker from '../../components/PlayerPicker';
 import WinnerPicker from '../../components/WinnerPicker';
 import DateInput from '../../components/DateInput';
@@ -190,7 +191,7 @@ export default function GameDetail() {
   const statusBadge = loan
     ? overdue
       ? { bg: DS.dangerBg, text: DS.dangerText, dot: DS.dangerSolid, label: `Overdue — ${loan.first_name} ${loan.last_name}` }
-      : { bg: DS.warnBg,   text: DS.warnText,   dot: DS.warnSolid,   label: `Out · ${loan.first_name} ${loan.last_name}${loan.due_date ? ` · Due ${loan.due_date}` : ''}` }
+      : { bg: DS.warnBg,   text: DS.warnText,   dot: DS.warnSolid,   label: `Out · ${loan.first_name} ${loan.last_name}${loan.due_date ? ` · Due ${formatDateUS(loan.due_date)}` : ''}` }
     : { bg: DS.okBg, text: DS.okText, dot: DS.okSolid, label: 'Available' };
 
   return (
@@ -205,7 +206,7 @@ export default function GameDetail() {
         {/* Header card */}
         <View style={s.headerRow}>
           <TouchableOpacity onPress={pickImage} style={s.thumbWrap}
-            accessibilityRole="button" accessibilityLabel="Change cover image">
+            accessibilityRole="button" accessibilityLabel={`${game.name} cover image. Tap to change.`}>
             {game.image_path || game.image_url || game.thumbnail_url
               ? <Image
                   source={{ uri: game.image_path ?? (() => {
@@ -238,7 +239,7 @@ export default function GameDetail() {
         <View style={[s.banner, { backgroundColor: statusBadge.bg }]}>
           <View style={[s.statusDot, { backgroundColor: statusBadge.dot }]} />
           <Text style={[s.bannerTxt, { color: statusBadge.text }]}>{statusBadge.label}</Text>
-          {loan && <Text style={[s.bannerSub, { color: statusBadge.text }]}>{`since ${loan.checked_out_at?.slice(0, 10)}`}</Text>}
+          {loan && <Text style={[s.bannerSub, { color: statusBadge.text }]}>{`since ${formatDateUS(loan.checked_out_at)}`}</Text>}
         </View>
 
         {/* Actions */}

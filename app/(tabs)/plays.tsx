@@ -10,6 +10,7 @@ import type { Play, Game, User } from '../../lib/types';
 import PlayerPicker from '../../components/PlayerPicker';
 import WinnerPicker from '../../components/WinnerPicker';
 import ScreenHeader from '../../components/ScreenHeader';
+import { formatDateUS } from '../../lib/format';
 import DateInput from '../../components/DateInput';
 import RibbonBadge from '../../components/RibbonBadge';
 
@@ -231,15 +232,15 @@ export default function Plays({ isActive = true }: { isActive?: boolean }) {
                 <View style={s.cardTop}>
                   <Text style={s.gameName} numberOfLines={1}>{p.game_name}</Text>
                   <View style={s.cardActions}>
-                    <TouchableOpacity onPress={() => openLog(p)} style={s.iconBtn} accessibilityRole="button" accessibilityLabel={`Edit play of ${p.game_name}`}>
+                    <TouchableOpacity onPress={() => openLog(p)} style={s.iconBtn} accessibilityRole="button" accessibilityLabel={`Edit play of ${p.game_name}`} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
                       <Ionicons name="pencil-outline" size={17} color={DS.blue600} />
                     </TouchableOpacity>
-                    <TouchableOpacity onPress={() => deletePlay(p)} style={s.iconBtn} accessibilityRole="button" accessibilityLabel={`Delete play of ${p.game_name}`}>
+                    <TouchableOpacity onPress={() => deletePlay(p)} style={s.iconBtn} accessibilityRole="button" accessibilityLabel={`Delete play of ${p.game_name}`} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
                       <Ionicons name="trash-outline" size={17} color={DS.dangerSolid} />
                     </TouchableOpacity>
                   </View>
                 </View>
-                <Text style={s.date}>{p.played_at?.slice(0, 10)}</Text>
+                <Text style={s.date}>{formatDateUS(p.played_at)}</Text>
                 {p.player_names     ? <Text style={s.detail}>👥 {p.player_names}</Text>         : null}
                 {p.winner           ? <Text style={s.detail}>🏆 {p.winner}</Text>               : null}
                 {p.duration_minutes ? <Text style={s.detail}>⏱ {p.duration_minutes} min</Text>  : null}

@@ -627,7 +627,7 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
           accessibilityHint="Type to filter the game list"
         />
         {search ? (
-          <TouchableOpacity onPress={() => { setSearch(''); load(''); }}>
+          <TouchableOpacity onPress={() => { setSearch(''); load(''); }} accessibilityRole="button" accessibilityLabel="Clear search" hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
             <Ionicons name="close-circle" size={16} color={DS.ink500} />
           </TouchableOpacity>
         ) : null}
@@ -667,13 +667,19 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.collScroll}>
             <TouchableOpacity
               style={[s.collChip, activeCollection === null && s.collChipActive]}
-              onPress={() => { setActiveCollection(null); if (compareMode === 'only' || compareMode === 'diff') setCompareMode('off'); }}>
+              onPress={() => { setActiveCollection(null); if (compareMode === 'only' || compareMode === 'diff') setCompareMode('off'); }}
+              accessibilityRole="button"
+              accessibilityLabel="All collections"
+              accessibilityState={{ selected: activeCollection === null }}>
               <Text style={[s.collChipTxt, activeCollection === null && s.collChipTxtActive]}>All</Text>
             </TouchableOpacity>
             {collections.map(col => (
               <TouchableOpacity key={col.id}
                 style={[s.collChip, activeCollection === col.id && s.collChipActive]}
-                onPress={() => setActiveCollection(col.id)}>
+                onPress={() => setActiveCollection(col.id)}
+                accessibilityRole="button"
+                accessibilityLabel={`${col.name}, ${col.game_count} games${ownerName(col) ? `, owned by ${ownerName(col)}` : ''}`}
+                accessibilityState={{ selected: activeCollection === col.id }}>
                 <Text style={[s.collChipTxt, activeCollection === col.id && s.collChipTxtActive]}>{col.name} ({col.game_count}){ownerName(col) ? ` 👤 ${ownerName(col)}` : ''}</Text>
               </TouchableOpacity>
             ))}
@@ -685,7 +691,10 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
                 onPress={() => {
                   setCompareMode(m);
                   if ((m === 'only' || m === 'diff') && activeCollection === null && collections.length) setActiveCollection(collections[0].id);
-                }}>
+                }}
+                accessibilityRole="button"
+                accessibilityLabel={label}
+                accessibilityState={{ selected: compareMode === m }}>
                 <Text style={[s.cmpChipTxt, compareMode === m && s.cmpChipTxtActive]}>{label}</Text>
               </TouchableOpacity>
             ))}
@@ -696,7 +705,10 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
               {collections.filter(c => c.id !== activeCollection).map(col => (
                 <TouchableOpacity key={col.id}
                   style={[s.cmpChip, compareOther === col.id && s.cmpChipActive]}
-                  onPress={() => setCompareOther(col.id)}>
+                  onPress={() => setCompareOther(col.id)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Not in ${col.name}`}
+                  accessibilityState={{ selected: compareOther === col.id }}>
                   <Text style={[s.cmpChipTxt, compareOther === col.id && s.cmpChipTxtActive]}>{col.name}</Text>
                 </TouchableOpacity>
               ))}
@@ -842,7 +854,7 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
           <View style={s.grabHandle} />
           <View style={s.sheetHeaderRow}>
             <Text style={s.sheetTitle}>Add Game</Text>
-            <TouchableOpacity onPress={() => setAddOpen(false)}>
+            <TouchableOpacity onPress={() => setAddOpen(false)} accessibilityRole="button" accessibilityLabel="Close" hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
               <Ionicons name="close" size={22} color={DS.ink500} />
             </TouchableOpacity>
           </View>
@@ -861,7 +873,7 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
                   onSubmitEditing={doSearch}
                   autoFocus
                 />
-                <TouchableOpacity style={s.searchBtn} onPress={doSearch}>
+                <TouchableOpacity style={s.searchBtn} onPress={doSearch} accessibilityRole="button" accessibilityLabel="Search">
                   {addSearching
                     ? <ActivityIndicator color="#fff" size="small" />
                     : <Ionicons name="search" size={18} color="#fff" />}
@@ -877,7 +889,7 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
                     : null
                 }
                 renderItem={({ item: r }) => (
-                  <TouchableOpacity style={s.resultRow} onPress={() => selectResult(r)}>
+                  <TouchableOpacity style={s.resultRow} onPress={() => selectResult(r)} accessibilityRole="button" accessibilityLabel={r.year ? `${r.name}, ${r.year}` : r.name}>
                     <View style={{ flex: 1 }}>
                       <Text style={s.resultName}>{r.name}</Text>
                       {r.year ? <Text style={s.resultYear}>{r.year}</Text> : null}
@@ -891,7 +903,7 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
           ) : (
             /* Confirm step */
             <ScrollView>
-              <TouchableOpacity style={s.backRow} onPress={() => { setAddSelected(null); setAddDetails(null); }}>
+              <TouchableOpacity style={s.backRow} onPress={() => { setAddSelected(null); setAddDetails(null); }} accessibilityRole="button" accessibilityLabel="Back to results">
                 <Ionicons name="arrow-back" size={16} color={DS.blue600} />
                 <Text style={s.backTxt}>Back to results</Text>
               </TouchableOpacity>
@@ -931,7 +943,7 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
           <View style={s.grabHandle} />
           <View style={s.sheetHeaderRow}>
             <Text style={s.sheetTitle}>🎲 Pick a Random Game</Text>
-            <TouchableOpacity onPress={() => setRandomOpen(false)}>
+            <TouchableOpacity onPress={() => setRandomOpen(false)} accessibilityRole="button" accessibilityLabel="Close" hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
               <Ionicons name="close" size={22} color={DS.ink500} />
             </TouchableOpacity>
           </View>
@@ -939,7 +951,7 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
             <Text style={s.rndLabel}>Players</Text>
             <View style={s.rndChipRow}>
               {['Any', '1', '2', '3', '4', '5', '6', '7', '8+'].map(v => (
-                <TouchableOpacity key={v} style={[s.filterChip, rndPlayers === v && s.filterChipActive]} onPress={() => setRndPlayers(v)}>
+                <TouchableOpacity key={v} style={[s.filterChip, rndPlayers === v && s.filterChipActive]} onPress={() => setRndPlayers(v)} accessibilityRole="button" accessibilityLabel={`Players: ${v}`} accessibilityState={{ selected: rndPlayers === v }}>
                   <Text style={[s.filterChipTxt, rndPlayers === v && s.filterChipTxtActive]}>{v}</Text>
                 </TouchableOpacity>
               ))}
@@ -947,7 +959,7 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
             <Text style={s.rndLabel}>Max play time</Text>
             <View style={s.rndChipRow}>
               {([['Any', 'Any'], ['30', '≤30m'], ['60', '≤60m'], ['90', '≤90m'], ['120', '≤120m']] as const).map(([val, lab]) => (
-                <TouchableOpacity key={val} style={[s.filterChip, rndTime === val && s.filterChipActive]} onPress={() => setRndTime(val)}>
+                <TouchableOpacity key={val} style={[s.filterChip, rndTime === val && s.filterChipActive]} onPress={() => setRndTime(val)} accessibilityRole="button" accessibilityLabel={`Max play time: ${lab}`} accessibilityState={{ selected: rndTime === val }}>
                   <Text style={[s.filterChipTxt, rndTime === val && s.filterChipTxtActive]}>{lab}</Text>
                 </TouchableOpacity>
               ))}
@@ -955,12 +967,12 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
             <Text style={s.rndLabel}>Complexity</Text>
             <View style={s.rndChipRow}>
               {([['Any', 'Any'], ['light', 'Light'], ['medium', 'Medium'], ['heavy', 'Heavy']] as const).map(([val, lab]) => (
-                <TouchableOpacity key={val} style={[s.filterChip, rndComplexity === val && s.filterChipActive]} onPress={() => setRndComplexity(val)}>
+                <TouchableOpacity key={val} style={[s.filterChip, rndComplexity === val && s.filterChipActive]} onPress={() => setRndComplexity(val)} accessibilityRole="button" accessibilityLabel={`Complexity: ${lab}`} accessibilityState={{ selected: rndComplexity === val }}>
                   <Text style={[s.filterChipTxt, rndComplexity === val && s.filterChipTxtActive]}>{lab}</Text>
                 </TouchableOpacity>
               ))}
             </View>
-            <TouchableOpacity style={s.rndCheckRow} onPress={() => setRndAvailable(v => !v)}>
+            <TouchableOpacity style={s.rndCheckRow} onPress={() => setRndAvailable(v => !v)} accessibilityRole="checkbox" accessibilityLabel="Only available (not checked out)" accessibilityState={{ checked: rndAvailable }}>
               <Ionicons name={rndAvailable ? 'checkbox' : 'square-outline'} size={20} color={DS.blue600} />
               <Text style={s.rndCheckTxt}>Only available (not checked out)</Text>
             </TouchableOpacity>
@@ -1002,7 +1014,7 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
           <View style={s.grabHandle} />
           <View style={s.sheetHeaderRow}>
             <Text style={s.sheetTitle}>Filters</Text>
-            <TouchableOpacity onPress={() => setFiltersOpen(false)}>
+            <TouchableOpacity onPress={() => setFiltersOpen(false)} accessibilityRole="button" accessibilityLabel="Close" hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
               <Ionicons name="close" size={22} color={DS.ink500} />
             </TouchableOpacity>
           </View>
@@ -1010,12 +1022,12 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
             <Text style={s.rndLabel}>Players</Text>
             <View style={s.rndChipRow}>
               {['Any', '1', '2', '3', '4', '5', '6', '7', '8+'].map(v => (
-                <TouchableOpacity key={v} style={[s.filterChip, fPlayers === v && s.filterChipActive]} onPress={() => setFPlayers(v)}>
+                <TouchableOpacity key={v} style={[s.filterChip, fPlayers === v && s.filterChipActive]} onPress={() => setFPlayers(v)} accessibilityRole="button" accessibilityLabel={`Players: ${v}`} accessibilityState={{ selected: fPlayers === v }}>
                   <Text style={[s.filterChipTxt, fPlayers === v && s.filterChipTxtActive]}>{v}</Text>
                 </TouchableOpacity>
               ))}
             </View>
-            <TouchableOpacity style={s.rndCheckRow} onPress={() => setFExactPlayers(v => !v)}>
+            <TouchableOpacity style={s.rndCheckRow} onPress={() => setFExactPlayers(v => !v)} accessibilityRole="checkbox" accessibilityLabel={'Exact count (not just "supports")'} accessibilityState={{ checked: fExactPlayers }}>
               <Ionicons name={fExactPlayers ? 'checkbox' : 'square-outline'} size={20} color={DS.blue600} />
               <Text style={s.rndCheckTxt}>Exact count (not just "supports")</Text>
             </TouchableOpacity>
@@ -1023,7 +1035,7 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
             <Text style={s.rndLabel}>Best At</Text>
             <View style={s.rndChipRow}>
               {['Any', '1', '2', '3', '4', '5', '6', '7', '8+'].map(v => (
-                <TouchableOpacity key={v} style={[s.filterChip, fBestAt === v && s.filterChipActive]} onPress={() => setFBestAt(v)}>
+                <TouchableOpacity key={v} style={[s.filterChip, fBestAt === v && s.filterChipActive]} onPress={() => setFBestAt(v)} accessibilityRole="button" accessibilityLabel={`Best at: ${v}`} accessibilityState={{ selected: fBestAt === v }}>
                   <Text style={[s.filterChipTxt, fBestAt === v && s.filterChipTxtActive]}>{v}</Text>
                 </TouchableOpacity>
               ))}
@@ -1032,7 +1044,7 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
             <Text style={s.rndLabel}>Play Time</Text>
             <View style={s.rndChipRow}>
               {([['Any', 'Any'], ['30', '≤30m'], ['60', '31–60m'], ['90', '61–90m'], ['120', '91–120m'], ['121', '121m+']] as const).map(([val, lab]) => (
-                <TouchableOpacity key={val} style={[s.filterChip, fTime === val && s.filterChipActive]} onPress={() => setFTime(val)}>
+                <TouchableOpacity key={val} style={[s.filterChip, fTime === val && s.filterChipActive]} onPress={() => setFTime(val)} accessibilityRole="button" accessibilityLabel={`Play time: ${lab}`} accessibilityState={{ selected: fTime === val }}>
                   <Text style={[s.filterChipTxt, fTime === val && s.filterChipTxtActive]}>{lab}</Text>
                 </TouchableOpacity>
               ))}
@@ -1041,7 +1053,7 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
             <Text style={s.rndLabel}>Complexity</Text>
             <View style={s.rndChipRow}>
               {([['Any', 'Any'], ['light', 'Light'], ['medium', 'Medium'], ['heavy', 'Heavy']] as const).map(([val, lab]) => (
-                <TouchableOpacity key={val} style={[s.filterChip, fComplexity === val && s.filterChipActive]} onPress={() => setFComplexity(val)}>
+                <TouchableOpacity key={val} style={[s.filterChip, fComplexity === val && s.filterChipActive]} onPress={() => setFComplexity(val)} accessibilityRole="button" accessibilityLabel={`Complexity: ${lab}`} accessibilityState={{ selected: fComplexity === val }}>
                   <Text style={[s.filterChipTxt, fComplexity === val && s.filterChipTxtActive]}>{lab}</Text>
                 </TouchableOpacity>
               ))}
@@ -1051,11 +1063,11 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
               <>
                 <Text style={s.rndLabel}>Tag</Text>
                 <View style={s.rndChipRow}>
-                  <TouchableOpacity style={[s.filterChip, fTag === 'Any' && s.filterChipActive]} onPress={() => setFTag('Any')}>
+                  <TouchableOpacity style={[s.filterChip, fTag === 'Any' && s.filterChipActive]} onPress={() => setFTag('Any')} accessibilityRole="button" accessibilityLabel="Tag: Any" accessibilityState={{ selected: fTag === 'Any' }}>
                     <Text style={[s.filterChipTxt, fTag === 'Any' && s.filterChipTxtActive]}>Any</Text>
                   </TouchableOpacity>
                   {allTags.map(t => (
-                    <TouchableOpacity key={t} style={[s.filterChip, fTag === t && s.filterChipActive]} onPress={() => setFTag(t)}>
+                    <TouchableOpacity key={t} style={[s.filterChip, fTag === t && s.filterChipActive]} onPress={() => setFTag(t)} accessibilityRole="button" accessibilityLabel={`Tag: ${t}`} accessibilityState={{ selected: fTag === t }}>
                       <Text style={[s.filterChipTxt, fTag === t && s.filterChipTxtActive]}>{t}</Text>
                     </TouchableOpacity>
                   ))}
@@ -1063,11 +1075,11 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
               </>
             ) : null}
 
-            <TouchableOpacity style={s.rndCheckRow} onPress={() => setFShowExpansions(v => !v)}>
+            <TouchableOpacity style={s.rndCheckRow} onPress={() => setFShowExpansions(v => !v)} accessibilityRole="checkbox" accessibilityLabel="Show expansions" accessibilityState={{ checked: fShowExpansions }}>
               <Ionicons name={fShowExpansions ? 'checkbox' : 'square-outline'} size={20} color={DS.blue600} />
               <Text style={s.rndCheckTxt}>Show expansions</Text>
             </TouchableOpacity>
-            <TouchableOpacity style={s.rndCheckRow} onPress={() => setFHasInsert(v => !v)}>
+            <TouchableOpacity style={s.rndCheckRow} onPress={() => setFHasInsert(v => !v)} accessibilityRole="checkbox" accessibilityLabel="Has 3D printed insert" accessibilityState={{ checked: fHasInsert }}>
               <Ionicons name={fHasInsert ? 'checkbox' : 'square-outline'} size={20} color={DS.blue600} />
               <Text style={s.rndCheckTxt}>Has 3D printed insert</Text>
             </TouchableOpacity>
@@ -1091,7 +1103,7 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
           <View style={s.grabHandle} />
           <View style={s.sheetHeaderRow}>
             <Text style={s.sheetTitle}>Clear Collections</Text>
-            <TouchableOpacity onPress={() => setClearOpen(false)}>
+            <TouchableOpacity onPress={() => setClearOpen(false)} accessibilityRole="button" accessibilityLabel="Close" hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
               <Ionicons name="close" size={22} color={DS.ink500} />
             </TouchableOpacity>
           </View>
@@ -1100,7 +1112,7 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
             {collections.map(col => {
               const on = !!clearSel[col.id];
               return (
-                <TouchableOpacity key={col.id} style={s.rndCheckRow} onPress={() => setClearSel(p => ({ ...p, [col.id]: !p[col.id] }))}>
+                <TouchableOpacity key={col.id} style={s.rndCheckRow} onPress={() => setClearSel(p => ({ ...p, [col.id]: !p[col.id] }))} accessibilityRole="checkbox" accessibilityLabel={`${col.name}, ${col.game_count} games`} accessibilityState={{ checked: on }}>
                   <Ionicons name={on ? 'checkbox' : 'square-outline'} size={20} color={DS.blue600} />
                   <Text style={s.rndCheckTxt}>{col.name} · {col.game_count} game{col.game_count !== 1 ? 's' : ''}</Text>
                 </TouchableOpacity>
@@ -1120,7 +1132,7 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
           <View style={s.grabHandle} />
           <View style={s.sheetHeaderRow}>
             <Text style={s.sheetTitle}>Claim Collection</Text>
-            <TouchableOpacity onPress={() => setClaimOpen(false)}>
+            <TouchableOpacity onPress={() => setClaimOpen(false)} accessibilityRole="button" accessibilityLabel="Close" hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
               <Ionicons name="close" size={22} color={DS.ink500} />
             </TouchableOpacity>
           </View>
@@ -1128,19 +1140,19 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
           <Text style={[s.rndLabel, { marginTop: SP.md }]}>Collection</Text>
           <View style={s.rndChipRow}>
             {collections.map(col => (
-              <TouchableOpacity key={col.id} style={[s.filterChip, claimColId === col.id && s.filterChipActive]} onPress={() => setClaimColId(col.id)}>
+              <TouchableOpacity key={col.id} style={[s.filterChip, claimColId === col.id && s.filterChipActive]} onPress={() => setClaimColId(col.id)} accessibilityRole="button" accessibilityLabel={col.name} accessibilityState={{ selected: claimColId === col.id }}>
                 <Text style={[s.filterChipTxt, claimColId === col.id && s.filterChipTxtActive]}>{col.name}</Text>
               </TouchableOpacity>
             ))}
           </View>
           <Text style={[s.rndLabel, { marginTop: SP.md }]}>Owner</Text>
           <ScrollView style={{ maxHeight: 240 }}>
-            <TouchableOpacity style={s.rndCheckRow} onPress={() => doClaim(null)}>
+            <TouchableOpacity style={s.rndCheckRow} onPress={() => doClaim(null)} accessibilityRole="button" accessibilityLabel="No owner, release claim">
               <Ionicons name="close-circle-outline" size={20} color={DS.ink500} />
               <Text style={s.rndCheckTxt}>No owner (release claim)</Text>
             </TouchableOpacity>
             {members.map(u => (
-              <TouchableOpacity key={u.id} style={s.rndCheckRow} onPress={() => doClaim(u.id)}>
+              <TouchableOpacity key={u.id} style={s.rndCheckRow} onPress={() => doClaim(u.id)} accessibilityRole="button" accessibilityLabel={`${u.first_name} ${u.last_name}`}>
                 <Ionicons name="person-outline" size={20} color={DS.blue600} />
                 <Text style={s.rndCheckTxt}>{u.first_name} {u.last_name}</Text>
               </TouchableOpacity>

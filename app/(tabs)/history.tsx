@@ -7,6 +7,7 @@ import type { Loan, Play } from '../../lib/types';
 import ScreenHeader from '../../components/ScreenHeader';
 import DateInput from '../../components/DateInput';
 import { useFocusEffect } from 'expo-router';
+import { formatDateUS } from '../../lib/format';
 
 const DS = {
   navy900: '#0E2A47',
@@ -158,7 +159,7 @@ export default function History({ isActive = true }: { isActive?: boolean }) {
             <View style={s.card}>
               <View style={s.cardTop}>
                 <Text style={s.gameName} numberOfLines={1}>{p.game_name}</Text>
-                <Text style={s.dateItem}>{p.played_at?.slice(0, 10)}</Text>
+                <Text style={s.dateItem}>{formatDateUS(p.played_at)}</Text>
               </View>
               {p.player_names ? <Text style={s.member}>{p.player_names}</Text> : null}
               {p.winner ? (
@@ -230,6 +231,7 @@ export default function History({ isActive = true }: { isActive?: boolean }) {
                     style={s.editBtn}
                     accessibilityRole="button"
                     accessibilityLabel={`Edit checkout for ${l.game_name}`}
+                    hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                   >
                     <Ionicons name="pencil-outline" size={16} color={DS.blue600} />
                   </TouchableOpacity>
@@ -242,7 +244,7 @@ export default function History({ isActive = true }: { isActive?: boolean }) {
                 {l.returned_at ? (
                   <View style={s.badgeOk}>
                     <View style={s.dotOk} />
-                    <Text style={s.badgeOkTxt}>Returned {l.returned_at.slice(0, 10)}</Text>
+                    <Text style={s.badgeOkTxt}>Returned {formatDateUS(l.returned_at)}</Text>
                   </View>
                 ) : overdue ? (
                   <View style={s.badgeDanger}>
@@ -258,9 +260,9 @@ export default function History({ isActive = true }: { isActive?: boolean }) {
               </View>
 
               <View style={s.dates}>
-                <Text style={s.dateItem}>Out: {l.checked_out_at?.slice(0, 10)}</Text>
+                <Text style={s.dateItem}>Out: {formatDateUS(l.checked_out_at)}</Text>
                 {l.due_date && (
-                  <Text style={[s.dateItem, overdue && s.overdueText]}>Due: {l.due_date}</Text>
+                  <Text style={[s.dateItem, overdue && s.overdueText]}>Due: {formatDateUS(l.due_date)}</Text>
                 )}
               </View>
 

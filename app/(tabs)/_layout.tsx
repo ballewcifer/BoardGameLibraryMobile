@@ -85,7 +85,14 @@ export default function TabLayout() {
         {TABS.map(({ name, icon }, i) => {
           const active = activeIndex === i;
           return (
-            <TouchableOpacity key={name} style={s.tabItem} onPress={() => goTo(i)}>
+            <TouchableOpacity
+              key={name}
+              style={s.tabItem}
+              onPress={() => goTo(i)}
+              accessibilityRole="tab"
+              accessibilityLabel={name}
+              accessibilityState={{ selected: active }}
+            >
               <Ionicons
                 name={active ? icon : `${icon}-outline` as any}
                 size={24}

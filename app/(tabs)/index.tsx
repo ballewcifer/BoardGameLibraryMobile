@@ -8,6 +8,7 @@ import * as db from '../../lib/db';
 import { exportBackup, importBackup } from '../../lib/backup';
 import { clearAllSettings } from '../../lib/settings';
 import type { Stats, Loan, Play } from '../../lib/types';
+import { formatDateUS } from '../../lib/format';
 import ScreenHeader from '../../components/ScreenHeader';
 import RibbonBadge from '../../components/RibbonBadge';
 
@@ -148,8 +149,8 @@ export default function Dashboard({ isActive = true, navigate }: { isActive?: bo
               return (
                 <View key={loan.id} style={[s.row, overdue ? s.overdueRow : s.loanRow]}>
                   <Text style={[s.rowTitle, overdue ? s.overdueText : s.loanText]}>{loan.game_name}</Text>
-                  <Text style={[s.rowSub, overdue ? s.overdueText : s.loanSubText]}>{loan.first_name} {loan.last_name} · {loan.checked_out_at?.slice(0, 10)}</Text>
-                  {loan.due_date && <Text style={[s.rowSub, overdue ? s.overdueText : s.loanSubText]}>Due: {loan.due_date}</Text>}
+                  <Text style={[s.rowSub, overdue ? s.overdueText : s.loanSubText]}>{loan.first_name} {loan.last_name} · {formatDateUS(loan.checked_out_at)}</Text>
+                  {loan.due_date && <Text style={[s.rowSub, overdue ? s.overdueText : s.loanSubText]}>Due: {formatDateUS(loan.due_date)}</Text>}
                 </View>
               );
             })}
@@ -163,7 +164,7 @@ export default function Dashboard({ isActive = true, navigate }: { isActive?: bo
               ? <Text style={s.empty}>No plays yet.</Text>
               : recent.map((p, i) => (
                 <Text key={i} style={s.listItem}>
-                  <Text style={s.dim}>{p.played_at?.slice(0, 10)}  </Text>
+                  <Text style={s.dim}>{formatDateUS(p.played_at)}  </Text>
                   {p.game_name}{p.winner ? `  🏆 ${p.winner}` : ''}
                 </Text>
               ))}
