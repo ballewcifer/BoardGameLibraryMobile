@@ -9,7 +9,7 @@
 | Category | Games → Board |
 | Tags | board games, tabletop, library, collection tracker |
 | Developer name | ballewcifer |
-| Support URL | https://github.com/ballewcifer/BoardGameLibraryMobile/issues |
+| Support URL | https://github.com/ballewcifer/boardgamelibrary-privacy/issues |
 | Privacy policy URL | https://ballewcifer.github.io/boardgamelibrary-privacy/ |
 | Contact email | *(required by Play Console even with a support URL — provide one)* |
 

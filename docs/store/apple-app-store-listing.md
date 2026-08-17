@@ -8,8 +8,8 @@
 | Bundle ID | `com.ballewcifer.boardgamelibrary` |
 | Primary category | Games → Board |
 | Secondary category | Utilities *(optional)* |
-| Support URL | https://github.com/ballewcifer/BoardGameLibraryMobile/issues |
-| Marketing URL | *(optional — leave blank or use the GitHub repo)* |
+| Support URL | https://github.com/ballewcifer/boardgamelibrary-privacy/issues |
+| Marketing URL | *(optional — leave blank)* |
 | Privacy Policy URL | https://ballewcifer.github.io/boardgamelibrary-privacy/ |
 | Copyright | © 2026 ballewcifer |
 
