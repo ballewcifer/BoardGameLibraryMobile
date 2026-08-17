@@ -119,9 +119,10 @@ communication (there's no chat/social feature); "No" to sharing location.
 
 ---
 
-## Store graphics checklist (assets you'll need to produce/export — not something I can generate)
+## Store graphics checklist
 
-- [ ] App icon: 512×512 PNG (already have `assets/icon.png` at a smaller size — re-export at 512×512)
-- [ ] Feature graphic: 1024×500 PNG/JPG
-- [ ] Phone screenshots: min 2, recommend 4–8, 16:9 or 9:16, min 320px
+- [x] App icon: 512×512 PNG, no alpha — `docs/store/assets/play-store-icon-512.png` (resized from `assets/icon.png`)
+- [x] Feature graphic: 1024×500 PNG — `docs/store/assets/play-store-feature-graphic-1024x500.png`
+- [ ] Phone screenshots: min 2, recommend 4–8, 16:9 or 9:16 aspect, min 320px, max 3840px, JPEG or 24-bit PNG
+      (no alpha). **Needs a real device/emulator** — see `docs/store/assets/README.md` for how to capture these.
 - [ ] (Optional) Tablet screenshots if `supportsTablet` is being marketed
