@@ -8,6 +8,7 @@
 | Bundle ID | `com.ballewcifer.boardgamelibrary` |
 | Primary category | Games → Board |
 | Secondary category | Utilities *(optional)* |
+| Price | **Paid — $3.99 USD**, matching Google Play (decided 2026-08-17). App Store Connect's Pricing and Availability section uses price *tiers* rather than an exact amount — pick the USD tier closest to $3.99; it auto-converts to other currencies/territories. |
 | Support URL | https://github.com/ballewcifer/boardgamelibrary-privacy/issues |
 | Marketing URL | *(optional — leave blank)* |
 | Privacy Policy URL | https://ballewcifer.github.io/boardgamelibrary-privacy/ |
