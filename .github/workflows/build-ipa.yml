@@ -18,6 +18,7 @@ name: Build IPA (App Store)
 # Required GitHub Secrets (same as Build AAB):
 #   EXPO_TOKEN    — Expo account access token for EAS Build authentication
 #   BGG_APP_TOKEN — BGG application token, injected as EXPO_PUBLIC_BGG_TOKEN
+#   SENTRY_DSN    — Sentry DSN for crash/error reporting, injected as EXPO_PUBLIC_SENTRY_DSN
 on:
   workflow_dispatch:
   push:
@@ -74,6 +75,7 @@ jobs:
       - name: Build IPA (EAS cloud, production profile)
         env:
           EXPO_PUBLIC_BGG_TOKEN: ${{ secrets.BGG_APP_TOKEN }}
+          EXPO_PUBLIC_SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
         run: |
           # production profile → signed .ipa. --json waits and prints the
           # finished build; applicationArchiveUrl is the signed .ipa.

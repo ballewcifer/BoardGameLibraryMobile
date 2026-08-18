@@ -66,3 +66,4 @@ servers — after that, CI builds reuse them automatically with no extra secrets
 |--------|---------|
 | `EXPO_TOKEN` | Expo access token for EAS Build authentication |
 | `BGG_APP_TOKEN` | BGG application token (injected as `EXPO_PUBLIC_BGG_TOKEN`) |
+| `SENTRY_DSN` | Sentry DSN for crash/error reporting (injected as `EXPO_PUBLIC_SENTRY_DSN`) |

@@ -8,6 +8,7 @@ name: Build APK
 #   EXPO_TOKEN    — Expo account access token for EAS Build authentication
 #                   Create at: https://expo.dev/accounts/[you]/settings/access-tokens
 #   BGG_APP_TOKEN — BGG application token, injected as EXPO_PUBLIC_BGG_TOKEN
+#   SENTRY_DSN    — Sentry DSN for crash/error reporting, injected as EXPO_PUBLIC_SENTRY_DSN
 on:
   push:
     tags:
@@ -78,6 +79,7 @@ jobs:
         env:
           # Injected into the JS bundle as process.env.EXPO_PUBLIC_BGG_TOKEN
           EXPO_PUBLIC_BGG_TOKEN: ${{ secrets.BGG_APP_TOKEN }}
+          EXPO_PUBLIC_SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
         run: |
           # Cloud build on EAS. `--json` implies `--non-interactive` and makes eas
           # WAIT for the build to finish, then print the completed build object(s)

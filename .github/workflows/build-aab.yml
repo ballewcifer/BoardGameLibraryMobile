@@ -60,6 +60,7 @@ jobs:
       - name: Build AAB (EAS cloud, production profile)
         env:
           EXPO_PUBLIC_BGG_TOKEN: ${{ secrets.BGG_APP_TOKEN }}
+          EXPO_PUBLIC_SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
         run: |
           # production profile → app-bundle (.aab). --json waits and prints the
           # finished build; applicationArchiveUrl is the signed .aab.
