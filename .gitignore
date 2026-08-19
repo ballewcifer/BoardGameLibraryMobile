@@ -18,6 +18,9 @@ expo-env.d.ts
 *.key
 *.mobileprovision
 
+# Submission credentials (App Store Connect API key, Play service account key)
+credentials/
+
 # Metro
 .metro-health-check*
 
