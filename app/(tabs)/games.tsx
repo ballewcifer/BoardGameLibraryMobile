@@ -2,7 +2,7 @@ import { useCallback, useState, memo, useEffect, useMemo } from 'react';
 import {
   View, Text, TextInput, FlatList, TouchableOpacity, StyleSheet,
   Image, RefreshControl, Modal, Pressable, Alert, ActivityIndicator, ScrollView,
-  KeyboardAvoidingView, Platform,
+  KeyboardAvoidingView, Platform, useWindowDimensions,
 } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -117,6 +117,12 @@ function matchesComplexity(g: Game, level: string): boolean {
 export default function Games({ isActive = true }: { isActive?: boolean }) {
   const DS = useTheme();
   const s  = useMemo(() => makeStyles(DS), [DS]);
+  // BGG's thumbnail images are low-resolution — on a wide screen (tablet,
+  // large phone), a fixed 2-column grid stretches each card wide enough that
+  // the thumbnail visibly upscales and looks blocky. Add columns as the
+  // screen widens instead, keeping each card close to its natural size.
+  const { width: winWidth } = useWindowDimensions();
+  const numColumns = useMemo(() => Math.max(2, Math.min(6, Math.round(winWidth / 170))), [winWidth]);
   const [games, setGames]           = useState<Game[]>([]);
   const [openLoans, setOpenLoans]   = useState<Record<number, Loan>>({});
   const [playCounts, setPlayCounts] = useState<Record<number, number>>({});
@@ -727,8 +733,9 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
       <Text style={s.count}>{filtered.length} game{filtered.length !== 1 ? 's' : ''}</Text>
 
       <FlatList
+        key={numColumns}
         data={filtered}
-        numColumns={2}
+        numColumns={numColumns}
         keyExtractor={g => String(g.bgg_id)}
         initialNumToRender={10}
         maxToRenderPerBatch={8}
