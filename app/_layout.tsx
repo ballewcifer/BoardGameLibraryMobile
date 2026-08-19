@@ -17,9 +17,15 @@ Sentry.init({
   tracesSampleRate: 1.0,
 });
 
+// Runs at module load, before any screen mounts. Screens like the Dashboard
+// query the DB synchronously as soon as they mount (via useFocusEffect), and
+// child effects fire before a parent's useEffect in the same commit — so on
+// a fresh install, calling initDb() from RootLayout's own useEffect raced
+// against those queries and could crash with "no such table" on first launch.
+initDb();
+
 function RootLayout() {
   useEffect(() => {
-    initDb();
     // Backfill an existing single-collection library into one named collection
     loadSettings().then(s =>
       ensureCollectionMigration(s.bgg_username || '', s.bgg_username || 'My Collection'));
