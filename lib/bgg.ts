@@ -224,10 +224,15 @@ export async function fetchCollection(
   const items: any[] = doc?.items?.item ?? [];
   if (!items.length) return [];
 
-  // Fetch full details in batches of 20
-  const ids: number[] = items
-    .map((item: any) => Number(item._objectid))
-    .filter(Boolean);
+  // Fetch full details in batches of 20. BGG collections can list the same
+  // objectid more than once (e.g. two of a user's collection rows get merged
+  // into the same game by BGG staff) — dedupe so a repeated id landing in two
+  // different batches doesn't get pushed into `results` twice, which would
+  // inflate the reported "Synced N games" count above the actual row count
+  // after upsertGame's ON CONFLICT collapses the duplicate.
+  const ids: number[] = Array.from(new Set(
+    items.map((item: any) => Number(item._objectid)).filter(Boolean)
+  ));
 
   const results: GameDetails[] = [];
   for (let i = 0; i < ids.length; i += 20) {

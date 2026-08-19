@@ -234,6 +234,17 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
     });
   }, []);
 
+  // Closing the "⋯" menu Modal and opening another Modal in the same tick
+  // stacks two native modal windows on Android before the first one finishes
+  // its dismiss animation, causing a visible flicker between them. Deferring
+  // the next modal's open to the next tick lets Android tear the first one
+  // down cleanly first.
+  const closeMenuThen = (openFn: () => void) => {
+    setMenuOpen(false);
+    if (Platform.OS === 'android') setTimeout(openFn, 300);
+    else openFn();
+  };
+
   // ── Sync ──────────────────────────────────────────────────────────────────
 
   const runSync = async () => {
@@ -394,7 +405,6 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
   };
 
   const openSync = async () => {
-    setMenuOpen(false);
     const s = await loadSettings();
     setBggUsername(s.bgg_username); setBggPassword(s.bgg_password);
     setSettingsOpen(true);
@@ -425,7 +435,6 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
   };
 
   const openRandom = () => {
-    setMenuOpen(false);
     setRndResult(null);
     setRandomOpen(true);
   };
@@ -465,7 +474,6 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
   };
 
   const openClear = () => {
-    setMenuOpen(false);
     setClearSel({});
     setClearOpen(true);
   };
@@ -505,7 +513,6 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
   };
 
   const openClaim = () => {
-    setMenuOpen(false);
     setClaimColId(collections[0]?.id ?? null);
     setClaimOpen(true);
   };
@@ -789,6 +796,13 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
         ItemSeparatorComponent={() => <View style={{ height: SP.sm }} />}
       />
 
+      {/* Floating add-game button */}
+      {!selectMode ? (
+        <TouchableOpacity style={s.fab} onPress={openAdd} accessibilityRole="button" accessibilityLabel="Add game">
+          <Ionicons name="add" size={28} color="#fff" />
+        </TouchableOpacity>
+      ) : null}
+
       {/* Bulk-edit action bar (select mode) */}
       {selectMode ? (
         <View style={s.bulkBar}>
@@ -811,24 +825,24 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
       <Modal visible={menuOpen} transparent animationType="fade" onRequestClose={() => setMenuOpen(false)} accessibilityViewIsModal={true}>
         <Pressable style={s.overlay} onPress={() => setMenuOpen(false)} />
         <View style={s.menu}>
-          <TouchableOpacity style={s.menuItem} onPress={() => { setMenuOpen(false); openSync(); }} accessibilityRole="button" accessibilityLabel="Sync collection from BGG">
+          <TouchableOpacity style={s.menuItem} onPress={() => closeMenuThen(openSync)} accessibilityRole="button" accessibilityLabel="Sync collection from BGG">
             <Ionicons name="sync-outline" size={20} color={DS.blue600} />
             <Text style={s.menuTxt}>Sync with BGG</Text>
           </TouchableOpacity>
           <View style={s.menuDivider} />
-          <TouchableOpacity style={s.menuItem} onPress={() => { setMenuOpen(false); openAdd(); }} accessibilityRole="button" accessibilityLabel="Add individual game">
+          <TouchableOpacity style={s.menuItem} onPress={() => closeMenuThen(openAdd)} accessibilityRole="button" accessibilityLabel="Add individual game">
             <Ionicons name="add-circle-outline" size={20} color={DS.blue600} />
             <Text style={s.menuTxt}>Add Game</Text>
           </TouchableOpacity>
           <View style={s.menuDivider} />
-          <TouchableOpacity style={s.menuItem} onPress={openRandom} accessibilityRole="button" accessibilityLabel="Pick a random game">
+          <TouchableOpacity style={s.menuItem} onPress={() => closeMenuThen(openRandom)} accessibilityRole="button" accessibilityLabel="Pick a random game">
             <Ionicons name="dice-outline" size={20} color={DS.blue600} />
             <Text style={s.menuTxt}>Pick a Random Game</Text>
           </TouchableOpacity>
           {collections.length >= 1 && (
             <>
               <View style={s.menuDivider} />
-              <TouchableOpacity style={s.menuItem} onPress={openClaim} accessibilityRole="button" accessibilityLabel="Claim a collection">
+              <TouchableOpacity style={s.menuItem} onPress={() => closeMenuThen(openClaim)} accessibilityRole="button" accessibilityLabel="Claim a collection">
                 <Ionicons name="person-outline" size={20} color={DS.blue600} />
                 <Text style={s.menuTxt}>Claim Collection…</Text>
               </TouchableOpacity>
@@ -837,7 +851,7 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
           {collections.length >= 2 && (
             <>
               <View style={s.menuDivider} />
-              <TouchableOpacity style={s.menuItem} onPress={openClear} accessibilityRole="button" accessibilityLabel="Clear collections">
+              <TouchableOpacity style={s.menuItem} onPress={() => closeMenuThen(openClear)} accessibilityRole="button" accessibilityLabel="Clear collections">
                 <Ionicons name="trash-outline" size={20} color={DS.dangerSolid} />
                 <Text style={[s.menuTxt, { color: DS.dangerText }]}>Clear Collections…</Text>
               </TouchableOpacity>
@@ -1296,6 +1310,14 @@ const makeStyles = (DS: Palette) => StyleSheet.create({
   // Favorite badge
   favBadge:    { position: 'absolute', top: SP.xs, right: SP.xs, backgroundColor: DS.starFill, borderRadius: R.sm, paddingHorizontal: SP.xs, paddingVertical: 2, zIndex: 1 },
   favBadgeTxt: { fontSize: 12, color: DS.navy900 },
+
+  // Floating "add game" button
+  fab: {
+    position: 'absolute', right: SP.lg, bottom: SP.xl,
+    width: 56, height: 56, borderRadius: 28,
+    backgroundColor: DS.blue600, alignItems: 'center', justifyContent: 'center',
+    shadowColor: 'rgba(16,32,47,0.3)', shadowOffset: { width: 0, height: 3 }, shadowOpacity: 1, shadowRadius: 6, elevation: 5,
+  },
 
   // Bulk-edit action bar
   bulkBar:          { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: DS.surface, borderTopWidth: 1, borderTopColor: DS.line200, paddingHorizontal: SP.lg, paddingVertical: SP.sm + 2 },
