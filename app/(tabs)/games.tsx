@@ -9,6 +9,7 @@ import { Ionicons } from '@expo/vector-icons';
 import * as db from '../../lib/db';
 import * as bgg from '../../lib/bgg';
 import { loadSettings, saveSettings } from '../../lib/settings';
+import { runBggSync } from '../../lib/sync';
 import { exportBackup, importBackup } from '../../lib/backup';
 import type { Game, Loan } from '../../lib/types';
 import { useTheme, type Palette } from '../../lib/theme';
@@ -254,64 +255,17 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
   // ── Sync ──────────────────────────────────────────────────────────────────
 
   const runSync = async () => {
-    const settings = await loadSettings();
-    if (!settings.bgg_username) {
-      Alert.alert('BGG username required', 'Enter your BoardGameGeek username to sync.');
-      return;
-    }
+    const of = ownerFirst.trim(), ol = ownerLast.trim();
     setSyncing(true);
     setSyncMessage('Connecting to BGG…');
     try {
-      // Login with password only when no app token is available.
-      // If a token is present it covers private collections, so we skip
-      // loginBgg — its session cookies linger in the native cookie jar and
-      // cause 401s on subsequent public /search and /thing requests.
-      if (settings.bgg_password && !settings.bgg_token) {
-        setSyncMessage('Logging in to BGG…');
-        await bgg.loginBgg(settings.bgg_username, settings.bgg_password);
-      }
-      setSyncMessage('Fetching collection…');
-      const collection = await bgg.fetchCollection(
-        settings.bgg_username,
-        settings.bgg_token || undefined,
-        (done, total) => setSyncMessage(`Fetching details ${done} of ${total}…`),
-      );
-      let saved = 0;
-      const total = collection.length;
-      for (const g of collection) {
-        saved++;
-        if (saved === 1 || saved % 10 === 0 || saved === total) {
-          setSyncMessage(`Saving ${saved} of ${total} games…`);
-        }
-        db.upsertGame({
-          bgg_id: g.bgg_id, name: g.name, year: g.year,
-          image_url: g.image_url, thumbnail_url: g.thumbnail_url,
-          min_players: g.min_players, max_players: g.max_players,
-          min_playtime: g.min_playtime, max_playtime: g.max_playtime,
-          playing_time: g.playing_time, weight: g.weight, avg_rating: g.avg_rating,
-          description: g.description,
-          categories: g.categories?.join(', '), mechanics: g.mechanics?.join(', '),
-          designers: g.designers?.join(', '), publishers: g.publishers?.join(', '),
-          own: 1, is_expansion: g.is_expansion ? 1 : 0,
-        });
-      }
-      // Link the synced games to this username's collection
-      const cid = db.getOrCreateCollection(settings.bgg_username, settings.bgg_username);
-      db.replaceCollectionGames(cid, collection.map(g => g.bgg_id));
-      // Optionally add the importer as a member, claim this collection, and
-      // mark them as this device's owner ("me").
-      const of = ownerFirst.trim(), ol = ownerLast.trim();
-      if (claimMine && (of || ol)) {
-        const existing = db.listUsers().find(
-          u => u.first_name.trim().toLowerCase() === of.toLowerCase()
-            && u.last_name.trim().toLowerCase() === ol.toLowerCase());
-        const uid = existing ? existing.id : db.addUser(of, ol);
-        db.claimCollection(cid, uid);
-        await saveSettings({ ...settings, claimed_member_id: uid });
-        setClaimedId(uid);
-      }
+      const result = await runBggSync({
+        onStatus: setSyncMessage,
+        owner: claimMine && (of || ol) ? { firstName: of, lastName: ol } : undefined,
+      });
+      if (result.claimedId != null) setClaimedId(result.claimedId);
       load();
-      setSyncMessage(`✓ Synced ${collection.length} games`);
+      setSyncMessage(`✓ Synced ${result.gameCount} games`);
       setTimeout(() => setSyncMessage(''), 3500);
     } catch (e: any) {
       Alert.alert('Sync failed', e.message ?? String(e));
@@ -399,7 +353,7 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
       load();
       Alert.alert(
         'Import complete',
-        `Members: ${counts.members} added\n` +
+        `Friends: ${counts.members} added\n` +
         `Plays: ${counts.plays} added\n` +
         `Loans: ${counts.loans} added\n` +
         `Customisations: ${counts.customisations} applied\n` +
@@ -899,6 +853,9 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
                     ? <ActivityIndicator color="#fff" size="small" />
                     : <Ionicons name="search" size={18} color="#fff" />}
                 </TouchableOpacity>
+                <TouchableOpacity style={s.searchBtn} onPress={() => { setAddOpen(false); router.push('/scan-barcode'); }} accessibilityRole="button" accessibilityLabel="Scan a barcode">
+                  <Ionicons name="barcode-outline" size={18} color="#fff" />
+                </TouchableOpacity>
               </View>
               <FlatList
                 data={addResults}
@@ -1128,7 +1085,7 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
               <Ionicons name="close" size={22} color={DS.ink500} />
             </TouchableOpacity>
           </View>
-          <Text style={s.rndResultMeta}>A game is deleted only if no kept collection still has it. Members are kept.</Text>
+          <Text style={s.rndResultMeta}>A game is deleted only if no kept collection still has it. Friends are kept.</Text>
           <ScrollView style={{ maxHeight: 320, marginTop: SP.sm }}>
             {collections.map(col => {
               const on = !!clearSel[col.id];
@@ -1179,7 +1136,7 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
               </TouchableOpacity>
             ))}
             {members.length === 0 && (
-              <Text style={s.emptyTxt}>No members yet — add one on the Members tab first.</Text>
+              <Text style={s.emptyTxt}>No friends yet — add one on the Friends tab first.</Text>
             )}
           </ScrollView>
         </View>
@@ -1207,7 +1164,7 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
                 <Ionicons name={claimMine ? 'checkbox' : 'square-outline'} size={20} color={DS.blue600} />
                 <Text style={s.rndCheckTxt}>Claim this collection as my own</Text>
               </TouchableOpacity>
-              <Text style={s.settingsHint}>Adds you as a member and lets only you check out games from this collection.</Text>
+              <Text style={s.settingsHint}>Adds you as a friend and lets only you check out games from this collection.</Text>
               <View style={{ flexDirection: 'row', gap: SP.sm }}>
                 <TextInput style={[s.input, { flex: 1 }]} value={ownerFirst} onChangeText={setOwnerFirst} placeholder="First name" placeholderTextColor={DS.ink500} autoCorrect={false} accessibilityLabel="Your first name" />
                 <TextInput style={[s.input, { flex: 1 }]} value={ownerLast} onChangeText={setOwnerLast} placeholder="Last name" placeholderTextColor={DS.ink500} autoCorrect={false} accessibilityLabel="Your last name" />

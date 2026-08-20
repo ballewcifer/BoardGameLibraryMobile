@@ -9,6 +9,9 @@ export interface Settings {
   bgg_token: string;
   bgg_password: string; // runtime only — stored in SecureStore, not AsyncStorage
   claimed_member_id: number | null; // device owner ("me") who claimed a collection
+  onboarding_seen: boolean;   // first-launch splash shown
+  seen_hints: string[];       // ids of one-time section explainer hints already shown
+  last_bgg_sync: string | null; // ISO timestamp of last successful sync (for daily auto-sync)
 }
 
 const DEFAULTS: Settings = {
@@ -17,6 +20,9 @@ const DEFAULTS: Settings = {
   bgg_token: process.env.EXPO_PUBLIC_BGG_TOKEN ?? '',
   bgg_password: '',
   claimed_member_id: null,
+  onboarding_seen: false,
+  seen_hints: [],
+  last_bgg_sync: null,
 };
 
 export async function loadSettings(): Promise<Settings> {

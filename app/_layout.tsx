@@ -1,11 +1,15 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import * as Sentry from '@sentry/react-native';
 import { initDb, ensureCollectionMigration } from '../lib/db';
-import { loadSettings } from '../lib/settings';
+import { loadSettings, saveSettings } from '../lib/settings';
+import { runBggSync } from '../lib/sync';
 import { ThemeProvider } from '../lib/theme';
+import OnboardingSplash from '../components/OnboardingSplash';
+
+const ONE_DAY_MS = 24 * 60 * 60 * 1000;
 
 // DSN is a public client identifier, not a secret — safe to read from an
 // EXPO_PUBLIC_ var and bundle into the app (same pattern as EXPO_PUBLIC_BGG_TOKEN).
@@ -25,18 +29,38 @@ Sentry.init({
 initDb();
 
 function RootLayout() {
+  // null = not yet determined (avoids flashing the splash for returning users
+  // while settings load, which is async and can't be known before first paint)
+  const [showOnboarding, setShowOnboarding] = useState<boolean | null>(null);
+
   useEffect(() => {
-    // Backfill an existing single-collection library into one named collection
-    loadSettings().then(s =>
-      ensureCollectionMigration(s.bgg_username || '', s.bgg_username || 'My Collection'));
+    loadSettings().then(s => {
+      setShowOnboarding(!s.onboarding_seen);
+      // Backfill an existing single-collection library into one named collection
+      ensureCollectionMigration(s.bgg_username || '', s.bgg_username || 'My Collection');
+      // Sync automatically at most once a day when a BGG username is
+      // configured, instead of requiring a manual tap every time — silent,
+      // best-effort, and never blocks the UI.
+      const stale = !s.last_bgg_sync || (Date.now() - new Date(s.last_bgg_sync).getTime()) > ONE_DAY_MS;
+      if (s.bgg_username && stale) {
+        runBggSync().catch(() => {});
+      }
+    });
     // Fix any protocol-relative URLs stored before the https normalisation fix
     import('../lib/db').then(d => d.fixProtocolRelativeUrls());
   }, []);
+
+  const dismissOnboarding = () => {
+    setShowOnboarding(false);
+    loadSettings().then(s => saveSettings({ ...s, onboarding_seen: true }));
+  };
+
   return (
     <Sentry.ErrorBoundary fallback={ErrorFallback}>
       <ThemeProvider>
         <StatusBar style="light" />
         <Stack screenOptions={{ headerShown: false }} />
+        <OnboardingSplash visible={!!showOnboarding} onDismiss={dismissOnboarding} />
       </ThemeProvider>
     </Sentry.ErrorBoundary>
   );

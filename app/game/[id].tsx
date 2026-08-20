@@ -325,9 +325,9 @@ export default function GameDetail() {
           <View style={s.sheetGrab} />
           <Text style={s.sheetTitle}>Check Out — {game.name}</Text>
 
-          <Text style={s.label}>Member *</Text>
+          <Text style={s.label}>Friend *</Text>
           <TouchableOpacity style={s.picker} onPress={() => setPickingUser(true)}>
-            <Text style={selUser ? s.pickerTxt : s.pickerPlaceholder}>{selUser ? `${selUser.first_name} ${selUser.last_name}` : '— select member —'}</Text>
+            <Text style={selUser ? s.pickerTxt : s.pickerPlaceholder}>{selUser ? `${selUser.first_name} ${selUser.last_name}` : '— select friend —'}</Text>
             <Ionicons name="chevron-down" size={16} color={DS.ink500} />
           </TouchableOpacity>
 
@@ -344,25 +344,25 @@ export default function GameDetail() {
         </KeyboardAvoidingView>
       </Modal>
 
-      {/* No-member notice */}
+      {/* No-friend notice */}
       <Modal visible={noMemberOpen} transparent animationType="slide" onRequestClose={() => setNoMemberOpen(false)} accessibilityViewIsModal={true}>
         <Pressable style={s.overlay} onPress={() => setNoMemberOpen(false)} />
         <View style={s.sheet}>
           <View style={s.sheetGrab} />
-          <Text style={s.sheetTitle}>Add a member first</Text>
-          <Text style={s.body}>You need at least one member before you can check out a game. Add one on the Members tab, then try again.</Text>
+          <Text style={s.sheetTitle}>Add a friend first</Text>
+          <Text style={s.body}>You need at least one friend before you can check out a game. Add one on the Friends tab, then try again.</Text>
           <TouchableOpacity style={s.sheetBtn} onPress={() => { setNoMemberOpen(false); router.push('/members'); }}>
-            <Text style={s.sheetBtnTxt}>Go to Members</Text>
+            <Text style={s.sheetBtnTxt}>Go to Friends</Text>
           </TouchableOpacity>
         </View>
       </Modal>
 
-      {/* Member picker */}
+      {/* Friend picker */}
       <Modal visible={pickingUser} transparent animationType="slide" onRequestClose={() => setPickingUser(false)} accessibilityViewIsModal={true}>
         <Pressable style={s.overlay} onPress={() => setPickingUser(false)} />
         <View style={s.sheet}>
           <View style={s.sheetGrab} />
-          <Text style={s.sheetTitle}>Select Member</Text>
+          <Text style={s.sheetTitle}>Select Friend</Text>
           {users.filter(u => allowedIds.includes(u.id)).map(u => (
             <TouchableOpacity key={u.id} style={s.gameItem} onPress={() => { setSelUserId(u.id); setPickingUser(false); }}>
               <Text style={s.gameItemTxt}>{u.first_name} {u.last_name}</Text>
@@ -370,8 +370,8 @@ export default function GameDetail() {
             </TouchableOpacity>
           ))}
           {users.filter(u => allowedIds.includes(u.id)).length === 0 && (
-            <Text style={s.body}>No member can check out this game — it isn't in
-              any claimed collection. Members who claim nothing can borrow any game.</Text>
+            <Text style={s.body}>No friend can check out this game — it isn't in
+              any claimed collection. Friends who claim nothing can borrow any game.</Text>
           )}
         </View>
       </Modal>

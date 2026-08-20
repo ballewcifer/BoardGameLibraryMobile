@@ -137,16 +137,26 @@ export function upsertGame(g: Pick<Game, 'bgg_id' | 'name'> & Partial<Game>): vo
   );
 }
 
+// BGG's own collection sort ignores a leading "The", "A", or "An" when
+// alphabetizing titles (e.g. "The Castles of Burgundy" sorts under "C") —
+// match that instead of a plain alphabetical sort.
+const NAME_SORT_KEY = `CASE
+    WHEN name LIKE 'The %' THEN SUBSTR(name, 5)
+    WHEN name LIKE 'An %'  THEN SUBSTR(name, 4)
+    WHEN name LIKE 'A %'   THEN SUBSTR(name, 3)
+    ELSE name
+  END COLLATE NOCASE`;
+
 export function listGames(search = '', ownedOnly = true): Game[] {
   const db = getDb();
   const ownClause = ownedOnly ? 'own = 1' : '1';
   if (search) {
     return db.getAllSync<Game>(
-      `SELECT * FROM games WHERE ${ownClause} AND name LIKE ? ORDER BY name COLLATE NOCASE`,
+      `SELECT * FROM games WHERE ${ownClause} AND name LIKE ? ORDER BY ${NAME_SORT_KEY}`,
       [`%${search}%`]
     );
   }
-  return db.getAllSync<Game>(`SELECT * FROM games WHERE ${ownClause} ORDER BY name COLLATE NOCASE`);
+  return db.getAllSync<Game>(`SELECT * FROM games WHERE ${ownClause} ORDER BY ${NAME_SORT_KEY}`);
 }
 
 export function getGame(bggId: number): Game | null {

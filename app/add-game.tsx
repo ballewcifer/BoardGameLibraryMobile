@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { View, Text, TextInput, FlatList, TouchableOpacity, StyleSheet, ActivityIndicator, Alert, Platform } from 'react-native';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { searchGames, fetchGameDetails } from '../lib/bgg';
 import * as db from '../lib/db';
@@ -32,22 +32,32 @@ const SP = { xs: 4, sm: 8, md: 12, lg: 16, xl: 20, xxl: 24, xxxl: 32 };
 const R  = { sm: 6, md: 10, lg: 14, pill: 999 };
 
 export default function AddGame() {
-  const [query, setQuery] = useState('');
+  const { q } = useLocalSearchParams<{ q?: string }>();
+  const [query, setQuery] = useState(q ?? '');
   const [results, setResults] = useState<SearchResult[]>([]);
   const [loading, setLoading] = useState(false);
   const [adding, setAdding] = useState(false);
 
-  const search = async () => {
-    if (!query.trim()) return;
+  const runSearch = async (text: string) => {
+    if (!text.trim()) return;
     setLoading(true);
     setResults([]);
     try {
-      const r = await searchGames(query.trim());
+      const r = await searchGames(text.trim());
       setResults(r.slice(0, 30));
     } catch (e: any) {
       Alert.alert('Search failed', e.message);
     } finally { setLoading(false); }
   };
+
+  const search = () => runSearch(query);
+
+  // Arriving from barcode scan (?q=<guessed name>) — auto-run the search
+  // instead of leaving the user to press search on a prefilled box.
+  useEffect(() => {
+    if (q) runSearch(q);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [q]);
 
   const addGame = async (item: SearchResult) => {
     setAdding(true);
@@ -98,6 +108,9 @@ export default function AddGame() {
         />
         <TouchableOpacity style={s.searchBtn} onPress={search} accessibilityRole="button" accessibilityLabel="Search">
           <Ionicons name="search" size={20} color="#fff" />
+        </TouchableOpacity>
+        <TouchableOpacity style={s.searchBtn} onPress={() => router.push('/scan-barcode')} accessibilityRole="button" accessibilityLabel="Scan a barcode">
+          <Ionicons name="barcode-outline" size={20} color="#fff" />
         </TouchableOpacity>
       </View>
       {loading && <ActivityIndicator style={{ marginTop: SP.xxxl }} color={DS.blue600} size="large" />}

@@ -5,14 +5,14 @@ The Android/iOS app for **Board Game Library**, built with [Expo](https://expo.d
 > The desktop and web apps live in a separate repo: **[BoardGameLibrary](https://github.com/ballewcifer/BoardGameLibrary)**.
 
 ## Features
-- Full game library synced from BoardGameGeek
-- Check-in / check-out member tracking
+- Full game library synced from BoardGameGeek, or add games by barcode scan or manual search
+- Check-in / check-out friend tracking
 - Play log with date, players, and a winner picked from the listed players
 - Favorites and complexity filters
 - Offline — all data stored locally on the device
 
 ## How it compares
-Unlike play-trackers (BG Stats) or catalogers (BG Catalog), Board Game Library is a true **lending library** you self-host. The mobile app adds BGG sync, **check-out/in to members**, and play logging — sharing data with the desktop and self-hosted web apps. Full comparison + roadmap in the [main repo](https://github.com/ballewcifer/BoardGameLibrary#how-it-compares).
+Unlike play-trackers (BG Stats) or catalogers (BG Catalog), Board Game Library is a true **lending library** you self-host. The mobile app adds BGG sync, **check-out/in to friends**, and play logging — sharing data with the desktop and self-hosted web apps. Full comparison + roadmap in the [main repo](https://github.com/ballewcifer/BoardGameLibrary#how-it-compares).
 
 ## Development
 ```bash

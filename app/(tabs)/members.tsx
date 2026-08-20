@@ -5,6 +5,7 @@ import { Ionicons } from '@expo/vector-icons';
 import * as db from '../../lib/db';
 import type { User } from '../../lib/types';
 import ScreenHeader from '../../components/ScreenHeader';
+import FirstVisitHint from '../../components/FirstVisitHint';
 import { formatDateUS } from '../../lib/format';
 
 const DS = {
@@ -53,7 +54,7 @@ export default function Members({ isActive = true }: { isActive?: boolean }) {
   };
 
   const remove = (u: User) => {
-    Alert.alert('Remove member?', `Remove ${u.first_name} ${u.last_name}? Their checkout history will also be deleted.`, [
+    Alert.alert('Remove friend?', `Remove ${u.first_name} ${u.last_name}? Their checkout history will also be deleted.`, [
       { text: 'Cancel', style: 'cancel' },
       { text: 'Remove', style: 'destructive', onPress: () => { db.deleteUser(u.id); load(); } },
     ]);
@@ -61,10 +62,16 @@ export default function Members({ isActive = true }: { isActive?: boolean }) {
 
   return (
     <View style={s.container}>
+      <FirstVisitHint
+        id="friends"
+        active={isActive}
+        title="👋 What are Friends?"
+        body="Friends are the people you lend games to — family, roommates, or actual friends. Add them here, then check games in and out to them from the Games tab."
+      />
       <ScreenHeader
-        title="Members"
+        title="Friends"
         right={
-          <TouchableOpacity onPress={() => setModalOpen(true)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }} accessibilityRole="button" accessibilityLabel="Add new member">
+          <TouchableOpacity onPress={() => setModalOpen(true)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }} accessibilityRole="button" accessibilityLabel="Add new friend">
             <Ionicons name="person-add-outline" size={24} color="#fff" />
           </TouchableOpacity>
         }
@@ -76,7 +83,7 @@ export default function Members({ isActive = true }: { isActive?: boolean }) {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); setRefreshing(false); }} />}
         contentContainerStyle={{ padding: SP.md }}
         ItemSeparatorComponent={() => <View style={{ height: SP.sm }} />}
-        ListEmptyComponent={<Text style={s.empty}>No members yet. Add one to enable check-outs.</Text>}
+        ListEmptyComponent={<Text style={s.empty}>No friends yet. Add one to enable check-outs.</Text>}
         renderItem={({ item: u }) => (
           <View style={s.card}>
             <View style={s.avatar}>
@@ -84,7 +91,7 @@ export default function Members({ isActive = true }: { isActive?: boolean }) {
             </View>
             <View style={s.info}>
               <Text style={s.name}>{u.first_name} {u.last_name}</Text>
-              <Text style={s.since}>Member since {formatDateUS(u.created_at)}</Text>
+              <Text style={s.since}>Friend since {formatDateUS(u.created_at)}</Text>
             </View>
             <TouchableOpacity onPress={() => remove(u)} style={s.removeBtn} accessibilityRole="button" accessibilityLabel={`Remove ${u.first_name} ${u.last_name}`}>
               <Ionicons name="trash-outline" size={20} color={DS.dangerSolid} />
@@ -101,7 +108,7 @@ export default function Members({ isActive = true }: { isActive?: boolean }) {
           <Pressable style={s.overlay} onPress={() => setModalOpen(false)} />
           <View style={s.sheet}>
             <View style={s.grab} />
-            <Text style={s.sheetTitle}>Add Member</Text>
+            <Text style={s.sheetTitle}>Add Friend</Text>
             <Text style={s.label}>First Name</Text>
             <TextInput style={s.input} placeholder="e.g. Jane" value={first} onChangeText={setFirst} autoFocus />
             <Text style={s.label}>Last Name</Text>

@@ -40,7 +40,7 @@ const R  = { sm: 6, md: 10, lg: 14, pill: 999 };
 const TABS = [
   { name: 'Dashboard', icon: 'bar-chart' as const, Component: DashboardScreen },
   { name: 'Games',     icon: 'dice'      as const, Component: GamesScreen },
-  { name: 'Members',   icon: 'people'    as const, Component: MembersScreen },
+  { name: 'Friends',   icon: 'people'    as const, Component: MembersScreen },
   { name: 'Plays',     icon: 'trophy'    as const, Component: PlaysScreen },
   { name: 'History',   icon: 'time'      as const, Component: HistoryScreen },
 ];

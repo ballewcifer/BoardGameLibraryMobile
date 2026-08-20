@@ -130,13 +130,13 @@ export default function PlayerPicker({ users, value, onChange, label = 'Players'
                     onPress={() => toggle(r.name)}
                     accessibilityRole="checkbox"
                     accessibilityState={{ checked }}
-                    accessibilityLabel={r.isMember ? r.name : `${r.name}, not a current member`}
+                    accessibilityLabel={r.isMember ? r.name : `${r.name}, not a current friend`}
                   >
                     <View style={[s.checkbox, checked && s.checkboxChecked]}>
                       {checked && <Ionicons name="checkmark" size={14} color={DS.surface} />}
                     </View>
                     <Text style={s.rowTxt}>{r.name}</Text>
-                    {!r.isMember && <Text style={s.rowHint}>not a member</Text>}
+                    {!r.isMember && <Text style={s.rowHint}>not a friend</Text>}
                   </TouchableOpacity>
                 );
               }}
