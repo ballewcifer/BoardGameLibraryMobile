@@ -569,9 +569,14 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
       {/* Header */}
       <View style={s.header}>
         <Text style={s.headerTitle}>Games</Text>
-        <TouchableOpacity onPress={() => setMenuOpen(true)} style={s.headerBtn} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }} accessibilityRole="button" accessibilityLabel="More options">
-          <Ionicons name="ellipsis-vertical" size={22} color="#fff" />
-        </TouchableOpacity>
+        <View style={s.headerBtns}>
+          <TouchableOpacity onPress={openAdd} style={s.headerBtn} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }} accessibilityRole="button" accessibilityLabel="Add a game">
+            <Ionicons name="add-circle-outline" size={26} color="#fff" />
+          </TouchableOpacity>
+          <TouchableOpacity onPress={() => setMenuOpen(true)} style={s.headerBtn} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }} accessibilityRole="button" accessibilityLabel="More options">
+            <Ionicons name="ellipsis-vertical" size={22} color="#fff" />
+          </TouchableOpacity>
+        </View>
       </View>
 
       {syncMessage ? (
@@ -756,13 +761,6 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
         columnWrapperStyle={{ gap: SP.sm }}
         ItemSeparatorComponent={() => <View style={{ height: SP.sm }} />}
       />
-
-      {/* Floating add-game button */}
-      {!selectMode ? (
-        <TouchableOpacity style={s.fab} onPress={openAdd} accessibilityRole="button" accessibilityLabel="Add game">
-          <Ionicons name="add" size={21} color="#fff" />
-        </TouchableOpacity>
-      ) : null}
 
       {/* Bulk-edit action bar (select mode) */}
       {selectMode ? (
@@ -1190,6 +1188,7 @@ const makeStyles = (DS: Palette) => StyleSheet.create({
   // Header
   header:      { backgroundColor: DS.navy900, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: SP.lg, paddingVertical: SP.md },
   headerTitle: { color: '#fff', fontSize: 19, fontWeight: '700' },
+  headerBtns:  { flexDirection: 'row', alignItems: 'center', gap: SP.sm },
   headerBtn:   { padding: 7 },
 
   // Sync banner
@@ -1276,14 +1275,6 @@ const makeStyles = (DS: Palette) => StyleSheet.create({
   // Favorite badge
   favBadge:    { position: 'absolute', top: SP.xs, right: SP.xs, backgroundColor: DS.starFill, borderRadius: R.sm, paddingHorizontal: SP.xs, paddingVertical: 2, zIndex: 1 },
   favBadgeTxt: { fontSize: 12, color: DS.navy900 },
-
-  // Floating "add game" button
-  fab: {
-    position: 'absolute', right: SP.lg, bottom: SP.xl,
-    width: 56, height: 56, borderRadius: 28,
-    backgroundColor: DS.blue600, alignItems: 'center', justifyContent: 'center',
-    shadowColor: 'rgba(16,32,47,0.3)', shadowOffset: { width: 0, height: 3 }, shadowOpacity: 1, shadowRadius: 6, elevation: 5,
-  },
 
   // Bulk-edit action bar
   bulkBar:          { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: DS.surface, borderTopWidth: 1, borderTopColor: DS.line200, paddingHorizontal: SP.lg, paddingVertical: SP.sm + 2 },
