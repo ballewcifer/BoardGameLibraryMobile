@@ -190,7 +190,7 @@ export default function Dashboard({ isActive = true, navigate }: { isActive?: bo
             <Text style={s.getStartedTitle}>Let's build your library</Text>
             <Text style={s.getStartedBody}>Sync your BoardGameGeek collection, or add games one at a time.</Text>
             <TouchableOpacity style={s.getStartedBtn} onPress={() => setGetStartedOpen(true)} accessibilityRole="button" accessibilityLabel="Add games">
-              <Ionicons name="add-circle" size={20} color="#fff" />
+              <Ionicons name="add-circle-outline" size={20} color="#fff" />
               <Text style={s.getStartedBtnTxt}>Add Games</Text>
             </TouchableOpacity>
           </View>

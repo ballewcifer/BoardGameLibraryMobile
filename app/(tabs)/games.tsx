@@ -760,7 +760,7 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
       {/* Floating add-game button */}
       {!selectMode ? (
         <TouchableOpacity style={s.fab} onPress={openAdd} accessibilityRole="button" accessibilityLabel="Add game">
-          <Ionicons name="add" size={28} color="#fff" />
+          <Ionicons name="add" size={21} color="#fff" />
         </TouchableOpacity>
       ) : null}
 
@@ -809,7 +809,7 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
               </TouchableOpacity>
             </>
           )}
-          {collections.length >= 2 && (
+          {collections.length >= 1 && (
             <>
               <View style={s.menuDivider} />
               <TouchableOpacity style={s.menuItem} onPress={() => closeMenuThen(openClear)} accessibilityRole="button" accessibilityLabel="Clear collections">

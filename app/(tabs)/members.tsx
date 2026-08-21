@@ -66,7 +66,7 @@ export default function Members({ isActive = true }: { isActive?: boolean }) {
         id="friends"
         active={isActive}
         title="👋 What are Friends?"
-        body="Friends are the people you lend games to — family, roommates, or actual friends. Add them here, then check games in and out to them from the Games tab."
+        body="Friends are the people you play games with and lend games to — family, roommates, or actual friends. Add them here, then check games in and out or log who played from the Games tab."
       />
       <ScreenHeader
         title="Friends"
