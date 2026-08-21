@@ -122,7 +122,7 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
   // large phone), a fixed 2-column grid stretches each card wide enough that
   // the thumbnail visibly upscales and looks blocky. Add columns as the
   // screen widens instead, keeping each card close to its natural size.
-  const { width: winWidth } = useWindowDimensions();
+  const { width: winWidth, height: winHeight } = useWindowDimensions();
   const numColumns = useMemo(() => Math.max(2, Math.min(6, Math.round(winWidth / 170))), [winWidth]);
   const [games, setGames]           = useState<Game[]>([]);
   const [openLoans, setOpenLoans]   = useState<Record<number, Loan>>({});
@@ -785,39 +785,41 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
       {/* ⋯ menu */}
       <Modal visible={menuOpen} transparent animationType="fade" onRequestClose={() => setMenuOpen(false)} accessibilityViewIsModal={true}>
         <Pressable style={s.overlay} onPress={() => setMenuOpen(false)} />
-        <View style={s.menu}>
-          <TouchableOpacity style={s.menuItem} onPress={() => closeMenuThen(openSync)} accessibilityRole="button" accessibilityLabel="Sync collection from BGG">
-            <Ionicons name="sync-outline" size={20} color={DS.blue600} />
-            <Text style={s.menuTxt}>Sync with BGG</Text>
-          </TouchableOpacity>
-          <View style={s.menuDivider} />
-          <TouchableOpacity style={s.menuItem} onPress={() => closeMenuThen(openAdd)} accessibilityRole="button" accessibilityLabel="Add individual game">
-            <Ionicons name="add-circle-outline" size={20} color={DS.blue600} />
-            <Text style={s.menuTxt}>Add Game</Text>
-          </TouchableOpacity>
-          <View style={s.menuDivider} />
-          <TouchableOpacity style={s.menuItem} onPress={() => closeMenuThen(openRandom)} accessibilityRole="button" accessibilityLabel="Pick a random game">
-            <Ionicons name="dice-outline" size={20} color={DS.blue600} />
-            <Text style={s.menuTxt}>Pick a Random Game</Text>
-          </TouchableOpacity>
-          {collections.length >= 1 && (
-            <>
-              <View style={s.menuDivider} />
-              <TouchableOpacity style={s.menuItem} onPress={() => closeMenuThen(openClaim)} accessibilityRole="button" accessibilityLabel="Claim a collection">
-                <Ionicons name="person-outline" size={20} color={DS.blue600} />
-                <Text style={s.menuTxt}>Claim Collection…</Text>
-              </TouchableOpacity>
-            </>
-          )}
-          {collections.length >= 1 && (
-            <>
-              <View style={s.menuDivider} />
-              <TouchableOpacity style={s.menuItem} onPress={() => closeMenuThen(openClear)} accessibilityRole="button" accessibilityLabel="Clear collections">
-                <Ionicons name="trash-outline" size={20} color={DS.dangerSolid} />
-                <Text style={[s.menuTxt, { color: DS.dangerText }]}>Clear Collections…</Text>
-              </TouchableOpacity>
-            </>
-          )}
+        <View style={[s.menu, { maxHeight: winHeight - 140 }]}>
+          <ScrollView bounces={false}>
+            <TouchableOpacity style={s.menuItem} onPress={() => closeMenuThen(openSync)} accessibilityRole="button" accessibilityLabel="Sync collection from BGG">
+              <Ionicons name="sync-outline" size={20} color={DS.blue600} />
+              <Text style={s.menuTxt}>Sync with BGG</Text>
+            </TouchableOpacity>
+            <View style={s.menuDivider} />
+            <TouchableOpacity style={s.menuItem} onPress={() => closeMenuThen(openAdd)} accessibilityRole="button" accessibilityLabel="Add individual game">
+              <Ionicons name="add-circle-outline" size={20} color={DS.blue600} />
+              <Text style={s.menuTxt}>Add Game</Text>
+            </TouchableOpacity>
+            <View style={s.menuDivider} />
+            <TouchableOpacity style={s.menuItem} onPress={() => closeMenuThen(openRandom)} accessibilityRole="button" accessibilityLabel="Pick a random game">
+              <Ionicons name="dice-outline" size={20} color={DS.blue600} />
+              <Text style={s.menuTxt}>Pick a Random Game</Text>
+            </TouchableOpacity>
+            {collections.length >= 1 && (
+              <>
+                <View style={s.menuDivider} />
+                <TouchableOpacity style={s.menuItem} onPress={() => closeMenuThen(openClaim)} accessibilityRole="button" accessibilityLabel="Claim a collection">
+                  <Ionicons name="person-outline" size={20} color={DS.blue600} />
+                  <Text style={s.menuTxt}>Claim Collection…</Text>
+                </TouchableOpacity>
+              </>
+            )}
+            {collections.length >= 1 && (
+              <>
+                <View style={s.menuDivider} />
+                <TouchableOpacity style={s.menuItem} onPress={() => closeMenuThen(openClear)} accessibilityRole="button" accessibilityLabel="Clear collections">
+                  <Ionicons name="trash-outline" size={20} color={DS.dangerSolid} />
+                  <Text style={[s.menuTxt, { color: DS.dangerText }]}>Clear Collections…</Text>
+                </TouchableOpacity>
+              </>
+            )}
+          </ScrollView>
         </View>
       </Modal>
 
