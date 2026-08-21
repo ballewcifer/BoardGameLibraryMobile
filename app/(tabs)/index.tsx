@@ -218,10 +218,12 @@ export default function Dashboard({ isActive = true, navigate }: { isActive?: bo
             {recent.length === 0
               ? <Text style={s.empty}>No plays yet.</Text>
               : recent.map((p, i) => (
-                <Text key={i} style={s.listItem}>
-                  <Text style={s.dim}>{formatDateUS(p.played_at)}  </Text>
-                  {p.game_name}{p.winner ? `  🏆 ${p.winner}` : ''}
-                </Text>
+                <View key={i} style={[s.recentRow, i === recent.length - 1 && { borderBottomWidth: 0 }]}>
+                  <Text style={s.recentName} numberOfLines={1}>{p.game_name}</Text>
+                  <Text style={s.recentMeta} numberOfLines={1}>
+                    {formatDateUS(p.played_at)}{p.winner ? `  ·  🏆 ${p.winner}` : ''}
+                  </Text>
+                </View>
               ))}
           </View>
           <View style={{ flex: 1, gap: SP.sm }}>
@@ -229,7 +231,13 @@ export default function Dashboard({ isActive = true, navigate }: { isActive?: bo
               <Text style={s.sectionTitle}>Most Played</Text>
               {topGames.length === 0
                 ? <Text style={s.empty}>No plays yet.</Text>
-                : topGames.map((g, i) => <Text key={i} style={s.listItem}>{i + 1}. {g.name} ({g.play_count})</Text>)}
+                : topGames.map((g, i) => (
+                  <View key={i} style={s.winnerRow}>
+                    <Text style={s.winnerNum}>{i + 1}</Text>
+                    <Text style={s.winnerName} numberOfLines={1}>{g.name}</Text>
+                    <Text style={s.winnerCount}>{g.play_count} play{g.play_count !== 1 ? 's' : ''}</Text>
+                  </View>
+                ))}
             </View>
             <View style={s.card}>
               <Text style={s.sectionTitle}>Top Winners</Text>
@@ -240,7 +248,7 @@ export default function Dashboard({ isActive = true, navigate }: { isActive?: bo
                     {i < 3
                       ? <RibbonBadge rank={(i + 1) as 1|2|3} size={0.55} />
                       : <Text style={s.winnerNum}>{i + 1}</Text>}
-                    <Text style={s.winnerName}>{w.winner}</Text>
+                    <Text style={s.winnerName} numberOfLines={1}>{w.winner}</Text>
                     <Text style={s.winnerCount}>{w.win_count} win{w.win_count !== 1 ? 's' : ''}</Text>
                   </View>
                 ))}
@@ -385,9 +393,10 @@ const makeStyles = (DS: Palette) => StyleSheet.create({
   loanSubText:  { color: DS.warnText },
   overdueRow:   { backgroundColor: DS.dangerBg },
   overdueText:  { color: DS.dangerText },
-  listItem:     { fontSize: 13, paddingVertical: 3, color: DS.ink900 },
-  dim:          { color: DS.ink500 },
   empty:        { fontSize: 13, color: DS.ink500, fontStyle: 'italic' },
+  recentRow:    { paddingVertical: SP.xs + 1, borderBottomWidth: 1, borderBottomColor: DS.line100 },
+  recentName:   { fontSize: 13, fontWeight: '600', color: DS.ink900 },
+  recentMeta:   { fontSize: 11, color: DS.ink500, marginTop: 2 },
   winnerRow:    { flexDirection: 'row', alignItems: 'center', paddingVertical: SP.xs, gap: SP.sm },
   winnerNum:    { width: 36, textAlign: 'center', fontSize: 13, color: DS.ink500, fontWeight: '600' },
   winnerName:   { flex: 1, fontSize: 13, color: DS.ink900 },
