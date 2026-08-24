@@ -28,9 +28,9 @@ Lending library & play tracker
 ## Promotional text (max 170 characters — editable without a new build)
 
 ```
-Track your board game collection, check games in and out to friends, log plays, and sync straight from BoardGameGeek. Fully offline and private.
+Scan or sync your board game collection from BoardGameGeek, check games in and out to friends, and log plays. Fully offline and private.
 ```
-(144 characters)
+(140 characters)
 
 ---
 
@@ -42,16 +42,16 @@ every play, and sync your catalog straight from BoardGameGeek.
 
 UNLIKE A SIMPLE COLLECTION APP
 Most board game apps just catalog what you own. Board Game Library is built for actually lending games out:
-check games out to specific people, see what's overdue, and check them back in — all from your phone.
+check games out to specific friends, see what's overdue, and check them back in — all from your phone.
 
 KEY FEATURES
 
-Full library synced from BoardGameGeek
-Import your entire BGG collection in one tap — names, images, player counts, playtime, complexity, and more.
-Search and add individual games anytime.
+Three ways to add games
+Sync your entire BoardGameGeek collection in one tap, scan a game box's barcode, or search and add games
+individually — whichever's fastest for you.
 
 Real check-out / check-in tracking
-Add members, check games out to them, set due dates, and see at a glance what's out, what's overdue, and
+Add friends, check games out to them, set due dates, and see at a glance what's out, what's overdue, and
 what's available.
 
 Play logging
@@ -70,8 +70,8 @@ Track more than one person's collection separately, claim ownership, and compare
 different between libraries.
 
 Private and offline
-Your entire library lives on your device — no account required, no ads, no analytics. Sync with BoardGameGeek
-is entirely optional and only talks to BGG's own servers, never ours.
+Your entire library lives on your device — no account required, no ads. Sync with BoardGameGeek and barcode
+lookups are entirely optional and only talk to those services directly, never ours.
 
 Backup & restore
 Export your full library, history, and play log to a file anytime, and restore it on a new device.
@@ -79,28 +79,29 @@ Export your full library, history, and play log to a file anytime, and restore i
 Board Game Library pairs with free desktop and self-hosted web apps for the same lending-library data — see
 the project page for details.
 ```
-(1,864 characters — well under the 4000 limit; room to expand later)
+(1,872 characters — well under the 4000 limit; room to expand later)
 
 ---
 
 ## Keywords (max 100 characters, comma-separated, no spaces after commas)
 
 ```
-board game,boardgame,bgg,tabletop,library,collection,lending,checkout,tracker,geeklist
+board game,boardgame,bgg,tabletop,library,collection,lending,checkout,tracker,barcode,scanner
 ```
-(86 characters)
+(94 characters)
 
 ---
 
 ## What's New (release notes) — template for this version
 
 ```
-- Added a full filter set to the Games list: players, best-at, play time, complexity, tags, expansions, and
-  3D-insert filtering
-- Fixed a bug where syncing with BoardGameGeek could silently clear your personal rating, comments, and
-  best-at-count notes on a game
-- Fixed checkout history editing to let you set an exact return time, not just a date
-- Added double-tap-to-edit on checkout history entries
+- Added barcode scanning as a new way to add games to your library
+- Added a first-launch walkthrough and a "get started" prompt when your library is empty
+- BoardGameGeek sync now runs automatically once a day when a username is configured, instead of requiring a
+  manual tap every time
+- Renamed "Members" to "Friends" throughout the app
+- Cleaned up the Dashboard's Recent Plays and Most Played cards
+- Fixed a menu on the Games tab that could get cut off on smaller screens or larger text sizes
 ```
 
 ---
@@ -111,11 +112,11 @@ Answer per data type as follows — this must match the privacy policy:
 
 | Data category | Collected | Linked to user | Used for tracking |
 |---|---|---|---|
-| Contact Info → Name (members you add) | Yes | No¹ | No |
+| Contact Info → Name (friends you add) | Yes | No¹ | No |
 | Identifiers → User ID / credentials (optional BGG login) | Yes | No¹ | No |
 | User Content → Photos | Yes | No¹ | No |
+| Diagnostics → Crash Data (via Sentry) | Yes | No² | No |
 | Usage Data | No | — | — |
-| Diagnostics | No | — | — |
 | Location | No | — | — |
 | Contacts | No | — | — |
 
@@ -124,6 +125,15 @@ services* — since there's no account system and everything stays local to the 
 "linked to identity." All of this data stays on-device; select **"Data Not Linked to You"** as the top-level
 answer, and for the "used for tracking" question, answer **No** across the board (no cross-app/cross-site
 tracking, no ad networks, no SDKs that track).
+
+² Crash reports (via Sentry) include a stack trace and device/OS/app-version info, but no account or personal
+identity — answer **"Data Not Linked to You"** for this item too, and **No** for tracking (Sentry is used
+purely for bug diagnosis, not advertising or cross-app tracking).
+
+**Barcode scanning / Camera**: the app requests camera access only to decode a barcode live on-screen — no
+photo or video is captured, saved, or transmitted. The decoded barcode number is sent to UPCitemdb.com (a
+product lookup service) to guess a product name; this isn't personal data and doesn't need its own App Privacy
+row, but you can note it under "Other Data" if Apple's questionnaire prompts for it.
 
 **Third-party SDKs to note if Apple's automated scan flags them**: `fast-xml-parser` is a pure XML parsing
 library with no network/tracking behavior — if it's flagged, it's a false positive from the scanner picking up
@@ -146,8 +156,12 @@ account:
 ```
 Board Game Library works fully offline without any login. The "Sync with BGG" feature (Games tab → ⋯ menu →
 Sync with BGG) is optional and requires a free BoardGameGeek.com account (https://boardgamegeek.com/register)
-to test against a real collection — reviewers can skip this and use "+ Add Game" instead to add individual
+to test against a real collection — reviewers can skip this and use the "+" button instead to add individual
 games by searching BGG's public API, which requires no login.
+
+The app also requests camera access for an optional barcode-scanning feature (+ button → Scan a barcode). This
+is only used to decode a barcode live on-screen — no photo or video is captured or stored. If a barcode doesn't
+resolve to a match, tap "Search Manually" to fall back to the same no-login search flow.
 ```
 
 ---

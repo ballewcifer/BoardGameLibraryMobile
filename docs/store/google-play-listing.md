@@ -26,9 +26,9 @@
 ## Short description (max 80 characters)
 
 ```
-Your board game collection, lending library, and play tracker — offline.
+Scan, sync, or search to build your board game lending library — offline.
 ```
-(72 characters)
+(75 characters)
 
 ---
 
@@ -40,16 +40,16 @@ log every play, and sync your catalog straight from BoardGameGeek.
 
 UNLIKE A SIMPLE COLLECTION APP
 Most board game apps just catalog what you own. Board Game Library is built for actually lending games out:
-check games out to specific people, see what's overdue, and check them back in — all from your phone.
+check games out to specific friends, see what's overdue, and check them back in — all from your phone.
 
 KEY FEATURES
 
-📚 Full library synced from BoardGameGeek
-Import your entire BGG collection in one tap — names, images, player counts, playtime, complexity, and more.
-Search and add individual games anytime.
+📚 Three ways to add games
+Sync your entire BoardGameGeek collection in one tap, scan a game box's barcode, or search and add games
+individually — whichever's fastest for you.
 
 🔄 Real check-out / check-in tracking
-Add members, check games out to them, set due dates, and see at a glance what's out, what's overdue, and
+Add friends, check games out to them, set due dates, and see at a glance what's out, what's overdue, and
 what's available.
 
 🎲 Play logging
@@ -68,8 +68,8 @@ Track more than one person's collection separately, claim ownership, and compare
 different between libraries.
 
 🔒 Private and offline
-Your entire library lives on your device — no account required, no ads, no analytics. Sync with BoardGameGeek
-is entirely optional and only talks to BGG's own servers, never ours.
+Your entire library lives on your device — no account required, no ads. Sync with BoardGameGeek and barcode
+lookups are entirely optional and only talk to those services directly, never ours.
 
 💾 Backup & restore
 Export your full library, history, and play log to a file anytime, and restore it on a new device.
@@ -90,17 +90,24 @@ Answer the Play Console "Data safety" questionnaire like this — it should matc
 
 | Data type | Collected? | Shared with third parties? | Purpose |
 |---|---|---|---|
-| Name (of members you add) | Yes | No | App functionality (checkout tracking) — stored locally only |
-| User IDs / account credentials (BGG username/password, optional) | Yes | No¹ | App functionality (BGG sync) |
+| Name (of friends you add) | Yes | No | App functionality (checkout tracking) — stored locally only |
+| User IDs / account credentials (BGG username/password, optional) | Yes | No¹ | App functionality (BGG sync, including the automatic daily sync) |
 | Photos | Yes | No | App functionality (custom game cover images) — stored locally only |
+| Crash logs / diagnostics | Yes | Yes (Sentry) | Analytics (bug diagnosis only — no advertising/marketing use) |
 | App activity / analytics | **No** | — | — |
 | Location | **No** | — | — |
 | Financial info | **No** | — | — |
 
 ¹ BGG credentials are sent directly from the user's device to BoardGameGeek.com when the user initiates a sync
-— this is the user's own action against a third-party service they chose to use, not data sharing initiated by
+(or when the app's daily auto-sync runs, which only happens if the user already configured a BGG username) —
+this is the user's own action against a third-party service they chose to use, not data sharing initiated by
 this app's developer. Play's form has a note for exactly this case ("data is only transferred as part of a
 user-initiated action to a service the user chose") — check that box if available for the BGG credential item.
+
+**Barcode scanning**: the app requests Camera permission only to decode a barcode live on-screen — no photo or
+video is captured, saved, or transmitted. The decoded barcode number (not personal data) is sent to
+UPCitemdb.com to guess a product name; this generally doesn't need its own Data Safety row, but note it under
+"App activity" if Play's questionnaire prompts for outbound network requests.
 
 **Is all of the collected data encrypted in transit?** → Yes (all data stored locally; BGG requests use HTTPS)
 
