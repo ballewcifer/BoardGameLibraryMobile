@@ -59,14 +59,14 @@ export default function GameDetail() {
   const [loan, setLoan]       = useState<Loan | null>(null);
   const [users, setUsers]     = useState<User[]>([]);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
-  const [noMemberOpen, setNoMemberOpen] = useState(false);
   const [logPlayOpen, setLogPlayOpen]   = useState(false);
 
-  // Checkout form
-  const [selUserId, setSelUserId] = useState<number | null>(null);
-  const [dueDate, setDueDate]     = useState('');
-  const [coNotes, setCoNotes]     = useState('');
-  const [pickingUser, setPickingUser] = useState(false);
+  // Checkout form — friendName works like the Log Play player picker: pick
+  // an existing friend or type a new one, resolved (and auto-created if new)
+  // at checkout time.
+  const [friendName, setFriendName] = useState('');
+  const [dueDate, setDueDate]       = useState('');
+  const [coNotes, setCoNotes]       = useState('');
   const [allowedIds, setAllowedIds] = useState<number[]>([]);
   const [canCheckoutHere, setCanCheckoutHere] = useState(true);
 
@@ -116,16 +116,30 @@ export default function GameDetail() {
   const overdue = !!(loan?.due_date && loan.due_date < today);
 
   const checkOut = () => {
-    if (!selUserId) { Alert.alert('Select a member'); return; }
-    if (!db.userCanCheckout(selUserId, bggId)) {
+    const name = friendName.trim();
+    if (!name) { Alert.alert('Enter a friend'); return; }
+    const existing = users.find(
+      u => `${u.first_name} ${u.last_name}`.trim().toLowerCase() === name.toLowerCase());
+    let userId: number;
+    if (existing) {
+      userId = existing.id;
+    } else {
+      // New name, not a current friend — auto-create them, same as logging a
+      // play with a new player name does.
+      const lastSpace = name.lastIndexOf(' ');
+      const first = lastSpace === -1 ? name : name.slice(0, lastSpace);
+      const last  = lastSpace === -1 ? '' : name.slice(lastSpace + 1);
+      userId = db.addUser(first, last);
+    }
+    if (!db.userCanCheckout(userId, bggId)) {
       Alert.alert('Not in their collection',
-        'That member has claimed a collection and can only check out games from it.');
+        'That friend has claimed a collection and can only check out games from it.');
       return;
     }
     try {
-      db.checkOut(bggId, selUserId, coNotes, dueDate || undefined);
+      db.checkOut(bggId, userId, coNotes, dueDate || undefined);
       setCheckoutOpen(false);
-      setSelUserId(null); setDueDate(''); setCoNotes('');
+      setFriendName(''); setDueDate(''); setCoNotes('');
       load();
     } catch (e: any) { Alert.alert('Error', e.message); }
   };
@@ -184,8 +198,6 @@ export default function GameDetail() {
     setEditOpen(false);
     load();
   };
-
-  const selUser = users.find(u => u.id === selUserId);
 
   // Status badge data
   const statusBadge = loan
@@ -251,10 +263,9 @@ export default function GameDetail() {
               </TouchableOpacity>
             : canCheckoutHere
             ? <TouchableOpacity
-                style={[s.actionBtnPrimary, users.length === 0 && s.actionBtnDisabled]}
-                onPress={() => (users.length > 0 ? setCheckoutOpen(true) : setNoMemberOpen(true))}
+                style={s.actionBtnPrimary}
+                onPress={() => setCheckoutOpen(true)}
                 accessibilityRole="button"
-                accessibilityState={{ disabled: users.length === 0 }}
                 accessibilityLabel={`Check out ${game.name}`}>
                 <Ionicons name="arrow-forward-circle" size={18} color="#fff" />
                 <Text style={s.actionTxtPrimary}>Check Out</Text>
@@ -326,10 +337,19 @@ export default function GameDetail() {
           <Text style={s.sheetTitle}>Check Out — {game.name}</Text>
 
           <Text style={s.label}>Friend *</Text>
-          <TouchableOpacity style={s.picker} onPress={() => setPickingUser(true)}>
-            <Text style={selUser ? s.pickerTxt : s.pickerPlaceholder}>{selUser ? `${selUser.first_name} ${selUser.last_name}` : '— select friend —'}</Text>
-            <Ionicons name="chevron-down" size={16} color={DS.ink500} />
-          </TouchableOpacity>
+          <PlayerPicker
+            single
+            users={users.filter(u => allowedIds.includes(u.id))}
+            value={friendName}
+            onChange={setFriendName}
+            label="Friend"
+            placeholder="Tap to select or add a friend…"
+          />
+          {users.length > 0 && users.filter(u => allowedIds.includes(u.id)).length === 0 && (
+            <Text style={s.body}>No current friend can check out this game — it isn't in any claimed
+              collection. Type a new name to add a friend who can (friends who claim nothing can borrow
+              any game).</Text>
+          )}
 
           <Text style={s.label}>Due Date (optional)</Text>
           <DateInput value={dueDate} onChange={setDueDate} placeholder="Optional" nullable />
@@ -342,38 +362,6 @@ export default function GameDetail() {
           </TouchableOpacity>
         </View>
         </KeyboardAvoidingView>
-      </Modal>
-
-      {/* No-friend notice */}
-      <Modal visible={noMemberOpen} transparent animationType="slide" onRequestClose={() => setNoMemberOpen(false)} accessibilityViewIsModal={true}>
-        <Pressable style={s.overlay} onPress={() => setNoMemberOpen(false)} />
-        <View style={s.sheet}>
-          <View style={s.sheetGrab} />
-          <Text style={s.sheetTitle}>Add a friend first</Text>
-          <Text style={s.body}>You need at least one friend before you can check out a game. Add one on the Friends tab, then try again.</Text>
-          <TouchableOpacity style={s.sheetBtn} onPress={() => { setNoMemberOpen(false); router.push('/members'); }}>
-            <Text style={s.sheetBtnTxt}>Go to Friends</Text>
-          </TouchableOpacity>
-        </View>
-      </Modal>
-
-      {/* Friend picker */}
-      <Modal visible={pickingUser} transparent animationType="slide" onRequestClose={() => setPickingUser(false)} accessibilityViewIsModal={true}>
-        <Pressable style={s.overlay} onPress={() => setPickingUser(false)} />
-        <View style={s.sheet}>
-          <View style={s.sheetGrab} />
-          <Text style={s.sheetTitle}>Select Friend</Text>
-          {users.filter(u => allowedIds.includes(u.id)).map(u => (
-            <TouchableOpacity key={u.id} style={s.gameItem} onPress={() => { setSelUserId(u.id); setPickingUser(false); }}>
-              <Text style={s.gameItemTxt}>{u.first_name} {u.last_name}</Text>
-              {selUserId === u.id && <Ionicons name="checkmark" size={18} color={DS.blue600} />}
-            </TouchableOpacity>
-          ))}
-          {users.filter(u => allowedIds.includes(u.id)).length === 0 && (
-            <Text style={s.body}>No friend can check out this game — it isn't in
-              any claimed collection. Friends who claim nothing can borrow any game.</Text>
-          )}
-        </View>
       </Modal>
 
       {/* Log play sheet */}
@@ -471,7 +459,6 @@ const makeStyles = (DS: Palette) => StyleSheet.create({
   bannerSub:        { fontSize: 12, fontWeight: '400' },
   actions:          { flexDirection: 'row', gap: SP.sm, flexWrap: 'wrap' },
   actionBtnPrimary: { flexDirection: 'row', alignItems: 'center', gap: SP.sm, backgroundColor: DS.blue600, borderRadius: R.md, paddingHorizontal: SP.md, paddingVertical: 11 },
-  actionBtnDisabled:{ backgroundColor: DS.line200, opacity: 0.6 },
   actionTxtPrimary: { color: '#FFFFFF', fontWeight: '600', fontSize: 14 },
   actionBtnOutline: { flexDirection: 'row', alignItems: 'center', gap: SP.sm, backgroundColor: DS.surface, borderWidth: 1, borderColor: DS.line200, borderRadius: R.md, paddingHorizontal: SP.md, paddingVertical: 11 },
   actionTxtOutline: { color: DS.ink900, fontWeight: '600', fontSize: 14 },
@@ -492,13 +479,8 @@ const makeStyles = (DS: Palette) => StyleSheet.create({
   sheetTitle:       { fontSize: 17, fontWeight: '700', marginBottom: SP.lg, color: DS.ink900 },
   label:            { fontSize: 11, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.4, marginBottom: SP.xs, color: DS.ink600 },
   input:            { borderWidth: 1, borderColor: DS.line200, borderRadius: R.md, padding: SP.md, fontSize: 15, marginBottom: SP.md, color: DS.ink900, backgroundColor: DS.surface },
-  picker:           { borderWidth: 1, borderColor: DS.line200, borderRadius: R.md, padding: SP.md, marginBottom: SP.md, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: DS.surface },
-  pickerTxt:        { fontSize: 15, color: DS.ink900 },
-  pickerPlaceholder:{ fontSize: 15, color: DS.ink500 },
   sheetBtn:         { backgroundColor: DS.blue600, borderRadius: R.md, padding: SP.md, alignItems: 'center', marginTop: SP.xs, marginBottom: SP.sm },
   sheetBtnTxt:      { color: '#FFFFFF', fontWeight: '700', fontSize: 15 },
-  gameItem:         { paddingVertical: SP.md, borderBottomWidth: 1, borderBottomColor: DS.line100, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  gameItemTxt:      { fontSize: 15, color: DS.ink900 },
   toggleRow:        { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: SP.sm, marginBottom: SP.md },
   toggleLbl:        { fontSize: 15, color: DS.ink900, fontWeight: '500' },
   btnRow:           { flexDirection: 'row', gap: SP.md, marginTop: SP.sm, marginBottom: SP.sm },

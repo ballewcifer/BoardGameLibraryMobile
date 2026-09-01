@@ -37,9 +37,16 @@ interface Props {
   value: string;
   onChange: (v: string) => void;
   label?: string;
+  /** Single-select mode: tapping a row or adding a custom name replaces the
+   * value and closes the sheet immediately, instead of accumulating a
+   * comma-separated list. Used for the checkout flow, where exactly one
+   * friend is needed — but typing a name with no match still works the same
+   * way it does for players, resolved/auto-created by the caller at save time. */
+  single?: boolean;
+  placeholder?: string;
 }
 
-export default function PlayerPicker({ users, value, onChange, label = 'Players' }: Props) {
+export default function PlayerPicker({ users, value, onChange, label = 'Players', single = false, placeholder }: Props) {
   const DS = useTheme();
   const s  = useMemo(() => makeStyles(DS), [DS]);
   const [open, setOpen]     = useState(false);
@@ -60,6 +67,11 @@ export default function PlayerPicker({ users, value, onChange, label = 'Players'
   ];
 
   const toggle = (name: string) => {
+    if (single) {
+      onChange(selected.has(name) ? '' : name);
+      setOpen(false);
+      return;
+    }
     const next = new Set(selected);
     if (next.has(name)) next.delete(name);
     else next.add(name);
@@ -69,6 +81,12 @@ export default function PlayerPicker({ users, value, onChange, label = 'Players'
   const addCustom = () => {
     const name = custom.trim();
     if (!name) return;
+    if (single) {
+      onChange(name);
+      setCustom('');
+      setOpen(false);
+      return;
+    }
     const next = new Set(selected);
     next.add(name);
     onChange([...next].join(', '));
@@ -83,14 +101,14 @@ export default function PlayerPicker({ users, value, onChange, label = 'Players'
         style={s.trigger}
         onPress={() => setOpen(true)}
         accessibilityRole="button"
-        accessibilityLabel={`Select players, currently: ${value || 'none selected'}`}
+        accessibilityLabel={`Select ${single ? 'a friend' : 'players'}, currently: ${value || 'none selected'}`}
       >
         <View style={{ flex: 1 }}>
           {value
             ? <Text style={s.triggerTxt}>{value}</Text>
-            : <Text style={s.placeholder}>Tap to select players…</Text>}
+            : <Text style={s.placeholder}>{placeholder ?? `Tap to select ${single ? 'a friend' : 'players'}…`}</Text>}
         </View>
-        <Ionicons name="people" size={18} color={DS.ink500} />
+        <Ionicons name={single ? 'person' : 'people'} size={18} color={DS.ink500} />
       </TouchableOpacity>
 
       <Modal
@@ -110,9 +128,9 @@ export default function PlayerPicker({ users, value, onChange, label = 'Players'
               <TouchableOpacity
                 onPress={clear}
                 accessibilityRole="button"
-                accessibilityLabel="Clear all selected players"
+                accessibilityLabel={single ? 'Clear selected friend' : 'Clear all selected players'}
               >
-                <Text style={s.clearTxt}>Clear all</Text>
+                <Text style={s.clearTxt}>{single ? 'Clear' : 'Clear all'}</Text>
               </TouchableOpacity>
             )}
           </View>
@@ -149,7 +167,7 @@ export default function PlayerPicker({ users, value, onChange, label = 'Players'
               style={s.customInput}
               value={custom}
               onChangeText={setCustom}
-              placeholder="Add custom name…"
+              placeholder={single ? 'Add a new friend…' : 'Add custom name…'}
               placeholderTextColor={DS.ink500}
               returnKeyType="done"
               onSubmitEditing={addCustom}
@@ -158,20 +176,22 @@ export default function PlayerPicker({ users, value, onChange, label = 'Players'
               style={s.addBtn}
               onPress={addCustom}
               accessibilityRole="button"
-              accessibilityLabel="Add custom player name"
+              accessibilityLabel={single ? 'Add friend' : 'Add custom player name'}
             >
               <Ionicons name="add" size={20} color={DS.surface} />
             </TouchableOpacity>
           </View>
 
-          <TouchableOpacity
-            style={s.doneBtn}
-            onPress={() => setOpen(false)}
-            accessibilityRole="button"
-            accessibilityLabel={`Done, ${selected.size} player${selected.size !== 1 ? 's' : ''} selected`}
-          >
-            <Text style={s.doneBtnTxt}>Done  ({selected.size} selected)</Text>
-          </TouchableOpacity>
+          {!single && (
+            <TouchableOpacity
+              style={s.doneBtn}
+              onPress={() => setOpen(false)}
+              accessibilityRole="button"
+              accessibilityLabel={`Done, ${selected.size} player${selected.size !== 1 ? 's' : ''} selected`}
+            >
+              <Text style={s.doneBtnTxt}>Done  ({selected.size} selected)</Text>
+            </TouchableOpacity>
+          )}
         </View>
         </KeyboardAvoidingView>
       </Modal>
