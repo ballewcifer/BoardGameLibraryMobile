@@ -451,13 +451,32 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
         { text: 'Cancel', style: 'cancel' },
         {
           text: 'Clear', style: 'destructive', onPress: async () => {
+            // Collections synced from BGG are looked up (and recreated if
+            // missing) by username — clearing one without also forgetting its
+            // username would just have the next sync, including the
+            // automatic daily one, silently bring it right back.
+            const clearedUsernames = collections
+              .filter(c => ids.includes(c.id) && c.bgg_username)
+              .map(c => c.bgg_username);
             const deleted = db.clearCollections(ids);
+            const s = await loadSettings();
+            const next = { ...s };
+            let changed = false;
             // If the device owner's collection was just cleared, drop the claim
             // so a new collection can be claimed.
-            const s = await loadSettings();
             if (s.claimed_member_id != null && db.ownedCollectionIds(s.claimed_member_id).length === 0) {
-              await saveSettings({ ...s, claimed_member_id: null });
-              setClaimedId(null);
+              next.claimed_member_id = null;
+              changed = true;
+            }
+            if (s.bgg_username && clearedUsernames.includes(s.bgg_username)) {
+              next.bgg_username = '';
+              next.last_bgg_sync = null;
+              changed = true;
+            }
+            if (changed) {
+              await saveSettings(next);
+              setClaimedId(next.claimed_member_id);
+              setBggUsername(next.bgg_username);
             }
             setClearOpen(false);
             setClearSel({});
