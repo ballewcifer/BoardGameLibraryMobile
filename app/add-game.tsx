@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { View, Text, TextInput, FlatList, TouchableOpacity, StyleSheet, ActivityIndicator, Alert, Platform } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { searchGames, fetchGameDetails } from '../lib/bgg';
+import { searchGames, fetchGameDetails, deriveCooperative } from '../lib/bgg';
 import * as db from '../lib/db';
 import type { SearchResult } from '../lib/bgg';
 
@@ -76,6 +76,7 @@ export default function AddGame() {
         mechanics: d.mechanics.join(', '),
         designers: d.designers.join(', '),
         publishers: d.publishers.join(', '),
+        is_cooperative: deriveCooperative(d.mechanics),
         is_expansion: d.is_expansion ? 1 : 0,
         own: 1,
       });

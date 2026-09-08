@@ -27,6 +27,10 @@ export interface Game {
   has_insert: number;
   is_expansion: number;
   tags?: string;
+  /** 1 = cooperative, 0 = competitive, null/undefined = unset. Auto-derived
+   * from BGG mechanics on first sync/add, then sticky — never overwritten by
+   * a later sync, so a manual edit (or the auto-derived guess) always sticks. */
+  is_cooperative?: number | null;
 }
 
 export interface User {

@@ -101,6 +101,12 @@ export function initDb(): void {
   } catch (e) {
     // column already exists — ignore
   }
+  // Migration: 1 = cooperative, 0 = competitive, NULL = unset.
+  try {
+    db.execSync('ALTER TABLE games ADD COLUMN is_cooperative INTEGER');
+  } catch (e) {
+    // column already exists — ignore
+  }
 }
 
 // ── Games ─────────────────────────────────────────────────────────────────────
@@ -109,13 +115,17 @@ export function upsertGame(g: Pick<Game, 'bgg_id' | 'name'> & Partial<Game>): vo
   const db = getDb();
   // my_rating/my_comment/best_players are never sourced from BGG — COALESCE keeps
   // a re-sync from wiping them out when the caller omits those fields.
+  // is_cooperative is auto-derived from BGG mechanics on every sync, but is
+  // sticky once set — COALESCE(existing, incoming) keeps whatever's already
+  // there (whether auto-derived earlier or manually overridden) and only
+  // fills it in from the new value if it was previously unset.
 
   db.runSync(
     `INSERT INTO games (bgg_id,name,year,image_url,thumbnail_url,min_players,max_players,
       min_playtime,max_playtime,playing_time,min_age,weight,avg_rating,my_rating,
       description,categories,mechanics,designers,publishers,best_players,my_comment,
-      own,last_synced,is_expansion)
-     VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+      own,last_synced,is_expansion,is_cooperative)
+     VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
      ON CONFLICT(bgg_id) DO UPDATE SET
        name=excluded.name, year=excluded.year, image_url=excluded.image_url,
        thumbnail_url=excluded.thumbnail_url, min_players=excluded.min_players,
@@ -127,14 +137,19 @@ export function upsertGame(g: Pick<Game, 'bgg_id' | 'name'> & Partial<Game>): vo
        designers=excluded.designers, publishers=excluded.publishers,
        best_players=COALESCE(excluded.best_players, best_players),
        my_comment=COALESCE(excluded.my_comment, my_comment),
-       own=excluded.own, last_synced=excluded.last_synced, is_expansion=excluded.is_expansion`,
+       own=excluded.own, last_synced=excluded.last_synced, is_expansion=excluded.is_expansion,
+       is_cooperative=COALESCE(is_cooperative, excluded.is_cooperative)`,
     [g.bgg_id,g.name,g.year??null,g.image_url??null,g.thumbnail_url??null,
      g.min_players??null,g.max_players??null,g.min_playtime??null,g.max_playtime??null,
      g.playing_time??null,g.min_age??null,g.weight??null,g.avg_rating??null,
      g.my_rating??null,g.description??null,g.categories??null,g.mechanics??null,
      g.designers??null,g.publishers??null,g.best_players??null,g.my_comment??null,
-     g.own??1,nowIso(),g.is_expansion??0]
+     g.own??1,nowIso(),g.is_expansion??0,g.is_cooperative??null]
   );
+}
+
+export function setCooperative(bggId: number, value: 0 | 1 | null): void {
+  getDb().runSync('UPDATE games SET is_cooperative = ? WHERE bgg_id = ?', [value, bggId]);
 }
 
 // BGG's own collection sort ignores a leading "The", "A", or "An" when

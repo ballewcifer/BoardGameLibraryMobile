@@ -85,6 +85,7 @@ export default function GameDetail() {
   const [editRating, setEditRating]   = useState('');
   const [editBestAt, setEditBestAt]   = useState('');
   const [editInsert, setEditInsert]   = useState(false);
+  const [editCoop, setEditCoop]       = useState<0 | 1 | null>(null);
 
   const load = useCallback(() => {
     const g = db.getGame(bggId);
@@ -186,14 +187,15 @@ export default function GameDetail() {
     setEditRating(game.my_rating != null ? String(game.my_rating) : '');
     setEditBestAt(game.best_players ?? '');
     setEditInsert(!!game.has_insert);
+    setEditCoop(game.is_cooperative === 1 ? 1 : game.is_cooperative === 0 ? 0 : null);
     setEditOpen(true);
   };
 
   const saveGameEdit = () => {
     const rating = editRating.trim() ? parseFloat(editRating.trim()) : null;
     db.getDb().runSync(
-      'UPDATE games SET my_comment=?, tags=?, my_rating=?, best_players=?, has_insert=? WHERE bgg_id=?',
-      [editComment.trim() || null, editTags.trim() || null, rating, editBestAt.trim() || null, editInsert ? 1 : 0, bggId]
+      'UPDATE games SET my_comment=?, tags=?, my_rating=?, best_players=?, has_insert=?, is_cooperative=? WHERE bgg_id=?',
+      [editComment.trim() || null, editTags.trim() || null, rating, editBestAt.trim() || null, editInsert ? 1 : 0, editCoop, bggId]
     );
     setEditOpen(false);
     load();
@@ -240,6 +242,7 @@ export default function GameDetail() {
                 game.min_players && game.max_players ? `${game.min_players}–${game.max_players}p` : null,
                 game.playing_time ? `${game.playing_time} min` : null,
                 game.weight ? `Complexity ${game.weight.toFixed(1)}/5` : null,
+                game.is_cooperative === 1 ? '🤝 Cooperative' : game.is_cooperative === 0 ? '⚔️ Competitive' : null,
               ].filter(Boolean).join(' · ')}
             </Text>
             {game.avg_rating ? <Text style={s.meta}>BGG ★ {game.avg_rating.toFixed(1)}</Text> : null}
@@ -424,6 +427,21 @@ export default function GameDetail() {
               <Text style={s.toggleLbl}>Has 3D Insert</Text>
               <Ionicons name={editInsert ? 'checkbox' : 'square-outline'} size={24} color={editInsert ? DS.blue600 : DS.ink500} />
             </TouchableOpacity>
+            <Text style={s.label}>Cooperative or Competitive</Text>
+            <View style={s.coopRow}>
+              {([['Unset', null], ['Cooperative', 1], ['Competitive', 0]] as const).map(([label, val]) => (
+                <TouchableOpacity
+                  key={label}
+                  style={[s.coopChip, editCoop === val && s.coopChipActive]}
+                  onPress={() => setEditCoop(val)}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: editCoop === val }}
+                  accessibilityLabel={label}
+                >
+                  <Text style={[s.coopChipTxt, editCoop === val && s.coopChipTxtActive]}>{label}</Text>
+                </TouchableOpacity>
+              ))}
+            </View>
             <View style={s.btnRow}>
               <TouchableOpacity style={s.cancelBtn} onPress={() => setEditOpen(false)}>
                 <Text style={s.cancelBtnTxt}>Cancel</Text>
@@ -483,6 +501,11 @@ const makeStyles = (DS: Palette) => StyleSheet.create({
   sheetBtnTxt:      { color: '#FFFFFF', fontWeight: '700', fontSize: 15 },
   toggleRow:        { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: SP.sm, marginBottom: SP.md },
   toggleLbl:        { fontSize: 15, color: DS.ink900, fontWeight: '500' },
+  coopRow:          { flexDirection: 'row', gap: SP.sm, marginBottom: SP.md },
+  coopChip:         { flex: 1, paddingVertical: SP.sm + 2, borderRadius: R.pill, backgroundColor: DS.surface, borderWidth: 1, borderColor: DS.line200, alignItems: 'center' },
+  coopChipActive:   { backgroundColor: DS.blue050, borderColor: '#B9D3F2' },
+  coopChipTxt:      { fontSize: 13, fontWeight: '600', color: DS.ink600 },
+  coopChipTxtActive:{ color: DS.blue700 },
   btnRow:           { flexDirection: 'row', gap: SP.md, marginTop: SP.sm, marginBottom: SP.sm },
   cancelBtn:        { flex: 1, backgroundColor: DS.bg, borderWidth: 1, borderColor: DS.line200, borderRadius: R.md, padding: SP.md, alignItems: 'center' },
   cancelBtnTxt:     { color: DS.ink600, fontWeight: '600', fontSize: 14 },

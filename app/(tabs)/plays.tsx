@@ -145,6 +145,7 @@ export default function Plays({ isActive = true }: { isActive?: boolean }) {
         avg_rating: details.avg_rating, description: details.description,
         categories: details.categories?.join(', '), mechanics: details.mechanics?.join(', '),
         designers: details.designers?.join(', '), publishers: details.publishers?.join(', '),
+        is_cooperative: bgg.deriveCooperative(details.mechanics),
         own: 0,
         is_expansion: details.is_expansion ? 1 : 0,
       });

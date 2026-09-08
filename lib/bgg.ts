@@ -175,6 +175,19 @@ export interface GameDetails {
   is_expansion: boolean;
 }
 
+/**
+ * BGG tags cooperative games as a mechanic ("Cooperative Game",
+ * "Semi-Cooperative Game") rather than a separate field, so this is derived
+ * from mechanics rather than needing its own lookup. Returns 1 (cooperative),
+ * 0 (competitive), or null if mechanics data isn't available at all (e.g. a
+ * manually-added game with no BGG match) — a caller should leave the game's
+ * existing value alone in that case rather than treat it as "competitive".
+ */
+export function deriveCooperative(mechanics: string[] | undefined): 0 | 1 | null {
+  if (!mechanics || !mechanics.length) return null;
+  return mechanics.some(m => /cooperative/i.test(m)) ? 1 : 0;
+}
+
 export async function fetchGameDetails(bggId: number, token?: string): Promise<GameDetails | null> {
   const doc = await fetchXml(`${BASE}/thing?id=${bggId}&stats=1`, 10, token);
   const items: any[] = doc?.items?.item ?? [];

@@ -141,6 +141,7 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
   const [fTag, setFTag]                       = useState('Any');
   const [fShowExpansions, setFShowExpansions] = useState(true);
   const [fHasInsert, setFHasInsert]           = useState(false);
+  const [fCoop, setFCoop]                     = useState<'Any' | 'coop' | 'competitive'>('Any');
 
   // Multi-collection
   const [collections, setCollections]           = useState<db.Collection[]>([]);
@@ -179,6 +180,7 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
   const [rndPlayers, setRndPlayers]         = useState('Any');   // 'Any'|'1'..'7'|'8+'
   const [rndTime, setRndTime]               = useState('Any');   // 'Any'|'30'|'60'|'90'|'120'
   const [rndComplexity, setRndComplexity]   = useState('Any');   // 'Any'|'light'|'medium'|'heavy'
+  const [rndCoop, setRndCoop]               = useState<'Any' | 'coop' | 'competitive'>('Any');
   const [rndAvailable, setRndAvailable]     = useState(true);
   const [rndResult, setRndResult]           = useState<Game | 'none' | null>(null);
 
@@ -323,6 +325,7 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
         avg_rating: addDetails.avg_rating, description: addDetails.description,
         categories: addDetails.categories?.join(', '), mechanics: addDetails.mechanics?.join(', '),
         designers: addDetails.designers?.join(', '), publishers: addDetails.publishers?.join(', '),
+        is_cooperative: bgg.deriveCooperative(addDetails.mechanics),
         own: 1, is_expansion: addDetails.is_expansion ? 1 : 0,
       });
       load();
@@ -426,6 +429,8 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
         if (rndComplexity === 'medium' && !(w > 2 && w <= 3)) return false;
         if (rndComplexity === 'heavy'  && !(w > 3)) return false;
       }
+      if (rndCoop === 'coop' && g.is_cooperative !== 1) return false;
+      if (rndCoop === 'competitive' && g.is_cooperative !== 0) return false;
       return true;
     });
     if (!pool.length) { setRndResult('none'); return; }
@@ -551,13 +556,19 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
 
   const activeFilterCount = [
     fPlayers !== 'Any', fBestAt !== 'Any', fTime !== 'Any', fComplexity !== 'Any',
-    fTag !== 'Any', !fShowExpansions, fHasInsert,
+    fTag !== 'Any', !fShowExpansions, fHasInsert, fCoop !== 'Any',
   ].filter(Boolean).length;
 
   const resetFilters = () => {
     setFPlayers('Any'); setFExactPlayers(false); setFBestAt('Any');
     setFTime('Any'); setFComplexity('Any'); setFTag('Any');
-    setFShowExpansions(true); setFHasInsert(false);
+    setFShowExpansions(true); setFHasInsert(false); setFCoop('Any');
+  };
+
+  const matchesCoop = (g: Game, mode: 'Any' | 'coop' | 'competitive'): boolean => {
+    if (mode === 'Any') return true;
+    if (mode === 'coop') return g.is_cooperative === 1;
+    return g.is_cooperative === 0;
   };
 
   const filtered = games.filter(g => {
@@ -574,6 +585,7 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
     if (!matchesBestAt(g, fBestAt)) return false;
     if (!matchesTime(g, fTime)) return false;
     if (!matchesComplexity(g, fComplexity)) return false;
+    if (!matchesCoop(g, fCoop)) return false;
     return collectionPass(g);
   });
 
@@ -969,6 +981,14 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
                 </TouchableOpacity>
               ))}
             </View>
+            <Text style={s.rndLabel}>Cooperative / Competitive</Text>
+            <View style={s.rndChipRow}>
+              {([['Any', 'Any'], ['coop', '🤝 Cooperative'], ['competitive', '⚔️ Competitive']] as const).map(([val, lab]) => (
+                <TouchableOpacity key={val} style={[s.filterChip, rndCoop === val && s.filterChipActive]} onPress={() => setRndCoop(val)} accessibilityRole="button" accessibilityLabel={`Type: ${lab}`} accessibilityState={{ selected: rndCoop === val }}>
+                  <Text style={[s.filterChipTxt, rndCoop === val && s.filterChipTxtActive]}>{lab}</Text>
+                </TouchableOpacity>
+              ))}
+            </View>
             <TouchableOpacity style={s.rndCheckRow} onPress={() => setRndAvailable(v => !v)} accessibilityRole="checkbox" accessibilityLabel="Only available (not checked out)" accessibilityState={{ checked: rndAvailable }}>
               <Ionicons name={rndAvailable ? 'checkbox' : 'square-outline'} size={20} color={DS.blue600} />
               <Text style={s.rndCheckTxt}>Only available (not checked out)</Text>
@@ -1052,6 +1072,15 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
               {([['Any', 'Any'], ['light', 'Light'], ['medium', 'Medium'], ['heavy', 'Heavy']] as const).map(([val, lab]) => (
                 <TouchableOpacity key={val} style={[s.filterChip, fComplexity === val && s.filterChipActive]} onPress={() => setFComplexity(val)} accessibilityRole="button" accessibilityLabel={`Complexity: ${lab}`} accessibilityState={{ selected: fComplexity === val }}>
                   <Text style={[s.filterChipTxt, fComplexity === val && s.filterChipTxtActive]}>{lab}</Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+
+            <Text style={s.rndLabel}>Cooperative / Competitive</Text>
+            <View style={s.rndChipRow}>
+              {([['Any', 'Any'], ['coop', '🤝 Cooperative'], ['competitive', '⚔️ Competitive']] as const).map(([val, lab]) => (
+                <TouchableOpacity key={val} style={[s.filterChip, fCoop === val && s.filterChipActive]} onPress={() => setFCoop(val)} accessibilityRole="button" accessibilityLabel={`Type: ${lab}`} accessibilityState={{ selected: fCoop === val }}>
+                  <Text style={[s.filterChipTxt, fCoop === val && s.filterChipTxtActive]}>{lab}</Text>
                 </TouchableOpacity>
               ))}
             </View>
