@@ -5,10 +5,16 @@ The Android/iOS app for **Board Game Library**, built with [Expo](https://expo.d
 > The desktop and web apps live in a separate repo: **[BoardGameLibrary](https://github.com/ballewcifer/BoardGameLibrary)**.
 
 ## Features
-- Full game library synced from BoardGameGeek, or add games by barcode scan or manual search
+- Full game library synced from BoardGameGeek — including wishlist, for-trade, preordered and other
+  collection statuses, not just what you own — or add games by barcode scan or manual search
+- Cooperative / Competitive game type, auto-detected from BGG mechanics and editable per game
+- Expansions automatically link to their base game
 - Check-in / check-out friend tracking
-- Play log with date, players, and a winner picked from the listed players
-- Favorites and complexity filters
+- Play log with date, players, duration, scores, and a winner picked from the listed players
+- Favorites, tags, custom cover photos, and filters (players, best-at, time, complexity, type,
+  BGG collection status)
+- Backup & restore — export your full library, history, and play log to a file and restore it on
+  a new device
 - Offline — all data stored locally on the device
 
 ## How it compares
