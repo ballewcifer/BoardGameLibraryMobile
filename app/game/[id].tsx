@@ -5,7 +5,7 @@ import { useLocalSearchParams, router, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import * as db from '../../lib/db';
-import { decodeEntities } from '../../lib/bgg';
+import { decodeEntities, STATUS_FLAGS, STATUS_LABELS } from '../../lib/bgg';
 import { loadSettings } from '../../lib/settings';
 import type { Game, Loan, User } from '../../lib/types';
 import { formatDateUS } from '../../lib/format';
@@ -86,6 +86,7 @@ export default function GameDetail() {
   const [editBestAt, setEditBestAt]   = useState('');
   const [editInsert, setEditInsert]   = useState(false);
   const [editCoop, setEditCoop]       = useState<0 | 1 | null>(null);
+  const [editStatus, setEditStatus]   = useState<string>('own');
   const [expansions, setExpansions]   = useState<Game[]>([]);
 
   const load = useCallback(() => {
@@ -190,14 +191,16 @@ export default function GameDetail() {
     setEditBestAt(game.best_players ?? '');
     setEditInsert(!!game.has_insert);
     setEditCoop(game.is_cooperative === 1 ? 1 : game.is_cooperative === 0 ? 0 : null);
+    setEditStatus(game.bgg_status ?? 'own');
     setEditOpen(true);
   };
 
   const saveGameEdit = () => {
     const rating = editRating.trim() ? parseFloat(editRating.trim()) : null;
     db.getDb().runSync(
-      'UPDATE games SET my_comment=?, tags=?, my_rating=?, best_players=?, has_insert=?, is_cooperative=? WHERE bgg_id=?',
-      [editComment.trim() || null, editTags.trim() || null, rating, editBestAt.trim() || null, editInsert ? 1 : 0, editCoop, bggId]
+      'UPDATE games SET my_comment=?, tags=?, my_rating=?, best_players=?, has_insert=?, is_cooperative=?, own=?, bgg_status=? WHERE bgg_id=?',
+      [editComment.trim() || null, editTags.trim() || null, rating, editBestAt.trim() || null, editInsert ? 1 : 0, editCoop,
+       editStatus === 'own' ? 1 : 0, editStatus, bggId]
     );
     setEditOpen(false);
     load();
@@ -249,6 +252,9 @@ export default function GameDetail() {
             </Text>
             {game.avg_rating ? <Text style={s.meta}>BGG ★ {game.avg_rating.toFixed(1)}</Text> : null}
             {game.designers ? <Text style={s.meta}>By {game.designers}</Text> : null}
+            {game.bgg_status && game.bgg_status !== 'own' ? (
+              <Text style={s.meta}>{STATUS_LABELS[game.bgg_status as keyof typeof STATUS_LABELS] ?? game.bgg_status}</Text>
+            ) : null}
             {game.base_game_id ? (
               db.getGame(game.base_game_id) ? (
                 <TouchableOpacity onPress={() => router.push(`/game/${game.base_game_id}`)} accessibilityRole="link" accessibilityLabel={`Expansion for ${game.base_game_name}, open base game`}>
@@ -463,6 +469,21 @@ export default function GameDetail() {
                   accessibilityLabel={label}
                 >
                   <Text style={[s.coopChipTxt, editCoop === val && s.coopChipTxtActive]}>{label}</Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+            <Text style={s.label}>Collection</Text>
+            <View style={s.coopRow}>
+              {(['own', ...STATUS_FLAGS.filter(f => f !== 'own')] as const).map(val => (
+                <TouchableOpacity
+                  key={val}
+                  style={[s.coopChip, editStatus === val && s.coopChipActive]}
+                  onPress={() => setEditStatus(val)}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: editStatus === val }}
+                  accessibilityLabel={STATUS_LABELS[val]}
+                >
+                  <Text style={[s.coopChipTxt, editStatus === val && s.coopChipTxtActive]}>{STATUS_LABELS[val]}</Text>
                 </TouchableOpacity>
               ))}
             </View>

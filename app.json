@@ -2,7 +2,7 @@
   "expo": {
     "name": "Board Game Library",
     "slug": "board-game-library",
-    "version": "2.6.1",
+    "version": "2.6.2",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -22,6 +22,12 @@
           "cameraPermission": "Board Game Library uses the camera to scan a game box's barcode and look it up.",
           "microphonePermission": false,
           "recordAudioAndroid": false
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Board Game Library uses your photo library to let you set a custom cover image for a game."
         }
       ]
     ],

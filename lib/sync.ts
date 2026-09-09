@@ -63,12 +63,19 @@ export async function runBggSync(opts: {
       designers: g.designers?.join(', '), publishers: g.publishers?.join(', '),
       is_cooperative: bgg.deriveCooperative(g.mechanics),
       base_game_id: g.base_game_id, base_game_name: g.base_game_name,
-      own: 1, is_expansion: g.is_expansion ? 1 : 0,
+      // BGG collection status, when known, determines real ownership;
+      // unknown status defaults to owned (matches prior behavior).
+      own: (g.bgg_status == null || g.bgg_status === 'own') ? 1 : 0,
+      bgg_status: g.bgg_status,
+      is_expansion: g.is_expansion ? 1 : 0,
     });
   }
-  // Link the synced games to this username's collection
+  // Link the synced games to this username's collection. Membership is only
+  // the games actually owned — wishlist/for-trade/etc. are saved above so
+  // they're browsable, but don't count toward collection comparisons.
   const cid = db.getOrCreateCollection(settings.bgg_username, settings.bgg_username);
-  db.replaceCollectionGames(cid, collection.map(g => g.bgg_id));
+  const ownedIds = collection.filter(g => g.bgg_status == null || g.bgg_status === 'own').map(g => g.bgg_id);
+  db.replaceCollectionGames(cid, ownedIds);
 
   const updatedSettings = { ...settings, last_bgg_sync: new Date().toISOString() };
   let claimedId: number | undefined;

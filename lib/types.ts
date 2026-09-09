@@ -35,6 +35,12 @@ export interface Game {
    * editable — always refreshed from BGG on sync/add. */
   base_game_id?: number | null;
   base_game_name?: string | null;
+  /** BGG's collection status (own, wishlist, fortrade, etc — see
+   * bgg.STATUS_FLAGS). null for games with no BGG collection data (e.g.
+   * manually added and never synced). The `own` field above stays the
+   * authoritative "is this really in my library" bit; this is a richer,
+   * informational label alongside it. */
+  bgg_status?: string | null;
 }
 
 export interface User {

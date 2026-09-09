@@ -47,8 +47,9 @@ check games out to specific friends, see what's overdue, and check them back in 
 KEY FEATURES
 
 Three ways to add games
-Sync your entire BoardGameGeek collection in one tap, scan a game box's barcode, or search and add games
-individually — whichever's fastest for you.
+Sync your entire BoardGameGeek collection in one tap — including wishlist, for-trade, and preordered items,
+not just what you own — scan a game box's barcode, or search and add games individually — whichever's fastest
+for you.
 
 Real check-out / check-in tracking
 Add friends, check games out to them, set due dates, and see at a glance what's out, what's overdue, and
@@ -97,6 +98,9 @@ board game,boardgame,bgg,tabletop,library,collection,lending,checkout,tracker,ba
 ## What's New (release notes) — template for this version
 
 ```
+- Fixed a launch crash some users hit on iOS, caused by mismatched versions of a couple of internal libraries
+- BGG sync now imports your full collection status (wishlist, for trade, preordered, etc.), not just what you
+  own — filter by status from the Games tab's filter sheet, editable per game too
 - Backup & restore now includes custom cover photos, best-player counts, and Cooperative/Competitive settings
   — previously these were left out of exported backups
 - Expansions now link to their base game — see "Expansion for" on an expansion's page and "Expansions You Own"

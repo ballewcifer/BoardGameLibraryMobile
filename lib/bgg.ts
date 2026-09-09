@@ -134,6 +134,29 @@ function baseGameLink(items: any[]): { id: number; name: string } | undefined {
   return { id: Number(l._id), name: decodeEntities(String(l._value ?? '')) ?? '' };
 }
 
+// BGG's collection status flags, in the order we resolve a single "primary"
+// status when more than one is set at once (e.g. a game can be own=1 AND
+// fortrade=1 simultaneously — "I own it but I'll trade it"). Owning it is
+// always the most useful single label; after that we favor flags that
+// represent active intent over passive history ("prevowned").
+export const STATUS_FLAGS = ['own', 'fortrade', 'preordered', 'wanttobuy', 'wanttoplay', 'wishlist', 'prevowned', 'want'] as const;
+export type BggStatus = typeof STATUS_FLAGS[number];
+
+export const STATUS_LABELS: Record<BggStatus, string> = {
+  own: 'Owned',
+  fortrade: 'For Trade',
+  preordered: 'Preordered',
+  wanttobuy: 'Want to Buy',
+  wanttoplay: 'Want to Play',
+  wishlist: 'Wishlist',
+  prevowned: 'Previously Owned',
+  want: 'Want',
+};
+
+function resolveStatus(flags: Partial<Record<BggStatus, boolean>>): BggStatus | undefined {
+  return STATUS_FLAGS.find(f => flags[f]);
+}
+
 function primaryName(names: any[]): string {
   if (!names?.length) return '';
   const primary = names.find((n: any) => n._type === 'primary');
@@ -190,6 +213,7 @@ export interface GameDetails {
   is_expansion: boolean;
   base_game_id?: number;
   base_game_name?: string;
+  bgg_status?: BggStatus;
 }
 
 /**
@@ -248,7 +272,9 @@ export async function fetchCollection(
   onProgress?: (done: number, total: number) => void,
 ): Promise<GameDetails[]> {
   const doc = await fetchXml(
-    `${BASE}/collection?username=${encodeURIComponent(username)}&own=1&stats=1`,
+    // No &own=1 — fetch every collection status (owned, wishlist, for trade,
+    // etc; see STATUS_FLAGS), not just owned games.
+    `${BASE}/collection?username=${encodeURIComponent(username)}&stats=1`,
     14,
     token,
     true,  // send session cookies from loginBgg
@@ -256,6 +282,19 @@ export async function fetchCollection(
 
   const items: any[] = doc?.items?.item ?? [];
   if (!items.length) return [];
+
+  // /thing (fetched below) has no personal collection status, so capture it
+  // here from /collection's <status> element while we still have it.
+  const statusById = new Map<number, BggStatus | undefined>();
+  for (const item of items) {
+    const id = Number(item._objectid);
+    if (!id) continue;
+    const status = item.status ?? {};
+    const flags = Object.fromEntries(
+      STATUS_FLAGS.map(f => [f, Number(status[`_${f}`]) === 1])
+    ) as Record<BggStatus, boolean>;
+    statusById.set(id, resolveStatus(flags));
+  }
 
   // Fetch full details in batches of 20. BGG collections can list the same
   // objectid more than once (e.g. two of a user's collection rows get merged
@@ -298,6 +337,7 @@ export async function fetchCollection(
         is_expansion:  item._type === 'boardgameexpansion',
         base_game_id:   base?.id,
         base_game_name: base?.name,
+        bgg_status:    statusById.get(Number(item._id)),
       });
     }
     onProgress?.(Math.min(i + 20, ids.length), ids.length);

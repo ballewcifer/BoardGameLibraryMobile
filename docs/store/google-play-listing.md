@@ -45,8 +45,9 @@ check games out to specific friends, see what's overdue, and check them back in 
 KEY FEATURES
 
 📚 Three ways to add games
-Sync your entire BoardGameGeek collection in one tap, scan a game box's barcode, or search and add games
-individually — whichever's fastest for you.
+Sync your entire BoardGameGeek collection in one tap — including wishlist, for-trade, and preordered items,
+not just what you own — scan a game box's barcode, or search and add games individually — whichever's fastest
+for you.
 
 🔄 Real check-out / check-in tracking
 Add friends, check games out to them, set due dates, and see at a glance what's out, what's overdue, and

@@ -6,9 +6,10 @@
  *   - Plays (full detail)
  *   - Loan history (full detail)
  *   - Game customisations: tags, favorites, insert flag, my_comment, my_rating, best_players,
- *     cooperative/competitive, manual_fields, and any custom cover photo (embedded as base64,
- *     so it survives moving to a new device — the on-device file path itself is never exported,
- *     since it wouldn't resolve on another device anyway)
+ *     cooperative/competitive, collection status (own/wishlist/fortrade/etc), manual_fields,
+ *     and any custom cover photo (embedded as base64, so it survives moving to a new device —
+ *     the on-device file path itself is never exported, since it wouldn't resolve on another
+ *     device anyway)
  *
  * What is NOT exported (can be re-synced from BGG):
  *   - Full game catalogue (name, description, mechanics, etc.)
@@ -19,7 +20,7 @@ import * as Sharing     from 'expo-sharing';
 import * as DocumentPicker from 'expo-document-picker';
 import { getDb, nowIso } from './db';
 
-const BACKUP_VERSION = 2;
+const BACKUP_VERSION = 3;
 // Custom cover photos restored from a backup are written here (documentDirectory is more
 // durable than cacheDirectory, which the OS can clear under storage pressure).
 const PHOTOS_DIR = FileSystem.documentDirectory + 'game-photos/';
@@ -53,11 +54,13 @@ export async function exportBackup(): Promise<void> {
 
   const customisations = db.getAllSync<any>(
     'SELECT bgg_id, name, tags, is_favorite, has_insert, ' +
-    '       my_comment, my_rating, best_players, is_cooperative, manual_fields, image_path ' +
+    '       my_comment, my_rating, best_players, is_cooperative, manual_fields, image_path, ' +
+    '       own, bgg_status ' +
     'FROM games ' +
     'WHERE tags IS NOT NULL OR is_favorite = 1 OR has_insert = 1 ' +
     '   OR my_comment IS NOT NULL OR my_rating IS NOT NULL ' +
-    '   OR best_players IS NOT NULL OR is_cooperative IS NOT NULL OR image_path IS NOT NULL'
+    '   OR best_players IS NOT NULL OR is_cooperative IS NOT NULL OR image_path IS NOT NULL ' +
+    "   OR own = 0 OR (bgg_status IS NOT NULL AND bgg_status != 'own')"
   );
 
   // Embed any custom cover photo as base64 — the raw image_path is a
@@ -210,11 +213,13 @@ export async function importBackup(): Promise<ImportResult> {
     db.runSync(
       'UPDATE games SET tags = ?, is_favorite = ?, has_insert = ?, ' +
       '  my_comment = ?, my_rating = ?, best_players = ?, is_cooperative = ?, ' +
-      '  manual_fields = ?, image_path = COALESCE(?, image_path) ' +
+      '  manual_fields = ?, image_path = COALESCE(?, image_path), ' +
+      '  own = COALESCE(?, own), bgg_status = COALESCE(?, bgg_status) ' +
       'WHERE bgg_id = ?',
       [c.tags ?? null, c.is_favorite ?? 0, c.has_insert ?? 0,
        c.my_comment ?? null, c.my_rating ?? null, c.best_players ?? null,
        c.is_cooperative ?? null, c.manual_fields ?? null, imagePath,
+       c.own ?? null, c.bgg_status ?? null,
        c.bgg_id]
     );
     counts.customisations++;

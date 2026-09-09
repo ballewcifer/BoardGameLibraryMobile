@@ -14,6 +14,15 @@ import { exportBackup, importBackup } from '../../lib/backup';
 import type { Game, Loan } from '../../lib/types';
 import { useTheme, type Palette } from '../../lib/theme';
 
+// Collection-status filter chip options: 'owned' (default) and 'all' are
+// synthetic values understood by db.listGames(); the rest map 1:1 to
+// bgg.STATUS_FLAGS via their label.
+const COLLECTION_STATUS_OPTIONS: readonly (readonly [string, string])[] = [
+  ['owned', 'Owned'],
+  ['all', 'All'],
+  ...bgg.STATUS_FLAGS.filter(f => f !== 'own').map(f => [f, bgg.STATUS_LABELS[f]] as const),
+];
+
 // Design tokens
 const DS = {
   navy900: '#0E2A47',
@@ -142,6 +151,10 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
   const [fShowExpansions, setFShowExpansions] = useState(true);
   const [fHasInsert, setFHasInsert]           = useState(false);
   const [fCoop, setFCoop]                     = useState<'Any' | 'coop' | 'competitive'>('Any');
+  // BGG collection status — drives the DB query itself (non-owned games
+  // aren't loaded at all otherwise), unlike the other filters above which
+  // filter the already-loaded `games` array client-side.
+  const [fCollectionStatus, setFCollectionStatus] = useState<string>('owned');
 
   // Multi-collection
   const [collections, setCollections]           = useState<db.Collection[]>([]);
@@ -198,8 +211,9 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
   // Separate loans/counts from games so loan changes never re-mount image components
   const loadGames = useCallback((q = search) => {
     // Decode HTML entities left by older imports (e.g. Aeon&#039;s End)
-    setGames(db.listGames(q).map(g => ({ ...g, name: bgg.decodeEntities(g.name) ?? g.name })));
-  }, [search]);
+    const statusParam = fCollectionStatus === 'owned' ? undefined : fCollectionStatus;
+    setGames(db.listGames(q, true, statusParam).map(g => ({ ...g, name: bgg.decodeEntities(g.name) ?? g.name })));
+  }, [search, fCollectionStatus]);
 
   const loadLoans = useCallback(() => {
     const today = new Date().toISOString().slice(0, 10);
@@ -558,12 +572,14 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
   const activeFilterCount = [
     fPlayers !== 'Any', fBestAt !== 'Any', fTime !== 'Any', fComplexity !== 'Any',
     fTag !== 'Any', !fShowExpansions, fHasInsert, fCoop !== 'Any',
+    fCollectionStatus !== 'owned',
   ].filter(Boolean).length;
 
   const resetFilters = () => {
     setFPlayers('Any'); setFExactPlayers(false); setFBestAt('Any');
     setFTime('Any'); setFComplexity('Any'); setFTag('Any');
     setFShowExpansions(true); setFHasInsert(false); setFCoop('Any');
+    setFCollectionStatus('owned');
   };
 
   const matchesCoop = (g: Game, mode: 'Any' | 'coop' | 'competitive'): boolean => {
@@ -1082,6 +1098,15 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
               {([['Any', 'Any'], ['coop', '🤝 Cooperative'], ['competitive', '⚔️ Competitive']] as const).map(([val, lab]) => (
                 <TouchableOpacity key={val} style={[s.filterChip, fCoop === val && s.filterChipActive]} onPress={() => setFCoop(val)} accessibilityRole="button" accessibilityLabel={`Type: ${lab}`} accessibilityState={{ selected: fCoop === val }}>
                   <Text style={[s.filterChipTxt, fCoop === val && s.filterChipTxtActive]}>{lab}</Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+
+            <Text style={s.rndLabel}>Collection</Text>
+            <View style={s.rndChipRow}>
+              {COLLECTION_STATUS_OPTIONS.map(([val, lab]) => (
+                <TouchableOpacity key={val} style={[s.filterChip, fCollectionStatus === val && s.filterChipActive]} onPress={() => setFCollectionStatus(val)} accessibilityRole="button" accessibilityLabel={`Collection: ${lab}`} accessibilityState={{ selected: fCollectionStatus === val }}>
+                  <Text style={[s.filterChipTxt, fCollectionStatus === val && s.filterChipTxtActive]}>{lab}</Text>
                 </TouchableOpacity>
               ))}
             </View>
