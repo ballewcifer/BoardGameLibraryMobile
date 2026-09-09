@@ -60,10 +60,11 @@ group's most-played games and top winners over time.
 
 Favorites, tags, and filters
 Mark favorites, tag games however you like, and filter your library by player count, play time, complexity,
-best-at count, tags, and more.
+best-at count, tags, cooperative vs. competitive, and more.
 
 "Surprise Me" random picker
-Can't decide what to play? Filter by player count, time, and complexity, and let the app pick for you.
+Can't decide what to play? Filter by player count, time, complexity, and cooperative vs. competitive, and let
+the app pick for you.
 
 Multiple collections
 Track more than one person's collection separately, claim ownership, and compare what's shared, unique, or
@@ -79,29 +80,27 @@ Export your full library, history, and play log to a file anytime, and restore i
 Board Game Library pairs with free desktop and self-hosted web apps for the same lending-library data — see
 the project page for details.
 ```
-(1,872 characters — well under the 4000 limit; room to expand later)
+(1,919 characters — well under the 4000 limit; room to expand later)
 
 ---
 
 ## Keywords (max 100 characters, comma-separated, no spaces after commas)
 
 ```
-board game,boardgame,bgg,tabletop,library,collection,lending,checkout,tracker,barcode,scanner
+board game,boardgame,bgg,tabletop,library,collection,lending,checkout,tracker,barcode,cooperative
 ```
-(94 characters)
+(97 characters — dropped "scanner" as redundant with "barcode" to make room)
 
 ---
 
 ## What's New (release notes) — template for this version
 
 ```
-- Added barcode scanning as a new way to add games to your library
-- Added a first-launch walkthrough and a "get started" prompt when your library is empty
-- BoardGameGeek sync now runs automatically once a day when a username is configured, instead of requiring a
-  manual tap every time
-- Renamed "Members" to "Friends" throughout the app
-- Cleaned up the Dashboard's Recent Plays and Most Played cards
-- Fixed a menu on the Games tab that could get cut off on smaller screens or larger text sizes
+- Added a Cooperative / Competitive game type — auto-detected from BoardGameGeek data, editable per game, and
+  usable as a new filter and in the "Surprise Me" random picker
+- Checking out a game now works like logging a play: pick a friend or type a new one, and it's added
+  automatically — no separate trip to the Friends tab first
+- Fixed a bug where clearing a synced collection could bring it back on the next sync
 ```
 
 ---

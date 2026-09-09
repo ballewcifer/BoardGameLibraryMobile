@@ -58,10 +58,11 @@ group's most-played games and top winners over time.
 
 ⭐ Favorites, tags, and filters
 Mark favorites, tag games however you like, and filter your library by player count, play time, complexity,
-best-at count, tags, and more.
+best-at count, tags, cooperative vs. competitive, and more.
 
 🎯 "Surprise Me" random picker
-Can't decide what to play? Filter by player count, time, and complexity, and let the app pick for you.
+Can't decide what to play? Filter by player count, time, complexity, and cooperative vs. competitive, and let
+the app pick for you.
 
 📖 Multiple collections
 Track more than one person's collection separately, claim ownership, and compare what's shared, unique, or
