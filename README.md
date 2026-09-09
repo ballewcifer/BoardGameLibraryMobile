@@ -9,6 +9,8 @@ The Android/iOS app for **Board Game Library**, built with [Expo](https://expo.d
   collection statuses, not just what you own — or add games by barcode scan or manual search
 - Cooperative / Competitive game type, auto-detected from BGG mechanics and editable per game
 - Expansions automatically link to their base game
+- Multi-collection — sync several BGG users and compare libraries: shared by all, unique to one, or
+  in A but not B
 - Check-in / check-out friend tracking
 - Play log with date, players, duration, scores, and a winner picked from the listed players
 - Favorites, tags, custom cover photos, and filters (players, best-at, time, complexity, type,
