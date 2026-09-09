@@ -86,6 +86,7 @@ export default function GameDetail() {
   const [editBestAt, setEditBestAt]   = useState('');
   const [editInsert, setEditInsert]   = useState(false);
   const [editCoop, setEditCoop]       = useState<0 | 1 | null>(null);
+  const [expansions, setExpansions]   = useState<Game[]>([]);
 
   const load = useCallback(() => {
     const g = db.getGame(bggId);
@@ -95,6 +96,7 @@ export default function GameDetail() {
       if (g.description) g.description = decodeEntities(g.description) ?? g.description;
     }
     setGame(g);
+    setExpansions(db.listExpansionsOf(bggId));
     setLoan(db.openLoanForGame(bggId));
     const us = db.listUsers();
     setUsers(us);
@@ -247,6 +249,15 @@ export default function GameDetail() {
             </Text>
             {game.avg_rating ? <Text style={s.meta}>BGG ★ {game.avg_rating.toFixed(1)}</Text> : null}
             {game.designers ? <Text style={s.meta}>By {game.designers}</Text> : null}
+            {game.base_game_id ? (
+              db.getGame(game.base_game_id) ? (
+                <TouchableOpacity onPress={() => router.push(`/game/${game.base_game_id}`)} accessibilityRole="link" accessibilityLabel={`Expansion for ${game.base_game_name}, open base game`}>
+                  <Text style={[s.meta, { color: DS.blue600 }]}>Expansion for {game.base_game_name} →</Text>
+                </TouchableOpacity>
+              ) : (
+                <Text style={s.meta}>Expansion for {game.base_game_name}</Text>
+              )
+            ) : null}
           </View>
         </View>
 
@@ -302,6 +313,19 @@ export default function GameDetail() {
           <View style={s.tags}>
             {game.tags.split(',').map((t, i) => (
               <View key={i} style={s.tag}><Text style={s.tagTxt}>{t.trim()}</Text></View>
+            ))}
+          </View>
+        ) : null}
+
+        {/* Expansions you own */}
+        {expansions.length > 0 ? (
+          <View style={s.card}>
+            <Text style={s.sectionTitle}>Expansions You Own</Text>
+            {expansions.map(e => (
+              <TouchableOpacity key={e.bgg_id} style={s.expansionRow} onPress={() => router.push(`/game/${e.bgg_id}`)} accessibilityRole="link" accessibilityLabel={`Open ${e.name}`}>
+                <Text style={s.body}>{e.name}</Text>
+                <Ionicons name="chevron-forward" size={16} color={DS.ink500} />
+              </TouchableOpacity>
             ))}
           </View>
         ) : null}
@@ -487,6 +511,7 @@ const makeStyles = (DS: Palette) => StyleSheet.create({
   card:             { backgroundColor: DS.surface, borderRadius: R.lg, padding: SP.md, borderWidth: 1, borderColor: DS.line200, shadowColor: 'rgba(16,32,47,0.08)', shadowOffset: { width: 0, height: 1 }, shadowRadius: 3, shadowOpacity: 1, elevation: 1 },
   sectionTitle:     { fontSize: 15, fontWeight: '700', color: DS.navy900, marginBottom: SP.sm },
   body:             { fontSize: 14, color: DS.ink600, lineHeight: 21 },
+  expansionRow:     { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: SP.sm, borderBottomWidth: 1, borderBottomColor: DS.line100 },
   detailRow:        { fontSize: 14, color: DS.ink900, marginBottom: SP.xs, lineHeight: 20 },
   detailKey:        { fontWeight: '600', color: DS.ink500 },
   empty:            { textAlign: 'center', color: DS.ink500, marginTop: 80, fontSize: 15 },

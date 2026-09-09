@@ -72,7 +72,8 @@ different between libraries.
 
 Private and offline
 Your entire library lives on your device — no account required, no ads. Sync with BoardGameGeek and barcode
-lookups are entirely optional and only talk to those services directly, never ours.
+lookups are entirely optional and only talk to those services directly, never ours. Syncing is read-only —
+Board Game Library never writes plays, ratings, or collection changes back to your BoardGameGeek account.
 
 Backup & restore
 Export your full library, history, and play log to a file anytime, and restore it on a new device.
@@ -96,6 +97,10 @@ board game,boardgame,bgg,tabletop,library,collection,lending,checkout,tracker,ba
 ## What's New (release notes) — template for this version
 
 ```
+- Backup & restore now includes custom cover photos, best-player counts, and Cooperative/Competitive settings
+  — previously these were left out of exported backups
+- Expansions now link to their base game — see "Expansion for" on an expansion's page and "Expansions You Own"
+  on the base game's page
 - Added a Cooperative / Competitive game type — auto-detected from BoardGameGeek data, editable per game, and
   usable as a new filter and in the "Surprise Me" random picker
 - Checking out a game now works like logging a play: pick a friend or type a new one, and it's added
@@ -154,9 +159,10 @@ account:
 
 ```
 Board Game Library works fully offline without any login. The "Sync with BGG" feature (Games tab → ⋯ menu →
-Sync with BGG) is optional and requires a free BoardGameGeek.com account (https://boardgamegeek.com/register)
-to test against a real collection — reviewers can skip this and use the "+" button instead to add individual
-games by searching BGG's public API, which requires no login.
+Sync with BGG) is optional, read-only, and requires a free BoardGameGeek.com account
+(https://boardgamegeek.com/register) to test against a real collection — reviewers can skip this and use the
+"+" button instead to add individual games by searching BGG's public API, which requires no login. The app
+never writes back to a BoardGameGeek account (no plays, ratings, or collection changes are posted to BGG).
 
 The app also requests camera access for an optional barcode-scanning feature (+ button → Scan a barcode). This
 is only used to decode a barcode live on-screen — no photo or video is captured or stored. If a barcode doesn't

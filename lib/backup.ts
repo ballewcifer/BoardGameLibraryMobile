@@ -5,7 +5,10 @@
  *   - Members
  *   - Plays (full detail)
  *   - Loan history (full detail)
- *   - Game customisations: tags, favorites, insert flag, my_comment, my_rating, manual_fields
+ *   - Game customisations: tags, favorites, insert flag, my_comment, my_rating, best_players,
+ *     cooperative/competitive, manual_fields, and any custom cover photo (embedded as base64,
+ *     so it survives moving to a new device — the on-device file path itself is never exported,
+ *     since it wouldn't resolve on another device anyway)
  *
  * What is NOT exported (can be re-synced from BGG):
  *   - Full game catalogue (name, description, mechanics, etc.)
@@ -16,7 +19,15 @@ import * as Sharing     from 'expo-sharing';
 import * as DocumentPicker from 'expo-document-picker';
 import { getDb, nowIso } from './db';
 
-const BACKUP_VERSION = 1;
+const BACKUP_VERSION = 2;
+// Custom cover photos restored from a backup are written here (documentDirectory is more
+// durable than cacheDirectory, which the OS can clear under storage pressure).
+const PHOTOS_DIR = FileSystem.documentDirectory + 'game-photos/';
+
+async function ensurePhotosDir(): Promise<void> {
+  const info = await FileSystem.getInfoAsync(PHOTOS_DIR);
+  if (!info.exists) await FileSystem.makeDirectoryAsync(PHOTOS_DIR, { intermediates: true });
+}
 
 // ── Export ────────────────────────────────────────────────────────────────────
 
@@ -40,13 +51,32 @@ export async function exportBackup(): Promise<void> {
     'ORDER BY loans.checked_out_at DESC'
   );
 
-  const customisations = db.getAllSync(
+  const customisations = db.getAllSync<any>(
     'SELECT bgg_id, name, tags, is_favorite, has_insert, ' +
-    '       my_comment, my_rating, manual_fields ' +
+    '       my_comment, my_rating, best_players, is_cooperative, manual_fields, image_path ' +
     'FROM games ' +
     'WHERE tags IS NOT NULL OR is_favorite = 1 OR has_insert = 1 ' +
-    '   OR my_comment IS NOT NULL OR my_rating IS NOT NULL'
+    '   OR my_comment IS NOT NULL OR my_rating IS NOT NULL ' +
+    '   OR best_players IS NOT NULL OR is_cooperative IS NOT NULL OR image_path IS NOT NULL'
   );
+
+  // Embed any custom cover photo as base64 — the raw image_path is a
+  // device-local file URI that means nothing on another device.
+  for (const c of customisations) {
+    if (c.image_path) {
+      try {
+        const info = await FileSystem.getInfoAsync(c.image_path);
+        if (info.exists) {
+          c.photo_base64 = await FileSystem.readAsStringAsync(
+            c.image_path, { encoding: FileSystem.EncodingType.Base64 });
+          c.photo_ext = (c.image_path.split('.').pop() || 'jpg').toLowerCase().split('?')[0];
+        }
+      } catch {
+        // Photo file missing/unreadable — skip it, don't fail the whole export.
+      }
+    }
+    delete c.image_path;
+  }
 
   const payload = {
     version:     BACKUP_VERSION,
@@ -162,12 +192,29 @@ export async function importBackup(): Promise<ImportResult> {
   for (const c of (data.customisations ?? [])) {
     const gameExists = db.getFirstSync('SELECT bgg_id FROM games WHERE bgg_id = ?', [c.bgg_id]);
     if (!gameExists) { counts.skipped++; continue; }
+
+    let imagePath: string | null = null;
+    if (c.photo_base64) {
+      try {
+        await ensurePhotosDir();
+        const ext = c.photo_ext || 'jpg';
+        const dest = `${PHOTOS_DIR}${c.bgg_id}.${ext}`;
+        await FileSystem.writeAsStringAsync(
+          dest, c.photo_base64, { encoding: FileSystem.EncodingType.Base64 });
+        imagePath = dest;
+      } catch {
+        // Couldn't write the photo — keep whatever image_path the game already has.
+      }
+    }
+
     db.runSync(
       'UPDATE games SET tags = ?, is_favorite = ?, has_insert = ?, ' +
-      '  my_comment = ?, my_rating = ?, manual_fields = ? ' +
+      '  my_comment = ?, my_rating = ?, best_players = ?, is_cooperative = ?, ' +
+      '  manual_fields = ?, image_path = COALESCE(?, image_path) ' +
       'WHERE bgg_id = ?',
       [c.tags ?? null, c.is_favorite ?? 0, c.has_insert ?? 0,
-       c.my_comment ?? null, c.my_rating ?? null, c.manual_fields ?? null,
+       c.my_comment ?? null, c.my_rating ?? null, c.best_players ?? null,
+       c.is_cooperative ?? null, c.manual_fields ?? null, imagePath,
        c.bgg_id]
     );
     counts.customisations++;

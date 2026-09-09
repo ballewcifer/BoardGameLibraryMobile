@@ -119,6 +119,21 @@ function linkValues(items: any[], type: string): string[] {
     .filter(Boolean);
 }
 
+/**
+ * An expansion's own BGG page lists a "boardgameexpansion" link back to its
+ * base game, marked `inbound="true"` (BGG's convention for "this link points
+ * the other way" — i.e. the base game is the one that actually lists this
+ * item as its expansion). If a game happens to have more than one, only the
+ * first is used. Not verifiable against live BGG data from this environment
+ * (network access to BGG is blocked here) — based on BGG's documented XML
+ * API v2 behavior, so double-check against a real synced expansion.
+ */
+function baseGameLink(items: any[]): { id: number; name: string } | undefined {
+  const l = (items || []).find((x: any) => x._type === 'boardgameexpansion' && x._inbound);
+  if (!l || !l._id) return undefined;
+  return { id: Number(l._id), name: decodeEntities(String(l._value ?? '')) ?? '' };
+}
+
 function primaryName(names: any[]): string {
   if (!names?.length) return '';
   const primary = names.find((n: any) => n._type === 'primary');
@@ -173,6 +188,8 @@ export interface GameDetails {
   designers: string[];
   publishers: string[];
   is_expansion: boolean;
+  base_game_id?: number;
+  base_game_name?: string;
 }
 
 /**
@@ -196,6 +213,7 @@ export async function fetchGameDetails(bggId: number, token?: string): Promise<G
 
   const links: any[] = item.link ?? [];
   const ratings = item.statistics?.ratings ?? item.stats?.rating ?? {};
+  const base = baseGameLink(links);
 
   return {
     bgg_id:        item._id,
@@ -217,6 +235,8 @@ export async function fetchGameDetails(bggId: number, token?: string): Promise<G
     designers:     linkValues(links, 'boardgamedesigner'),
     publishers:    linkValues(links, 'boardgamepublisher'),
     is_expansion:  item._type === 'boardgameexpansion',
+    base_game_id:   base?.id,
+    base_game_name: base?.name,
   };
 }
 
@@ -255,6 +275,7 @@ export async function fetchCollection(
     for (const item of batchItems) {
       const links: any[] = item.link ?? [];
       const ratings = item.statistics?.ratings ?? item.stats?.rating ?? {};
+      const base = baseGameLink(links);
       results.push({
         bgg_id:        item._id,
         name:          primaryName(item.name),
@@ -275,6 +296,8 @@ export async function fetchCollection(
         designers:     linkValues(links, 'boardgamedesigner'),
         publishers:    linkValues(links, 'boardgamepublisher'),
         is_expansion:  item._type === 'boardgameexpansion',
+        base_game_id:   base?.id,
+        base_game_name: base?.name,
       });
     }
     onProgress?.(Math.min(i + 20, ids.length), ids.length);

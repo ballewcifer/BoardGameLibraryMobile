@@ -326,6 +326,7 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
         categories: addDetails.categories?.join(', '), mechanics: addDetails.mechanics?.join(', '),
         designers: addDetails.designers?.join(', '), publishers: addDetails.publishers?.join(', '),
         is_cooperative: bgg.deriveCooperative(addDetails.mechanics),
+        base_game_id: addDetails.base_game_id, base_game_name: addDetails.base_game_name,
         own: 1, is_expansion: addDetails.is_expansion ? 1 : 0,
       });
       load();

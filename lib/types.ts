@@ -31,6 +31,10 @@ export interface Game {
    * from BGG mechanics on first sync/add, then sticky — never overwritten by
    * a later sync, so a manual edit (or the auto-derived guess) always sticks. */
   is_cooperative?: number | null;
+  /** BGG id/name of this game's base game, if it's an expansion. Not manually
+   * editable — always refreshed from BGG on sync/add. */
+  base_game_id?: number | null;
+  base_game_name?: string | null;
 }
 
 export interface User {

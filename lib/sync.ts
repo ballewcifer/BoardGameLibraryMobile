@@ -62,6 +62,7 @@ export async function runBggSync(opts: {
       categories: g.categories?.join(', '), mechanics: g.mechanics?.join(', '),
       designers: g.designers?.join(', '), publishers: g.publishers?.join(', '),
       is_cooperative: bgg.deriveCooperative(g.mechanics),
+      base_game_id: g.base_game_id, base_game_name: g.base_game_name,
       own: 1, is_expansion: g.is_expansion ? 1 : 0,
     });
   }

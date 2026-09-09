@@ -70,7 +70,8 @@ different between libraries.
 
 🔒 Private and offline
 Your entire library lives on your device — no account required, no ads. Sync with BoardGameGeek and barcode
-lookups are entirely optional and only talk to those services directly, never ours.
+lookups are entirely optional and only talk to those services directly, never ours. Syncing is read-only —
+Board Game Library never writes plays, ratings, or collection changes back to your BoardGameGeek account.
 
 💾 Backup & restore
 Export your full library, history, and play log to a file anytime, and restore it on a new device.
@@ -92,7 +93,7 @@ Answer the Play Console "Data safety" questionnaire like this — it should matc
 | Data type | Collected? | Shared with third parties? | Purpose |
 |---|---|---|---|
 | Name (of friends you add) | Yes | No | App functionality (checkout tracking) — stored locally only |
-| User IDs / account credentials (BGG username/password, optional) | Yes | No¹ | App functionality (BGG sync, including the automatic daily sync) |
+| User IDs / account credentials (BGG username/password, optional) | Yes | No¹ | App functionality (read-only BGG sync, including the automatic daily sync — the app never writes back to the BGG account) |
 | Photos | Yes | No | App functionality (custom game cover images) — stored locally only |
 | Crash logs / diagnostics | Yes | Yes (Sentry) | Analytics (bug diagnosis only — no advertising/marketing use) |
 | App activity / analytics | **No** | — | — |

@@ -77,6 +77,7 @@ export default function AddGame() {
         designers: d.designers.join(', '),
         publishers: d.publishers.join(', '),
         is_cooperative: deriveCooperative(d.mechanics),
+        base_game_id: d.base_game_id, base_game_name: d.base_game_name,
         is_expansion: d.is_expansion ? 1 : 0,
         own: 1,
       });
