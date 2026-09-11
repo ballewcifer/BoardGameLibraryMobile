@@ -85,13 +85,11 @@ jobs:
           echo "Downloading IPA from EAS: $IPA_URL"
           curl -L --fail -o "${{ github.workspace }}/artifacts/BoardGameLibraryMobile-v${{ steps.ver.outputs.VERSION }}.ipa" "$IPA_URL"
 
-      - name: Upload IPA artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: mobile-ipa
-          path: artifacts/BoardGameLibraryMobile-v${{ steps.ver.outputs.VERSION }}.ipa
-          if-no-files-found: error
-
+      # No actions/upload-artifact step: the signed .ipa is published to the
+      # GitHub Release below, which is separate storage. Uploading it as an
+      # Actions artifact too just duplicates a ~30 MB file into the shared
+      # per-account artifact-storage quota (0.5 GB) and exhausts it. See the APK
+      # workflow (build.yml), which was fixed the same way.
       - name: Publish IPA release
         uses: softprops/action-gh-release@v2
         with:

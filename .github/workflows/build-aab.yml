@@ -70,13 +70,11 @@ jobs:
           echo "Downloading AAB from EAS: $AAB_URL"
           curl -L --fail -o "${{ github.workspace }}/artifacts/BoardGameLibraryMobile-v${{ steps.ver.outputs.VERSION }}.aab" "$AAB_URL"
 
-      - name: Upload AAB artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: mobile-aab
-          path: artifacts/BoardGameLibraryMobile-v${{ steps.ver.outputs.VERSION }}.aab
-          if-no-files-found: error
-
+      # No actions/upload-artifact step: the signed .aab is published to the
+      # GitHub Release below, which is separate storage. Uploading it as an
+      # Actions artifact too just duplicates a ~90 MB file into the shared
+      # per-account artifact-storage quota (0.5 GB) and exhausts it. See the APK
+      # workflow (build.yml), which was fixed the same way.
       - name: Publish AAB release
         uses: softprops/action-gh-release@v2
         with:
