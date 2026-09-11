@@ -12,7 +12,7 @@
 | Pricing | **Paid — $3.99 USD** base price, applied to all countries via Play Console's bulk-apply (decided 2026-08-17; note Google does not allow switching a published paid app to free later) |
 | Support URL | https://github.com/ballewcifer/boardgamelibrary-privacy/issues |
 | Privacy policy URL | https://ballewcifer.github.io/boardgamelibrary-privacy/ |
-| Contact email | *(required by Play Console even with a support URL — provide one)* |
+| Contact email | ballewcifer@gmail.com |
 
 > **Privacy policy hosting**: since the mobile source repo is private (GitHub Pages for private repos needs a
 > paid plan), the policy is hosted from a separate small public repo,
