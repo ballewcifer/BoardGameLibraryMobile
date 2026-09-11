@@ -1,0 +1,60 @@
+# Store submission checklist
+
+One place to track what's ready and what still needs a human (your accounts / your device).
+Details for each item live in the sibling docs linked below.
+
+Legend: `[x]` done in-repo · `[ ]` needs you · 🔑 needs a secret/account · 📱 needs a device
+
+## App metadata (written — just paste into the consoles)
+- [x] Apple listing copy, keywords, subtitle, promo text, review notes → [apple-app-store-listing.md](apple-app-store-listing.md)
+- [x] Google Play listing copy, short/full description → [google-play-listing.md](google-play-listing.md)
+- [x] Pricing decided: **$3.99 USD** both stores (Play can't switch to free later)
+- [x] Contact email: **ballewcifer@gmail.com**
+- [x] Bundle/package id: `com.ballewcifer.boardgamelibrary` · Apple app id `6802402057`
+
+## Privacy policy
+- [x] Policy written → `docs/privacy-policy.html` (canonical source)
+- [ ] Confirm it's live at https://ballewcifer.github.io/boardgamelibrary-privacy/ and that the
+      hosted copy matches the current `docs/privacy-policy.html` (the two repos are **not**
+      auto-synced — copy to the `boardgamelibrary-privacy` repo's `index.html` and push if edited)
+
+## Graphics
+- [x] Play app icon 512×512 → `assets/play-store-icon-512.png`
+- [x] Play feature graphic 1024×500 → `assets/play-store-feature-graphic-1024x500.png`
+- [ ] 📱 Phone screenshots (4–6) — capture per the shot list in [assets/README.md](assets/README.md),
+      then send me the raw captures to frame/caption
+- [ ] 📱 App Store 6.9" iPhone screenshots (min 3, 1320×2868)
+- [ ] 📱 (optional) 13" iPad screenshots — only if marketing tablet support
+- [x] App icon 1024×1024 for App Store (Apple masks it) → derived from `assets/icon.png`
+
+## Credentials (secret files — see [credentials-setup.md](credentials-setup.md))
+- [x] `credentials/` folder scaffolded locally (gitignored)
+- [ ] 🔑 iOS App Store Connect API key → `credentials/AuthKey_J8QPF8CHXQ.p8`
+- [ ] 🔑 Google Play service account JSON → `credentials/google-play-service-account.json`
+- [ ] 🔑 iOS one-time signing credentials generated via
+      `npx eas build --platform ios --profile production` (Mac/Apple-account machine)
+- [ ] 🔑 GitHub Actions secret `SENTRY_DSN` present (in addition to `EXPO_TOKEN`, `BGG_APP_TOKEN`)
+      for the `store-v*` build workflows
+
+## Console setup (one-time, per store)
+### Apple — App Store Connect
+- [ ] App record created (Games → Board), ITSAppUsesNonExemptEncryption already set false in app.json
+- [ ] App Privacy "nutrition label" answers entered → table in [apple-app-store-listing.md](apple-app-store-listing.md)
+- [ ] Age rating questionnaire (expect 4+)
+- [ ] Pricing tier closest to $3.99
+### Google — Play Console
+- [ ] App created, Data safety form → table in [google-play-listing.md](google-play-listing.md)
+- [ ] Content rating questionnaire (expect Everyone / PEGI 3)
+- [ ] Pricing $3.99 bulk-applied to all countries
+
+## Build & submit
+- [ ] Push a `store-v<version>` tag → CI builds signed `.aab` + `.ipa`, publishes each as a
+      prerelease GitHub Release (no `eas submit` in CI — submit is manual below)
+- [ ] `npx eas submit --platform android --profile production` (uploads to Play **alpha** track)
+- [ ] `npx eas submit --platform ios --profile production` (uploads to TestFlight/App Store)
+      — or use `--path <file>` with a `.aab`/`.ipa` downloaded from the CI Release
+- [ ] Attach screenshots + metadata in each console, then submit for review
+
+## After approval
+- [ ] Move Android from `alpha` → `production` track when ready (edit `eas.json` or promote in console)
+- [ ] Tag matching desktop/web release notes; keep `RELEASE_NOTES.md` current
