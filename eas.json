@@ -16,8 +16,8 @@
   "submit": {
     "production": {
       "ios": {
-        "ascApiKeyPath": "./credentials/AuthKey_J8QPF8CHXQ.p8",
-        "ascApiKeyId": "J8QPF8CHXQ",
+        "ascApiKeyPath": "./credentials/AuthKey_QZCD3CG6NH.p8",
+        "ascApiKeyId": "QZCD3CG6NH",
         "ascApiKeyIssuerId": "c825b281-04e1-4654-88c8-7ebfc6564611",
         "ascAppId": "6802402057"
       },

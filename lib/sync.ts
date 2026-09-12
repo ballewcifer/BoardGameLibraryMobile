@@ -70,12 +70,12 @@ export async function runBggSync(opts: {
       is_expansion: g.is_expansion ? 1 : 0,
     });
   }
-  // Link the synced games to this username's collection. Membership is only
-  // the games actually owned — wishlist/for-trade/etc. are saved above so
-  // they're browsable, but don't count toward collection comparisons.
+  // Link every synced game (owned, wishlist, for-trade, etc.) to this
+  // collection so "Clear Collections" removes all of them, and collection
+  // comparisons reflect the full BGG collection.
   const cid = db.getOrCreateCollection(settings.bgg_username, settings.bgg_username);
-  const ownedIds = collection.filter(g => g.bgg_status == null || g.bgg_status === 'own').map(g => g.bgg_id);
-  db.replaceCollectionGames(cid, ownedIds);
+  const allIds = collection.map(g => g.bgg_id);
+  db.replaceCollectionGames(cid, allIds);
 
   const updatedSettings = { ...settings, last_bgg_sync: new Date().toISOString() };
   let claimedId: number | undefined;

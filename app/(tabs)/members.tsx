@@ -109,6 +109,7 @@ export default function Members({ isActive = true }: { isActive?: boolean }) {
           <View style={s.sheet}>
             <View style={s.grab} />
             <Text style={s.sheetTitle}>Add Friend</Text>
+            <Text style={s.hint}>Adding friends lets you track plays and loan out games to them.</Text>
             <Text style={s.label}>First Name</Text>
             <TextInput style={s.input} placeholder="e.g. Jane" value={first} onChangeText={setFirst} autoFocus />
             <Text style={s.label}>Last Name</Text>
@@ -138,6 +139,7 @@ const makeStyles = (DS: Palette) => StyleSheet.create({
   sheet:        { backgroundColor: DS.surface, borderTopLeftRadius: 18, borderTopRightRadius: 18, padding: SP.xxl, paddingBottom: 40 },
   grab:         { width: 40, height: 5, backgroundColor: DS.line200, borderRadius: R.pill, alignSelf: 'center', marginBottom: SP.lg },
   sheetTitle:   { fontSize: 17, fontWeight: '700', marginBottom: SP.lg, color: DS.ink900 },
+  hint:         { fontSize: 12, color: DS.ink500, marginBottom: SP.xs, fontStyle: 'italic' },
   label:        { fontSize: 12, fontWeight: '700', color: DS.ink600, marginBottom: SP.xs, letterSpacing: 0.4, textTransform: 'uppercase' },
   input:        { borderWidth: 1, borderColor: DS.line200, borderRadius: R.md, padding: SP.md, fontSize: 15, marginBottom: SP.md, color: DS.ink900, backgroundColor: DS.surface },
   sheetBtn:     { backgroundColor: DS.blue600, borderRadius: R.md, padding: SP.lg, alignItems: 'center', marginTop: SP.xs },

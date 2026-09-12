@@ -13,6 +13,7 @@ import { runBggSync } from '../../lib/sync';
 import { exportBackup, importBackup } from '../../lib/backup';
 import type { Game, Loan } from '../../lib/types';
 import { useTheme, type Palette } from '../../lib/theme';
+import StatusPicker from '../../components/StatusPicker';
 
 // Collection-status filter chip options: 'owned' (default) and 'all' are
 // synthetic values understood by db.listGames(); the rest map 1:1 to
@@ -134,6 +135,7 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
   const { width: winWidth, height: winHeight } = useWindowDimensions();
   const numColumns = useMemo(() => Math.max(2, Math.min(6, Math.round(winWidth / 170))), [winWidth]);
   const [games, setGames]           = useState<Game[]>([]);
+  const [totalGames, setTotalGames] = useState(0);
   const [openLoans, setOpenLoans]   = useState<Record<number, Loan>>({});
   const [playCounts, setPlayCounts] = useState<Record<number, number>>({});
   const [search, setSearch]         = useState('');
@@ -174,6 +176,7 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
   const [addResults, setAddResults]     = useState<bgg.SearchResult[]>([]);
   const [addSelected, setAddSelected]   = useState<bgg.SearchResult | null>(null);
   const [addDetails, setAddDetails]     = useState<bgg.GameDetails | null>(null);
+  const [addStatus, setAddStatus]       = useState<bgg.BggStatus>('own');
   const [addSaving, setAddSaving]       = useState(false);
 
   // Settings (behind ⋯)
@@ -237,6 +240,7 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
     loadGames(q);
     loadLoans();
     loadCollections();
+    setTotalGames(db.gameCount());
   }, [loadGames, loadLoans, loadCollections, search]);
 
   // Reload whenever this tab is active AND the screen (re)gains focus — e.g.
@@ -295,6 +299,7 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
 
   const openAdd = () => {
     setAddQuery(''); setAddResults([]); setAddSelected(null); setAddDetails(null);
+    setAddStatus('own');
     setAddOpen(true);
   };
 
@@ -341,7 +346,8 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
         designers: addDetails.designers?.join(', '), publishers: addDetails.publishers?.join(', '),
         is_cooperative: bgg.deriveCooperative(addDetails.mechanics),
         base_game_id: addDetails.base_game_id, base_game_name: addDetails.base_game_name,
-        own: 1, is_expansion: addDetails.is_expansion ? 1 : 0,
+        own: addStatus === 'own' ? 1 : 0, bgg_status: addStatus,
+        is_expansion: addDetails.is_expansion ? 1 : 0,
       });
       load();
       setAddOpen(false);
@@ -618,7 +624,7 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
       <View style={s.header}>
         <Text style={s.headerTitle}>Games</Text>
         <View style={s.headerBtns}>
-          <TouchableOpacity onPress={openAdd} style={s.headerBtn} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }} accessibilityRole="button" accessibilityLabel="Add a game">
+          <TouchableOpacity onPress={openAdd} style={s.headerBtn} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }} accessibilityRole="button" accessibilityLabel="Add from BGG">
             <Ionicons name="add-circle-outline" size={26} color="#fff" />
           </TouchableOpacity>
           <TouchableOpacity onPress={() => setMenuOpen(true)} style={s.headerBtn} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }} accessibilityRole="button" accessibilityLabel="More options">
@@ -637,11 +643,12 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
       <View style={s.searchBar}>
         <Ionicons name="search" size={16} color={DS.ink500} style={{ marginRight: SP.sm - 2 }} />
         <TextInput
-          style={s.searchInput}
-          placeholder="Search games…"
+          style={[s.searchInput, totalGames === 0 && s.searchInputDisabled]}
+          placeholder={totalGames === 0 ? 'Add a game to search' : 'Search games…'}
           placeholderTextColor={DS.ink500}
           value={search}
           onChangeText={q => { setSearch(q); load(q); }}
+          editable={totalGames > 0}
           returnKeyType="search"
           accessibilityLabel="Search games"
           accessibilityHint="Type to filter the game list"
@@ -684,6 +691,7 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
       {/* Library tabs + comparison — only when ≥2 collections exist */}
       {collections.length >= 2 && (
         <View style={s.collBar}>
+          <Text style={s.compareHint}>Compare collections to see which games are shared, or unique to one.</Text>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.collScroll}>
             <TouchableOpacity
               style={[s.collChip, activeCollection === null && s.collChipActive]}
@@ -838,9 +846,14 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
               <Text style={s.menuTxt}>Sync with BGG</Text>
             </TouchableOpacity>
             <View style={s.menuDivider} />
-            <TouchableOpacity style={s.menuItem} onPress={() => closeMenuThen(openAdd)} accessibilityRole="button" accessibilityLabel="Add individual game">
+            <TouchableOpacity style={s.menuItem} onPress={() => closeMenuThen(openAdd)} accessibilityRole="button" accessibilityLabel="Add individual game from BGG">
               <Ionicons name="add-circle-outline" size={20} color={DS.blue600} />
-              <Text style={s.menuTxt}>Add Game</Text>
+              <Text style={s.menuTxt}>Add from BGG</Text>
+            </TouchableOpacity>
+            <View style={s.menuDivider} />
+            <TouchableOpacity style={s.menuItem} onPress={() => closeMenuThen(() => router.push('/add-game-manual'))} accessibilityRole="button" accessibilityLabel="Add a game manually">
+              <Ionicons name="create-outline" size={20} color={DS.blue600} />
+              <Text style={s.menuTxt}>Add Manually</Text>
             </TouchableOpacity>
             <View style={s.menuDivider} />
             <TouchableOpacity style={s.menuItem} onPress={() => closeMenuThen(openRandom)} accessibilityRole="button" accessibilityLabel="Pick a random game">
@@ -905,6 +918,7 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
                   <Ionicons name="barcode-outline" size={18} color="#fff" />
                 </TouchableOpacity>
               </View>
+              <Text style={s.settingsHint}>Search BoardGameGeek to add a game with its full details filled in automatically.</Text>
               <FlatList
                 data={addResults}
                 keyExtractor={r => String(r.bgg_id)}
@@ -949,6 +963,8 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
                     {addDetails.description
                       ? <Text style={s.confirmDesc} numberOfLines={4}>{addDetails.description}</Text>
                       : null}
+                    <Text style={[s.label, { marginTop: SP.md }]}>Status</Text>
+                    <StatusPicker value={addStatus} onChange={setAddStatus} />
                     <TouchableOpacity style={[s.sheetBtn, { marginTop: SP.lg }]} onPress={confirmAdd} disabled={addSaving}>
                       {addSaving
                         ? <ActivityIndicator color="#fff" />
@@ -1223,6 +1239,7 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
         <View style={s.sheet}>
           <View style={s.grabHandle} />
           <Text style={s.sheetTitle}>Sync with BGG</Text>
+          <Text style={s.settingsHint}>Syncing imports your full BoardGameGeek collection — owned games, wishlist, and for-trade items.</Text>
           <Text style={s.label}>BGG Username</Text>
           <TextInput style={s.input} value={bggUsername} onChangeText={setBggUsername} placeholder="e.g. Ballewcifer" placeholderTextColor={DS.ink500} autoCapitalize="none" autoCorrect={false} />
           <Text style={s.label}>BGG Password</Text>
@@ -1273,7 +1290,8 @@ const makeStyles = (DS: Palette) => StyleSheet.create({
 
   // Search bar
   searchBar:   { flexDirection: 'row', alignItems: 'center', backgroundColor: DS.surface, marginHorizontal: SP.lg, marginVertical: SP.sm, borderRadius: R.md, paddingHorizontal: SP.md, paddingVertical: SP.sm + 2, borderWidth: 1, borderColor: DS.line200, shadowColor: 'rgba(16,32,47,0.08)', shadowOpacity: 1, shadowOffset: { width: 0, height: 1 }, shadowRadius: 3, elevation: 2 },
-  searchInput: { flex: 1, fontSize: 15, color: DS.ink900 },
+  searchInput:         { flex: 1, fontSize: 15, color: DS.ink900 },
+  searchInputDisabled: { opacity: 0.5 },
   filtersIconBtn:  { marginLeft: SP.sm, position: 'relative' },
   filtersBadge:    { position: 'absolute', top: -5, right: -7, minWidth: 15, height: 15, borderRadius: 8, backgroundColor: DS.blue600, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3 },
   filtersBadgeTxt: { color: '#fff', fontSize: 10, fontWeight: '700' },
@@ -1307,6 +1325,7 @@ const makeStyles = (DS: Palette) => StyleSheet.create({
 
   // Collection (library) bar + comparison
   collBar:        { paddingTop: SP.xs },
+  compareHint:    { fontSize: 12, color: DS.ink500, marginBottom: SP.xs, fontStyle: 'italic', paddingHorizontal: SP.lg },
   collScroll:     { paddingHorizontal: SP.lg, gap: SP.xs, alignItems: 'center' },
   collChip:       { paddingHorizontal: SP.md, paddingVertical: SP.xs + 1, borderRadius: R.pill, backgroundColor: DS.surface, borderWidth: 1, borderColor: DS.line200 },
   collChipActive: { backgroundColor: DS.blue600, borderColor: DS.blue600 },

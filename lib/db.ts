@@ -133,6 +133,9 @@ export function upsertGame(g: Pick<Game, 'bgg_id' | 'name'> & Partial<Game>): vo
   // sticky once set — COALESCE(existing, incoming) keeps whatever's already
   // there (whether auto-derived earlier or manually overridden) and only
   // fills it in from the new value if it was previously unset.
+  // bgg_status: some callers (e.g. adding a game from BGG while logging a
+  // play) don't know/set a collection status at all — COALESCE keeps an
+  // existing game's real status from being silently wiped to NULL by those.
 
   db.runSync(
     `INSERT INTO games (bgg_id,name,year,image_url,thumbnail_url,min_players,max_players,
@@ -154,7 +157,7 @@ export function upsertGame(g: Pick<Game, 'bgg_id' | 'name'> & Partial<Game>): vo
        own=excluded.own, last_synced=excluded.last_synced, is_expansion=excluded.is_expansion,
        is_cooperative=COALESCE(is_cooperative, excluded.is_cooperative),
        base_game_id=excluded.base_game_id, base_game_name=excluded.base_game_name,
-       bgg_status=excluded.bgg_status`,
+       bgg_status=COALESCE(excluded.bgg_status, bgg_status)`,
     [g.bgg_id,g.name,g.year??null,g.image_url??null,g.thumbnail_url??null,
      g.min_players??null,g.max_players??null,g.min_playtime??null,g.max_playtime??null,
      g.playing_time??null,g.min_age??null,g.weight??null,g.avg_rating??null,
@@ -551,6 +554,8 @@ export function topWinners(limit = 5): { winner: string; win_count: number }[] {
 }
 
 // ── Stats ─────────────────────────────────────────────────────────────────────
+
+export function gameCount(): number { return getDb().getFirstSync<{ n: number }>('SELECT COUNT(*) AS n FROM games')?.n ?? 0; }
 
 export function statsSummary(): Stats {
   const db = getDb();

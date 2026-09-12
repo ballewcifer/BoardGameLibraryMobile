@@ -125,9 +125,14 @@ export default function Dashboard({ isActive = true, navigate }: { isActive?: bo
     setSyncSheetOpen(true);
   };
 
-  const addManually = () => {
+  const addFromBgg = () => {
     setGetStartedOpen(false);
     router.push('/add-game');
+  };
+
+  const addManually = () => {
+    setGetStartedOpen(false);
+    router.push('/add-game-manual');
   };
 
   const scanBarcode = () => {
@@ -333,11 +338,18 @@ export default function Dashboard({ isActive = true, navigate }: { isActive?: bo
               <Text style={s.choiceBody}>Scan the box, then confirm the match</Text>
             </View>
           </TouchableOpacity>
-          <TouchableOpacity style={s.choiceRow} onPress={addManually} accessibilityRole="button" accessibilityLabel="Add a game manually">
+          <TouchableOpacity style={s.choiceRow} onPress={addFromBgg} accessibilityRole="button" accessibilityLabel="Add from BGG">
             <Ionicons name="add-circle-outline" size={22} color={DS.blue600} />
             <View style={{ flex: 1 }}>
+              <Text style={s.choiceTitle}>Add from BGG</Text>
+              <Text style={s.choiceBody}>Search BoardGameGeek to add a game</Text>
+            </View>
+          </TouchableOpacity>
+          <TouchableOpacity style={s.choiceRow} onPress={addManually} accessibilityRole="button" accessibilityLabel="Add manually">
+            <Ionicons name="create-outline" size={22} color={DS.blue600} />
+            <View style={{ flex: 1 }}>
               <Text style={s.choiceTitle}>Add manually</Text>
-              <Text style={s.choiceBody}>Search BGG for one game at a time</Text>
+              <Text style={s.choiceBody}>Enter a game's details yourself</Text>
             </View>
           </TouchableOpacity>
         </View>
@@ -350,6 +362,7 @@ export default function Dashboard({ isActive = true, navigate }: { isActive?: bo
           <View style={s.sheet}>
             <View style={s.grab} />
             <Text style={s.sheetTitle}>Sync with BoardGameGeek</Text>
+            <Text style={s.syncHint}>Syncing imports your full BoardGameGeek collection — owned games, wishlist, and for-trade items.</Text>
             <Text style={s.syncLabel}>BGG Username</Text>
             <TextInput
               style={s.syncInput}
@@ -429,6 +442,7 @@ const makeStyles = (DS: Palette) => StyleSheet.create({
   choiceTitle:  { fontSize: 15, fontWeight: '600', color: DS.ink900 },
   choiceBody:   { fontSize: 12, color: DS.ink500, marginTop: 2 },
 
+  syncHint:     { fontSize: 12, color: DS.ink500, marginBottom: SP.xs, fontStyle: 'italic' },
   syncLabel:    { fontSize: 12, fontWeight: '700', color: DS.ink600, marginBottom: SP.xs, letterSpacing: 0.4, textTransform: 'uppercase' },
   syncInput:    { borderWidth: 1, borderColor: DS.line200, borderRadius: R.md, padding: SP.md, fontSize: 15, marginBottom: SP.md, color: DS.ink900, backgroundColor: DS.surface },
   syncBtn:      { backgroundColor: DS.blue600, borderRadius: R.md, padding: SP.lg, alignItems: 'center' },

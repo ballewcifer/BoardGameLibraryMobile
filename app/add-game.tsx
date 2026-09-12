@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
-import { View, Text, TextInput, FlatList, TouchableOpacity, StyleSheet, ActivityIndicator, Alert, Platform } from 'react-native';
+import { View, Text, TextInput, FlatList, TouchableOpacity, StyleSheet, ActivityIndicator, Alert, Platform, ScrollView } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { searchGames, fetchGameDetails, deriveCooperative } from '../lib/bgg';
+import { searchGames, fetchGameDetails, deriveCooperative, type BggStatus } from '../lib/bgg';
 import * as db from '../lib/db';
-import type { SearchResult } from '../lib/bgg';
+import StatusPicker from '../components/StatusPicker';
+import type { SearchResult, GameDetails } from '../lib/bgg';
 
 const DS = {
   navy900: '#0E2A47',
@@ -36,7 +37,10 @@ export default function AddGame() {
   const [query, setQuery] = useState(q ?? '');
   const [results, setResults] = useState<SearchResult[]>([]);
   const [loading, setLoading] = useState(false);
-  const [adding, setAdding] = useState(false);
+  const [selected, setSelected] = useState<SearchResult | null>(null);
+  const [details, setDetails]   = useState<GameDetails | null>(null);
+  const [status, setStatus]     = useState<BggStatus>('own');
+  const [saving, setSaving]     = useState(false);
 
   const runSearch = async (text: string) => {
     if (!text.trim()) return;
@@ -59,34 +63,49 @@ export default function AddGame() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [q]);
 
-  const addGame = async (item: SearchResult) => {
-    setAdding(true);
+  // Select a result → fetch its full details for the confirm step.
+  const selectResult = async (item: SearchResult) => {
+    setSelected(item);
+    setDetails(null);
+    setStatus('own');
     try {
       const d = await fetchGameDetails(item.bgg_id);
-      if (!d) { Alert.alert('Not found'); return; }
+      if (!d) { Alert.alert('Not found'); setSelected(null); return; }
+      setDetails(d);
+    } catch (e: any) {
+      Alert.alert('Error', e.message);
+      setSelected(null);
+    }
+  };
+
+  const confirmAdd = () => {
+    if (!details) return;
+    setSaving(true);
+    try {
       db.upsertGame({
-        bgg_id: d.bgg_id, name: d.name, year: d.year,
-        image_url: d.image_url, thumbnail_url: d.thumbnail_url,
-        min_players: d.min_players, max_players: d.max_players,
-        min_playtime: d.min_playtime, max_playtime: d.max_playtime,
-        playing_time: d.playing_time, min_age: d.min_age,
-        weight: d.weight, avg_rating: d.avg_rating,
-        description: d.description,
-        categories: d.categories.join(', '),
-        mechanics: d.mechanics.join(', '),
-        designers: d.designers.join(', '),
-        publishers: d.publishers.join(', '),
-        is_cooperative: deriveCooperative(d.mechanics),
-        base_game_id: d.base_game_id, base_game_name: d.base_game_name,
-        is_expansion: d.is_expansion ? 1 : 0,
-        own: 1,
+        bgg_id: details.bgg_id, name: details.name, year: details.year,
+        image_url: details.image_url, thumbnail_url: details.thumbnail_url,
+        min_players: details.min_players, max_players: details.max_players,
+        min_playtime: details.min_playtime, max_playtime: details.max_playtime,
+        playing_time: details.playing_time, min_age: details.min_age,
+        weight: details.weight, avg_rating: details.avg_rating,
+        description: details.description,
+        categories: details.categories.join(', '),
+        mechanics: details.mechanics.join(', '),
+        designers: details.designers.join(', '),
+        publishers: details.publishers.join(', '),
+        is_cooperative: deriveCooperative(details.mechanics),
+        base_game_id: details.base_game_id, base_game_name: details.base_game_name,
+        is_expansion: details.is_expansion ? 1 : 0,
+        own: status === 'own' ? 1 : 0,
+        bgg_status: status,
       });
-      Alert.alert('Added!', `"${d.name}" added to your library.`, [
+      Alert.alert('Added!', `"${details.name}" added to your library.`, [
         { text: 'OK', onPress: () => router.back() }
       ]);
     } catch (e: any) {
       Alert.alert('Error', e.message);
-    } finally { setAdding(false); }
+    } finally { setSaving(false); }
   };
 
   return (
@@ -95,49 +114,82 @@ export default function AddGame() {
         <TouchableOpacity onPress={() => router.back()} style={s.back} accessibilityRole="button" accessibilityLabel="Back" hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
           <Ionicons name="arrow-back" size={22} color="#fff" />
         </TouchableOpacity>
-        <Text style={s.title}>Add Game from BGG</Text>
+        <Text style={s.title}>Add from BGG</Text>
       </View>
-      <View style={s.searchRow}>
-        <TextInput
-          style={s.input}
-          value={query}
-          onChangeText={setQuery}
-          placeholder="Search BoardGameGeek…"
-          placeholderTextColor={DS.ink500}
-          returnKeyType="search"
-          onSubmitEditing={search}
-          autoFocus
-        />
-        <TouchableOpacity style={s.searchBtn} onPress={search} accessibilityRole="button" accessibilityLabel="Search">
-          <Ionicons name="search" size={20} color="#fff" />
-        </TouchableOpacity>
-        <TouchableOpacity style={s.searchBtn} onPress={() => router.push('/scan-barcode')} accessibilityRole="button" accessibilityLabel="Scan a barcode">
-          <Ionicons name="barcode-outline" size={20} color="#fff" />
-        </TouchableOpacity>
-      </View>
-      {loading && <ActivityIndicator style={{ marginTop: SP.xxxl }} color={DS.blue600} size="large" />}
-      {adding && (
-        <View style={s.overlay}>
-          <ActivityIndicator color={DS.blue600} size="large" />
-          <Text style={s.overlayText}>Fetching details…</Text>
-        </View>
-      )}
-      <FlatList
-        data={results}
-        keyExtractor={r => String(r.bgg_id)}
-        renderItem={({ item }) => (
-          <TouchableOpacity style={s.result} onPress={() => addGame(item)} accessibilityRole="button" accessibilityLabel={`Add ${item.name}${item.year ? `, ${item.year}` : ''} to library`}>
-            <View style={{ flex: 1 }}>
-              <Text style={s.resultName}>{item.name}</Text>
-              {item.year ? <Text style={s.resultYear}>{item.year}</Text> : null}
-            </View>
-            <Ionicons name="add-circle-outline" size={24} color={DS.blue600} />
+
+      {!selected ? (
+        <>
+          <View style={s.searchRow}>
+            <TextInput
+              style={s.input}
+              value={query}
+              onChangeText={setQuery}
+              placeholder="Search BoardGameGeek…"
+              placeholderTextColor={DS.ink500}
+              returnKeyType="search"
+              onSubmitEditing={search}
+              autoFocus
+            />
+            <TouchableOpacity style={s.searchBtn} onPress={search} accessibilityRole="button" accessibilityLabel="Search">
+              <Ionicons name="search" size={20} color="#fff" />
+            </TouchableOpacity>
+            <TouchableOpacity style={s.searchBtn} onPress={() => router.push('/scan-barcode')} accessibilityRole="button" accessibilityLabel="Scan a barcode">
+              <Ionicons name="barcode-outline" size={20} color="#fff" />
+            </TouchableOpacity>
+          </View>
+          <Text style={s.hint}>Search BoardGameGeek to add a game with its full details filled in automatically.</Text>
+          {loading && <ActivityIndicator style={{ marginTop: SP.xxxl }} color={DS.blue600} size="large" />}
+          <FlatList
+            data={results}
+            keyExtractor={r => String(r.bgg_id)}
+            renderItem={({ item }) => (
+              <TouchableOpacity style={s.result} onPress={() => selectResult(item)} accessibilityRole="button" accessibilityLabel={`${item.name}${item.year ? `, ${item.year}` : ''}`}>
+                <View style={{ flex: 1 }}>
+                  <Text style={s.resultName}>{item.name}</Text>
+                  {item.year ? <Text style={s.resultYear}>{item.year}</Text> : null}
+                </View>
+                <Ionicons name="chevron-forward" size={16} color={DS.line200} />
+              </TouchableOpacity>
+            )}
+            contentContainerStyle={{ padding: SP.md }}
+            ItemSeparatorComponent={() => <View style={s.sep} />}
+            ListEmptyComponent={!loading ? <Text style={s.empty}>Search BGG to add a game to your library.</Text> : null}
+          />
+        </>
+      ) : (
+        /* Confirm step */
+        <ScrollView contentContainerStyle={{ padding: SP.lg }}>
+          <TouchableOpacity style={s.backRow} onPress={() => { setSelected(null); setDetails(null); }} accessibilityRole="button" accessibilityLabel="Back to results">
+            <Ionicons name="arrow-back" size={16} color={DS.blue600} />
+            <Text style={s.backTxt}>Back to results</Text>
           </TouchableOpacity>
-        )}
-        contentContainerStyle={{ padding: SP.md }}
-        ItemSeparatorComponent={() => <View style={s.sep} />}
-        ListEmptyComponent={!loading ? <Text style={s.empty}>Search BGG to add a game to your library.</Text> : null}
-      />
+          {!details
+            ? <ActivityIndicator style={{ marginTop: SP.xxxl }} color={DS.blue600} size="large" />
+            : (
+              <View>
+                <Text style={s.confirmName}>{details.name}</Text>
+                <Text style={s.confirmMeta}>
+                  {[details.year,
+                    details.min_players && details.max_players ? `${details.min_players}–${details.max_players} players` : null,
+                    details.playing_time ? `${details.playing_time} min` : null,
+                    details.weight ? `Complexity ${details.weight.toFixed(1)}/5` : null,
+                  ].filter(Boolean).join(' · ')}
+                </Text>
+                {details.designers?.length ? <Text style={s.confirmMeta}>By {details.designers.join(', ')}</Text> : null}
+                {details.description
+                  ? <Text style={s.confirmDesc} numberOfLines={4}>{details.description}</Text>
+                  : null}
+                <Text style={[s.label, { marginTop: SP.md }]}>Status</Text>
+                <StatusPicker value={status} onChange={setStatus} />
+                <TouchableOpacity style={[s.sheetBtn, { marginTop: SP.lg }]} onPress={confirmAdd} disabled={saving}>
+                  {saving
+                    ? <ActivityIndicator color="#fff" />
+                    : <Text style={s.sheetBtnTxt}>Add to Library</Text>}
+                </TouchableOpacity>
+              </View>
+            )}
+        </ScrollView>
+      )}
     </View>
   );
 }
@@ -192,6 +244,13 @@ const s = StyleSheet.create({
     paddingHorizontal: SP.lg,
     justifyContent: 'center',
   },
+  hint: {
+    fontSize: 12,
+    color: DS.ink500,
+    marginTop: SP.sm,
+    marginHorizontal: SP.md,
+    fontStyle: 'italic',
+  },
   result: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -221,21 +280,50 @@ const s = StyleSheet.create({
     padding: SP.xxxl + SP.sm,
     fontSize: 14,
   },
-  overlay: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    backgroundColor: 'rgba(255,255,255,0.85)',
+  backRow: {
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    zIndex: 10,
+    gap: SP.xs,
+    marginBottom: SP.lg,
   },
-  overlayText: {
-    marginTop: SP.md,
+  backTxt: {
     color: DS.blue600,
     fontWeight: '600',
     fontSize: 14,
+  },
+  confirmName: {
+    fontSize: 20,
+    fontWeight: '700',
+    color: DS.ink900,
+  },
+  confirmMeta: {
+    fontSize: 13,
+    color: DS.ink600,
+    marginTop: SP.xs,
+  },
+  confirmDesc: {
+    fontSize: 13,
+    color: DS.ink600,
+    marginTop: SP.md,
+    lineHeight: 19,
+  },
+  label: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: DS.ink600,
+    marginBottom: SP.xs,
+    letterSpacing: 0.4,
+    textTransform: 'uppercase',
+  },
+  sheetBtn: {
+    backgroundColor: DS.blue600,
+    borderRadius: R.md,
+    padding: SP.lg,
+    alignItems: 'center',
+  },
+  sheetBtnTxt: {
+    color: '#fff',
+    fontWeight: '700',
+    fontSize: 15,
   },
 });
