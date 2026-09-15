@@ -884,7 +884,7 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
 
       {/* ── Add Game modal ─────────────────────────────────────────────────── */}
       <Modal visible={addOpen} transparent animationType="slide" onRequestClose={() => setAddOpen(false)} accessibilityViewIsModal={true}>
-        <KeyboardAvoidingView style={s.modalRoot} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+        <KeyboardAvoidingView style={s.modalRoot} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <Pressable style={s.overlay} onPress={() => setAddOpen(false)} />
         <View style={s.sheet}>
           <View style={s.grabHandle} />
@@ -1234,10 +1234,11 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
 
       {/* Sync with BGG modal */}
       <Modal visible={settingsOpen} transparent animationType="slide" onRequestClose={() => setSettingsOpen(false)} accessibilityViewIsModal={true}>
-        <KeyboardAvoidingView style={s.modalRoot} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+        <KeyboardAvoidingView style={s.modalRoot} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <Pressable style={s.overlay} onPress={() => setSettingsOpen(false)} />
         <View style={s.sheet}>
           <View style={s.grabHandle} />
+          <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
           <Text style={s.sheetTitle}>Sync with BGG</Text>
           <Text style={s.settingsHint}>Syncing imports your full BoardGameGeek collection — owned games, wishlist, and for-trade items.</Text>
           <Text style={s.label}>BGG Username</Text>
@@ -1265,6 +1266,7 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
           <TouchableOpacity style={s.sheetBtn} onPress={syncNow} disabled={syncing}>
             {syncing ? <ActivityIndicator color="#fff" /> : <Text style={s.sheetBtnTxt}>Sync Now</Text>}
           </TouchableOpacity>
+          </ScrollView>
         </View>
         </KeyboardAvoidingView>
       </Modal>
