@@ -1,8 +1,10 @@
 import { useCallback, useState, useEffect, useMemo } from 'react';
 import { useTheme, type Palette } from '../../lib/theme';
-import { View, Text, FlatList, TouchableOpacity, StyleSheet, Modal, TextInput, Alert, Pressable, RefreshControl, KeyboardAvoidingView, Platform } from 'react-native';
+import { View, Text, FlatList, TouchableOpacity, StyleSheet, Modal, TextInput, Alert, Pressable, RefreshControl, KeyboardAvoidingView, Platform, ActivityIndicator } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as db from '../../lib/db';
+import * as bgg from '../../lib/bgg';
+import { loadSettings } from '../../lib/settings';
 import type { User } from '../../lib/types';
 import ScreenHeader from '../../components/ScreenHeader';
 import FirstVisitHint from '../../components/FirstVisitHint';
@@ -42,13 +44,67 @@ export default function Members({ isActive = true }: { isActive?: boolean }) {
   const [last, setLast]             = useState('');
   const [refreshing, setRefreshing] = useState(false);
 
+  // Optional BGG import when adding a friend — lets the friend's collection
+  // be browsed and copied from without them needing the app themselves.
+  const [bggUsername, setBggUsername]           = useState('');
+  const [importCollection, setImportCollection] = useState(false);
+  const [importMessage, setImportMessage]       = useState('');
+
   const load = useCallback(() => setUsers(db.listUsers()), []);
   useEffect(() => { if (isActive) load(); }, [isActive]);
 
-  const add = () => {
+  const add = async () => {
     if (!first.trim() || !last.trim()) { Alert.alert('Both names required'); return; }
-    db.addUser(first.trim(), last.trim());
-    setFirst(''); setLast('');
+    const uid = db.addUser(first.trim(), last.trim());
+    const username = bggUsername.trim();
+    if (importCollection && username) {
+      setImportMessage('Connecting to BGG…');
+      try {
+        const settings = await loadSettings();
+        const collection = await bgg.fetchCollection(
+          username,
+          settings.bgg_token || undefined,
+          (done, total) => setImportMessage(`Fetching details ${done} of ${total}…`),
+        );
+        let saved = 0;
+        const total = collection.length;
+        for (const g of collection) {
+          saved++;
+          if (saved === 1 || saved % 10 === 0 || saved === total) {
+            setImportMessage(`Saving ${saved} of ${total} games…`);
+          }
+          db.upsertGame({
+            bgg_id: g.bgg_id, name: g.name, year: g.year,
+            image_url: g.image_url, thumbnail_url: g.thumbnail_url,
+            min_players: g.min_players, max_players: g.max_players,
+            min_playtime: g.min_playtime, max_playtime: g.max_playtime,
+            playing_time: g.playing_time, weight: g.weight, avg_rating: g.avg_rating,
+            description: g.description,
+            categories: g.categories?.join(', '), mechanics: g.mechanics?.join(', '),
+            designers: g.designers?.join(', '), publishers: g.publishers?.join(', '),
+            is_cooperative: bgg.deriveCooperative(g.mechanics),
+            base_game_id: g.base_game_id, base_game_name: g.base_game_name,
+            // BGG collection status, when known, determines real ownership;
+            // unknown status defaults to owned (matches runBggSync).
+            own: (g.bgg_status == null || g.bgg_status === 'own') ? 1 : 0,
+            bgg_status: g.bgg_status,
+            is_expansion: g.is_expansion ? 1 : 0,
+          });
+        }
+        // Link every synced game (owned, wishlist, for-trade, etc.) to this
+        // collection, then claim it for the friend just added.
+        const cid = db.getOrCreateCollection(username, username);
+        db.replaceCollectionGames(cid, collection.map(g => g.bgg_id));
+        db.claimCollection(cid, uid);
+      } catch (e: any) {
+        // The friend is still added even if the import fails — surface the
+        // import error separately rather than rolling back addUser.
+        Alert.alert('Import failed', e.message ?? String(e));
+      } finally {
+        setImportMessage('');
+      }
+    }
+    setFirst(''); setLast(''); setBggUsername(''); setImportCollection(false);
     setModalOpen(false);
     load();
   };
@@ -113,9 +169,38 @@ export default function Members({ isActive = true }: { isActive?: boolean }) {
             <Text style={s.label}>First Name</Text>
             <TextInput style={s.input} placeholder="e.g. Jane" value={first} onChangeText={setFirst} autoFocus />
             <Text style={s.label}>Last Name</Text>
-            <TextInput style={s.input} placeholder="e.g. Smith" value={last} onChangeText={setLast} returnKeyType="done" onSubmitEditing={add} />
-            <TouchableOpacity style={s.sheetBtn} onPress={add}>
-              <Text style={s.sheetBtnTxt}>Add</Text>
+            <TextInput style={s.input} placeholder="e.g. Smith" value={last} onChangeText={setLast} returnKeyType="done" onSubmitEditing={add} editable={!importMessage} />
+
+            <Text style={s.hint}>Optional — import their BoardGameGeek collection so you can browse it and add games to your own library.</Text>
+            <Text style={s.label}>BGG Username (optional)</Text>
+            <TextInput style={s.input} placeholder="e.g. friendname" value={bggUsername} onChangeText={setBggUsername} autoCapitalize="none" autoCorrect={false} editable={!importMessage} />
+            <TouchableOpacity
+              style={s.checkRow}
+              onPress={() => setImportCollection(v => !v)}
+              disabled={!bggUsername.trim() || !!importMessage}
+              accessibilityRole="checkbox"
+              accessibilityLabel="Import their collection"
+              accessibilityState={{ checked: importCollection, disabled: !bggUsername.trim() }}
+            >
+              <Ionicons
+                name={importCollection && bggUsername.trim() ? 'checkbox' : 'square-outline'}
+                size={20}
+                color={bggUsername.trim() ? DS.blue600 : DS.ink500}
+              />
+              <Text style={[s.checkTxt, !bggUsername.trim() && { color: DS.ink500 }]}>Import their collection</Text>
+            </TouchableOpacity>
+
+            {importMessage ? (
+              <View style={s.importRow}>
+                <ActivityIndicator size="small" color={DS.blue600} />
+                <Text style={s.importTxt}>{importMessage}</Text>
+              </View>
+            ) : null}
+
+            <TouchableOpacity style={s.sheetBtn} onPress={add} disabled={!!importMessage}>
+              {importMessage
+                ? <ActivityIndicator color="#fff" />
+                : <Text style={s.sheetBtnTxt}>Add</Text>}
             </TouchableOpacity>
           </View>
         </KeyboardAvoidingView>
@@ -142,6 +227,10 @@ const makeStyles = (DS: Palette) => StyleSheet.create({
   hint:         { fontSize: 12, color: DS.ink500, marginBottom: SP.xs, fontStyle: 'italic' },
   label:        { fontSize: 12, fontWeight: '700', color: DS.ink600, marginBottom: SP.xs, letterSpacing: 0.4, textTransform: 'uppercase' },
   input:        { borderWidth: 1, borderColor: DS.line200, borderRadius: R.md, padding: SP.md, fontSize: 15, marginBottom: SP.md, color: DS.ink900, backgroundColor: DS.surface },
+  checkRow:     { flexDirection: 'row', alignItems: 'center', gap: SP.sm, paddingVertical: SP.sm, marginBottom: SP.sm },
+  checkTxt:     { fontSize: 14, color: DS.ink900 },
+  importRow:    { flexDirection: 'row', alignItems: 'center', gap: SP.sm, marginBottom: SP.md },
+  importTxt:    { fontSize: 13, color: DS.ink600 },
   sheetBtn:     { backgroundColor: DS.blue600, borderRadius: R.md, padding: SP.lg, alignItems: 'center', marginTop: SP.xs },
   sheetBtnTxt:  { color: '#fff', fontWeight: '700', fontSize: 15 },
 });

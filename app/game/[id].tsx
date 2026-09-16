@@ -1,17 +1,18 @@
 import { useCallback, useState, useMemo } from 'react';
 import { useTheme, type Palette } from '../../lib/theme';
-import { View, Text, ScrollView, Image, TouchableOpacity, StyleSheet, Alert, Modal, TextInput, Pressable, KeyboardAvoidingView, Platform } from 'react-native';
+import { View, Text, ScrollView, Image, TouchableOpacity, StyleSheet, Alert, Modal, TextInput, Pressable, KeyboardAvoidingView, Platform, ActivityIndicator } from 'react-native';
 import { useLocalSearchParams, router, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import * as db from '../../lib/db';
-import { decodeEntities, STATUS_FLAGS, STATUS_LABELS, STATUS_COLORS } from '../../lib/bgg';
+import { decodeEntities, STATUS_FLAGS, STATUS_LABELS, STATUS_COLORS, type BggStatus } from '../../lib/bgg';
 import { loadSettings } from '../../lib/settings';
 import type { Game, Loan, User } from '../../lib/types';
 import { formatDateUS } from '../../lib/format';
 import PlayerPicker from '../../components/PlayerPicker';
 import WinnerPicker from '../../components/WinnerPicker';
 import DateInput from '../../components/DateInput';
+import StatusPicker from '../../components/StatusPicker';
 
 // Design tokens
 const DS = {
@@ -89,6 +90,13 @@ export default function GameDetail() {
   const [editStatus, setEditStatus]   = useState<string>('own');
   const [expansions, setExpansions]   = useState<Game[]>([]);
 
+  // "Add to My Collection" — copies a friend's (claimed-collection) game into
+  // an independent row of your own, unaffiliated with any collection.
+  const [inFriendCollection, setInFriendCollection] = useState(false);
+  const [copyOpen, setCopyOpen]       = useState(false);
+  const [copyStatus, setCopyStatus]   = useState<BggStatus>('own');
+  const [copySaving, setCopySaving]   = useState(false);
+
   const load = useCallback(() => {
     const g = db.getGame(bggId);
     if (g) {
@@ -101,6 +109,12 @@ export default function GameDetail() {
     setLoan(db.openLoanForGame(bggId));
     const us = db.listUsers();
     setUsers(us);
+    // Does this game belong to a friend's claimed collection? If so, offer to
+    // copy it into an independent row of your own.
+    const claimedCollectionIds = new Set(
+      db.listCollections().filter(c => c.owner_user_id != null).map(c => c.id));
+    const gameCollections = db.gameCollectionMap()[bggId] ?? [];
+    setInFriendCollection(gameCollections.some(cid => claimedCollectionIds.has(cid)));
     // Members who may borrow this game (owners of a claimed collection that
     // contains it, plus members who claimed nothing).
     setAllowedIds(db.membersAllowedToCheckout(bggId, us));
@@ -204,6 +218,45 @@ export default function GameDetail() {
     );
     setEditOpen(false);
     load();
+  };
+
+  const openCopyToMine = () => {
+    setCopyStatus('own');
+    setCopyOpen(true);
+  };
+
+  const confirmCopyToMine = () => {
+    if (!game) return;
+    setCopySaving(true);
+    try {
+      // A brand-new, fully independent row — never linked to any
+      // game_collections entry, so a later re-sync of the friend's
+      // collection can never touch it.
+      db.upsertGame({
+        bgg_id: -Date.now(),
+        name: game.name, year: game.year,
+        image_url: game.image_url, thumbnail_url: game.thumbnail_url,
+        min_players: game.min_players, max_players: game.max_players,
+        min_playtime: game.min_playtime, max_playtime: game.max_playtime,
+        playing_time: game.playing_time, min_age: game.min_age,
+        weight: game.weight, avg_rating: game.avg_rating,
+        description: game.description,
+        categories: game.categories, mechanics: game.mechanics,
+        designers: game.designers, publishers: game.publishers,
+        best_players: game.best_players,
+        is_expansion: game.is_expansion,
+        is_cooperative: game.is_cooperative,
+        base_game_id: game.base_game_id, base_game_name: game.base_game_name,
+        own: copyStatus === 'own' ? 1 : 0,
+        bgg_status: copyStatus,
+      });
+      setCopyOpen(false);
+      Alert.alert('Added!', `"${game.name}" added to your library.`);
+    } catch (e: any) {
+      Alert.alert('Error', e.message ?? String(e));
+    } finally {
+      setCopySaving(false);
+    }
   };
 
   // Status badge data
@@ -320,6 +373,12 @@ export default function GameDetail() {
             <Ionicons name="pencil-outline" size={18} color={DS.ink900} />
             <Text style={s.actionTxtOutline}>Edit</Text>
           </TouchableOpacity>
+          {inFriendCollection ? (
+            <TouchableOpacity style={s.actionBtnOutline} onPress={openCopyToMine} accessibilityRole="button" accessibilityLabel="Add to my collection">
+              <Ionicons name="add-circle-outline" size={18} color={DS.ink900} />
+              <Text style={s.actionTxtOutline}>Add to My Collection</Text>
+            </TouchableOpacity>
+          ) : null}
         </View>
 
         {/* Tags */}
@@ -510,6 +569,25 @@ export default function GameDetail() {
               </TouchableOpacity>
             </View>
           </ScrollView>
+        </View>
+        </KeyboardAvoidingView>
+      </Modal>
+
+      {/* Add to My Collection sheet */}
+      <Modal visible={copyOpen} transparent animationType="slide" onRequestClose={() => setCopyOpen(false)} accessibilityViewIsModal={true}>
+        <KeyboardAvoidingView style={s.modalRoot} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+        <Pressable style={s.overlay} onPress={() => setCopyOpen(false)} />
+        <View style={s.sheet}>
+          <View style={s.sheetGrab} />
+          <Text style={s.sheetTitle}>Add to My Collection — {game.name}</Text>
+          <Text style={s.body}>This adds a separate copy to your own library — it won't be affected if they re-sync their collection.</Text>
+          <Text style={[s.label, { marginTop: SP.md }]}>Status</Text>
+          <StatusPicker value={copyStatus} onChange={setCopyStatus} />
+          <TouchableOpacity style={[s.sheetBtn, { marginTop: SP.md }]} onPress={confirmCopyToMine} disabled={copySaving}>
+            {copySaving
+              ? <ActivityIndicator color="#fff" />
+              : <Text style={s.sheetBtnTxt}>Add to My Collection</Text>}
+          </TouchableOpacity>
         </View>
         </KeyboardAvoidingView>
       </Modal>
