@@ -164,7 +164,10 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
   // BGG collection status — drives the DB query itself (non-owned games
   // aren't loaded at all otherwise), unlike the other filters above which
   // filter the already-loaded `games` array client-side.
-  const [fCollectionStatus, setFCollectionStatus] = useState<string>('owned');
+  // Multi-select: any combination of 'owned' + the real BGG statuses, or
+  // just ['all']. Empty is never a valid state — toggling off the last
+  // selection falls back to the default ['owned'].
+  const [fCollectionStatus, setFCollectionStatus] = useState<string[]>(['owned']);
 
   // Multi-collection
   const [collections, setCollections]           = useState<db.Collection[]>([]);
@@ -222,8 +225,7 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
   // Separate loans/counts from games so loan changes never re-mount image components
   const loadGames = useCallback((q = search) => {
     // Decode HTML entities left by older imports (e.g. Aeon&#039;s End)
-    const statusParam = fCollectionStatus === 'owned' ? undefined : fCollectionStatus;
-    setGames(db.listGames(q, true, statusParam).map(g => ({ ...g, name: bgg.decodeEntities(g.name) ?? g.name })));
+    setGames(db.listGames(q, true, fCollectionStatus).map(g => ({ ...g, name: bgg.decodeEntities(g.name) ?? g.name })));
   }, [search, fCollectionStatus]);
 
   const loadLoans = useCallback(() => {
@@ -586,14 +588,14 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
   const activeFilterCount = [
     fPlayers !== 'Any', fBestAt !== 'Any', fTime !== 'Any', fComplexity !== 'Any',
     fTag !== 'Any', !fShowExpansions, fHasInsert, fCoop !== 'Any',
-    fCollectionStatus !== 'owned',
+    !(fCollectionStatus.length === 1 && fCollectionStatus[0] === 'owned'),
   ].filter(Boolean).length;
 
   const resetFilters = () => {
     setFPlayers('Any'); setFExactPlayers(false); setFBestAt('Any');
     setFTime('Any'); setFComplexity('Any'); setFTag('Any');
     setFShowExpansions(true); setFHasInsert(false); setFCoop('Any');
-    setFCollectionStatus('owned');
+    setFCollectionStatus(['owned']);
   };
 
   const matchesCoop = (g: Game, mode: 'Any' | 'coop' | 'competitive'): boolean => {
@@ -1138,27 +1140,39 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
               ))}
             </View>
 
-            <Text style={s.rndLabel}>Collection</Text>
+            <Text style={s.rndLabel}>Collection (tap to select any combination)</Text>
             <View style={s.rndChipRow}>
-              {/* 'owned'/'all' are synthetic filter values (not real BGG
+              {/* Multi-select: tapping toggles a status in/out. 'All' is
+                  exclusive with everything else (picking it clears the rest;
+                  picking anything else while 'All' is active clears 'All').
+                  'owned'/'all' are synthetic filter values (not real BGG
                   statuses) and keep the generic chip look; every real status
                   gets its own color here too, matching the badges and the
                   add/edit StatusPicker. */}
               {COLLECTION_STATUS_OPTIONS.map(([val, lab]) => {
                 const c = (bgg.STATUS_COLORS as Partial<Record<string, { bg: string; text: string }>>)[val];
-                const active = fCollectionStatus === val;
+                const active = fCollectionStatus.includes(val);
+                const toggle = () => setFCollectionStatus(prev => {
+                  if (val === 'all') return ['all'];
+                  const withoutAll = prev.filter(v => v !== 'all');
+                  if (withoutAll.includes(val)) {
+                    const next = withoutAll.filter(v => v !== val);
+                    return next.length ? next : ['owned'];
+                  }
+                  return [...withoutAll, val];
+                });
                 return (
                   <TouchableOpacity
                     key={val}
                     style={c
                       ? [s.filterChip, { backgroundColor: c.bg, borderColor: active ? c.text : c.bg }]
                       : [s.filterChip, active && s.filterChipActive]}
-                    onPress={() => setFCollectionStatus(val)}
-                    accessibilityRole="button"
+                    onPress={toggle}
+                    accessibilityRole="checkbox"
                     accessibilityLabel={`Collection: ${lab}`}
-                    accessibilityState={{ selected: active }}
+                    accessibilityState={{ checked: active }}
                   >
-                    <Text style={c ? [s.filterChipTxt, { color: c.text }] : [s.filterChipTxt, active && s.filterChipTxtActive]}>{lab}</Text>
+                    <Text style={c ? [s.filterChipTxt, { color: c.text }] : [s.filterChipTxt, active && s.filterChipTxtActive]}>{active ? '✓ ' : ''}{lab}</Text>
                   </TouchableOpacity>
                 );
               })}

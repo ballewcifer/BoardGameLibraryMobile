@@ -197,15 +197,29 @@ const NAME_SORT_KEY = `CASE
  *   a bgg.BggStatus value (e.g. 'wishlist', 'fortrade') — only games
  *   currently tagged with that BGG collection status.
  */
-export function listGames(search = '', ownedOnly = true, status?: string): Game[] {
+// `status` accepts a single value (back-compat) or an array for a multi-
+// select filter (e.g. ['wishlist', 'fortrade'] — match any of them).
+// 'owned' means own = 1 (the authoritative ownership flag — works even for
+// legacy rows with no bgg_status set); 'all' means no status filtering at
+// all, and overrides every other value if present alongside them.
+export function listGames(search = '', ownedOnly = true, status?: string | string[]): Game[] {
   const db = getDb();
+  const statuses = status == null ? [] : (Array.isArray(status) ? status : [status]);
   let where = ownedOnly ? 'own = 1' : '1';
   const params: any[] = [];
-  if (status === 'all') {
-    where = '1';
-  } else if (status) {
-    where = 'bgg_status = ?';
-    params.push(status);
+  if (statuses.length) {
+    if (statuses.includes('all')) {
+      where = '1';
+    } else {
+      const conditions: string[] = [];
+      if (statuses.includes('owned')) conditions.push('own = 1');
+      const flags = statuses.filter(s => s !== 'owned' && s !== 'all');
+      if (flags.length) {
+        conditions.push(`bgg_status IN (${flags.map(() => '?').join(',')})`);
+        params.push(...flags);
+      }
+      where = conditions.length ? conditions.join(' OR ') : (ownedOnly ? 'own = 1' : '1');
+    }
   }
   if (search) {
     return db.getAllSync<Game>(
