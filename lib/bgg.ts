@@ -153,6 +153,24 @@ export const STATUS_LABELS: Record<BggStatus, string> = {
   want: 'Want',
 };
 
+// Badge colors for each non-"own" status, so they visually stand apart from
+// each other and from the Available/Out/Overdue loan badge (green/amber/
+// red) an owned game gets instead. Fixed across all UI color themes, same
+// as the app's other status colors (see lib/theme.ts's NEUTRALS comment) —
+// these aren't part of the swappable navy/blue brand palette.
+// 'own' is included only for type completeness; it's never used for a badge
+// (owned games use the loan-status badge system instead).
+export const STATUS_COLORS: Record<BggStatus, { bg: string; text: string }> = {
+  own:        { bg: '#E6F4EA', text: '#1E6E32' },
+  wishlist:   { bg: '#F3E8FF', text: '#6D28D9' }, // purple
+  fortrade:   { bg: '#CCFBF1', text: '#0F766E' }, // teal
+  preordered: { bg: '#E0E7FF', text: '#4338CA' }, // indigo
+  wanttobuy:  { bg: '#FCE7F3', text: '#BE185D' }, // pink
+  wanttoplay: { bg: '#CFFAFE', text: '#0E7490' }, // cyan
+  prevowned:  { bg: '#F1F5F9', text: '#475569' }, // slate
+  want:       { bg: '#FFEDD5', text: '#C2410C' }, // orange
+};
+
 function resolveStatus(flags: Partial<Record<BggStatus, boolean>>): BggStatus | undefined {
   return STATUS_FLAGS.find(f => flags[f]);
 }

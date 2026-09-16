@@ -5,7 +5,7 @@ import { useLocalSearchParams, router, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import * as db from '../../lib/db';
-import { decodeEntities, STATUS_FLAGS, STATUS_LABELS } from '../../lib/bgg';
+import { decodeEntities, STATUS_FLAGS, STATUS_LABELS, STATUS_COLORS } from '../../lib/bgg';
 import { loadSettings } from '../../lib/settings';
 import type { Game, Loan, User } from '../../lib/types';
 import { formatDateUS } from '../../lib/format';
@@ -252,9 +252,6 @@ export default function GameDetail() {
             </Text>
             {game.avg_rating ? <Text style={s.meta}>BGG ★ {game.avg_rating.toFixed(1)}</Text> : null}
             {game.designers ? <Text style={s.meta}>By {game.designers}</Text> : null}
-            {game.bgg_status && game.bgg_status !== 'own' ? (
-              <Text style={s.meta}>{STATUS_LABELS[game.bgg_status as keyof typeof STATUS_LABELS] ?? game.bgg_status}</Text>
-            ) : null}
             {game.base_game_id ? (
               db.getGame(game.base_game_id) ? (
                 <TouchableOpacity onPress={() => router.push(`/game/${game.base_game_id}`)} accessibilityRole="link" accessibilityLabel={`Expansion for ${game.base_game_name}, open base game`}>
@@ -267,16 +264,27 @@ export default function GameDetail() {
           </View>
         </View>
 
-        {/* Status banner — dot + word + bg */}
-        <View style={[s.banner, { backgroundColor: statusBadge.bg }]}>
-          <View style={[s.statusDot, { backgroundColor: statusBadge.dot }]} />
-          <Text style={[s.bannerTxt, { color: statusBadge.text }]}>{statusBadge.label}</Text>
-          {loan && <Text style={[s.bannerSub, { color: statusBadge.text }]}>{`since ${formatDateUS(loan.checked_out_at)}`}</Text>}
-        </View>
+        {/* Status banner — dot + word + bg. Owned games get the loan-based
+            Available/Out/Overdue banner; every other BGG status (Wishlist,
+            For Trade, ...) gets its own colored banner instead, so the
+            different statuses stand apart at a glance. */}
+        {game.own === 1 ? (
+          <View style={[s.banner, { backgroundColor: statusBadge.bg }]}>
+            <View style={[s.statusDot, { backgroundColor: statusBadge.dot }]} />
+            <Text style={[s.bannerTxt, { color: statusBadge.text }]}>{statusBadge.label}</Text>
+            {loan && <Text style={[s.bannerSub, { color: statusBadge.text }]}>{`since ${formatDateUS(loan.checked_out_at)}`}</Text>}
+          </View>
+        ) : game.bgg_status ? (
+          <View style={[s.banner, { backgroundColor: STATUS_COLORS[game.bgg_status as keyof typeof STATUS_COLORS].bg }]}>
+            <Text style={[s.bannerTxt, { color: STATUS_COLORS[game.bgg_status as keyof typeof STATUS_COLORS].text }]}>
+              {STATUS_LABELS[game.bgg_status as keyof typeof STATUS_LABELS] ?? game.bgg_status}
+            </Text>
+          </View>
+        ) : null}
 
         {/* Actions */}
         <View style={s.actions}>
-          {loan
+          {game.own !== 1 ? null : loan
             ? <TouchableOpacity style={s.actionBtnOutline} onPress={checkIn} accessibilityRole="button" accessibilityLabel={`Check in ${game.name}`}>
                 <Ionicons name="return-down-back" size={18} color={DS.ink900} />
                 <Text style={s.actionTxtOutline}>Check In</Text>
@@ -474,18 +482,24 @@ export default function GameDetail() {
             </View>
             <Text style={s.label}>Collection</Text>
             <View style={s.coopRow}>
-              {(['own', ...STATUS_FLAGS.filter(f => f !== 'own')] as const).map(val => (
-                <TouchableOpacity
-                  key={val}
-                  style={[s.coopChip, editStatus === val && s.coopChipActive]}
-                  onPress={() => setEditStatus(val)}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: editStatus === val }}
-                  accessibilityLabel={STATUS_LABELS[val]}
-                >
-                  <Text style={[s.coopChipTxt, editStatus === val && s.coopChipTxtActive]}>{STATUS_LABELS[val]}</Text>
-                </TouchableOpacity>
-              ))}
+              {/* Every status gets its own color here too, matching the
+                  read-only badges and the add-game StatusPicker. */}
+              {(['own', ...STATUS_FLAGS.filter(f => f !== 'own')] as const).map(val => {
+                const c = STATUS_COLORS[val];
+                const active = editStatus === val;
+                return (
+                  <TouchableOpacity
+                    key={val}
+                    style={[s.coopChip, { backgroundColor: c.bg, borderColor: active ? c.text : 'transparent' }]}
+                    onPress={() => setEditStatus(val)}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: active }}
+                    accessibilityLabel={STATUS_LABELS[val]}
+                  >
+                    <Text style={[s.coopChipTxt, { color: c.text }, active && s.coopChipTxtActive]}>{STATUS_LABELS[val]}</Text>
+                  </TouchableOpacity>
+                );
+              })}
             </View>
             <View style={s.btnRow}>
               <TouchableOpacity style={s.cancelBtn} onPress={() => setEditOpen(false)}>

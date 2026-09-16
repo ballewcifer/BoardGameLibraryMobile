@@ -134,6 +134,14 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
   // screen widens instead, keeping each card close to its natural size.
   const { width: winWidth, height: winHeight } = useWindowDimensions();
   const numColumns = useMemo(() => Math.max(2, Math.min(6, Math.round(winWidth / 170))), [winWidth]);
+  // Exact pixel width per card — NOT a percentage, and NOT flex:1 on the card
+  // itself. A percentage (or flex:1 on a partially-filled row) doesn't
+  // subtract the gap the same way a full row does, so it either overflows a
+  // full row or, with flex:1, stretches a lone item to fill the whole row.
+  // This stays constant per column regardless of how many items are actually
+  // in a given row. Matches the grid's own horizontal padding (SP.sm on each
+  // side) and columnWrapperStyle gap (SP.sm between columns).
+  const cardWidth = useMemo(() => (winWidth - SP.sm * (numColumns + 1)) / numColumns, [winWidth, numColumns]);
   const [games, setGames]           = useState<Game[]>([]);
   const [totalGames, setTotalGames] = useState(0);
   const [openLoans, setOpenLoans]   = useState<Record<number, Loan>>({});
@@ -426,7 +434,7 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
   const pickRandom = () => {
     const lim = rndTime === 'Any' ? null : parseInt(rndTime, 10);
     const pool = db.listGames('').filter(g => {
-      if (rndAvailable && openLoans[g.bgg_id]) return false;
+      if (rndAvailable && (g.own !== 1 || openLoans[g.bgg_id])) return false;
       if (!collectionPass(g)) return false;
       if (rndPlayers !== 'Any') {
         const mn = g.min_players, mx = g.max_players;
@@ -596,7 +604,8 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
 
   const filtered = games.filter(g => {
     if (filter === 'favs' && !g.is_favorite) return false;
-    if (filter === 'available' && openLoans[g.bgg_id]) return false;
+    // Only owned games are ever loanable, so only they can be "Available".
+    if (filter === 'available' && (g.own !== 1 || openLoans[g.bgg_id])) return false;
     if (filter === 'out' && !openLoans[g.bgg_id]) return false;
     if (!fShowExpansions && g.is_expansion) return false;
     if (fHasInsert && !g.has_insert) return false;
@@ -774,7 +783,7 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
           const isSelected = !!selectedIds[g.bgg_id];
           return (
             <TouchableOpacity
-              style={[s.card, isSelected && s.cardSelected]}
+              style={[s.card, { width: cardWidth }, isSelected && s.cardSelected]}
               onPress={() => selectMode ? toggleSelected(g.bgg_id) : router.push(`/game/${g.bgg_id}`)}
               onLongPress={() => selectMode ? toggleSelected(g.bgg_id) : enterSelectMode(g.bgg_id)}
               accessibilityRole="button"
@@ -796,11 +805,22 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
                 {uri ? <GameThumb uri={uri} /> : <Text style={s.imgPlaceholder}>🎲</Text>}
               </View>
               <View style={s.cardBody}>
-                {/* Status badge above title */}
-                <View style={[s.badge, badgeContainerStyle]}>
-                  <View style={[s.badgeDot, badgeDotStyle]} />
-                  <Text style={[s.badgeTxt, badgeTextStyle]}>{badgeLabel}</Text>
-                </View>
+                {/* Status badge above title — only owned games are loanable,
+                    so only they get an Available/Out/Overdue tag; every other
+                    BGG status (Wishlist, For Trade, ...) gets its own colored
+                    tag instead, so the different statuses stand apart. */}
+                {g.own === 1 ? (
+                  <View style={[s.badge, badgeContainerStyle]}>
+                    <View style={[s.badgeDot, badgeDotStyle]} />
+                    <Text style={[s.badgeTxt, badgeTextStyle]}>{badgeLabel}</Text>
+                  </View>
+                ) : g.bgg_status ? (
+                  <View style={[s.badge, { backgroundColor: bgg.STATUS_COLORS[g.bgg_status as bgg.BggStatus].bg }]}>
+                    <Text style={[s.badgeTxt, { color: bgg.STATUS_COLORS[g.bgg_status as bgg.BggStatus].text }]}>
+                      {bgg.STATUS_LABELS[g.bgg_status as bgg.BggStatus] ?? g.bgg_status}
+                    </Text>
+                  </View>
+                ) : null}
                 <Text style={s.cardName} numberOfLines={2}>{g.name}</Text>
                 <Text style={s.cardMeta}>
                   {[g.year, g.min_players && g.max_players ? `${g.min_players}–${g.max_players}p` : null, g.playing_time ? `${g.playing_time}m` : null].filter(Boolean).join(' · ')}
@@ -1120,11 +1140,28 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
 
             <Text style={s.rndLabel}>Collection</Text>
             <View style={s.rndChipRow}>
-              {COLLECTION_STATUS_OPTIONS.map(([val, lab]) => (
-                <TouchableOpacity key={val} style={[s.filterChip, fCollectionStatus === val && s.filterChipActive]} onPress={() => setFCollectionStatus(val)} accessibilityRole="button" accessibilityLabel={`Collection: ${lab}`} accessibilityState={{ selected: fCollectionStatus === val }}>
-                  <Text style={[s.filterChipTxt, fCollectionStatus === val && s.filterChipTxtActive]}>{lab}</Text>
-                </TouchableOpacity>
-              ))}
+              {/* 'owned'/'all' are synthetic filter values (not real BGG
+                  statuses) and keep the generic chip look; every real status
+                  gets its own color here too, matching the badges and the
+                  add/edit StatusPicker. */}
+              {COLLECTION_STATUS_OPTIONS.map(([val, lab]) => {
+                const c = (bgg.STATUS_COLORS as Partial<Record<string, { bg: string; text: string }>>)[val];
+                const active = fCollectionStatus === val;
+                return (
+                  <TouchableOpacity
+                    key={val}
+                    style={c
+                      ? [s.filterChip, { backgroundColor: c.bg, borderColor: active ? c.text : c.bg }]
+                      : [s.filterChip, active && s.filterChipActive]}
+                    onPress={() => setFCollectionStatus(val)}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Collection: ${lab}`}
+                    accessibilityState={{ selected: active }}
+                  >
+                    <Text style={c ? [s.filterChipTxt, { color: c.text }] : [s.filterChipTxt, active && s.filterChipTxtActive]}>{lab}</Text>
+                  </TouchableOpacity>
+                );
+              })}
             </View>
 
             {allTags.length ? (
@@ -1341,7 +1378,12 @@ const makeStyles = (DS: Palette) => StyleSheet.create({
   vsLabel:        { fontSize: 12, color: DS.ink500, alignSelf: 'center', marginRight: SP.xs },
 
   // Game card
-  card:    { flex: 1, backgroundColor: DS.surface, borderRadius: R.lg, borderWidth: 1, borderColor: DS.line200, overflow: 'hidden', shadowColor: 'rgba(16,32,47,0.08)', shadowOpacity: 1, shadowOffset: { width: 0, height: 1 }, shadowRadius: 3, elevation: 2 },
+  // No flex:1 here on purpose — with FlatList's numColumns, a flex:1 item
+  // stretches to fill its whole row, which is only right when every row is
+  // fully populated. A partially-filled row (most visibly a single result)
+  // would then render full-width instead of one column wide. Width is set
+  // explicitly per-card instead, from numColumns, in renderItem below.
+  card:    { backgroundColor: DS.surface, borderRadius: R.lg, borderWidth: 1, borderColor: DS.line200, overflow: 'hidden', shadowColor: 'rgba(16,32,47,0.08)', shadowOpacity: 1, shadowOffset: { width: 0, height: 1 }, shadowRadius: 3, elevation: 2 },
   cardSelected: { borderColor: DS.blue600, borderWidth: 2 },
   selectCheck: { position: 'absolute', top: SP.xs, left: SP.xs, zIndex: 2, backgroundColor: 'rgba(11,26,42,0.35)', borderRadius: R.pill },
   imgBox:  { aspectRatio: 1, backgroundColor: DS.line100, justifyContent: 'center', alignItems: 'center' },

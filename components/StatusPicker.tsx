@@ -8,7 +8,7 @@
 import { useMemo } from 'react';
 import { ScrollView, TouchableOpacity, Text, StyleSheet } from 'react-native';
 import { useTheme, type Palette } from '../lib/theme';
-import { STATUS_FLAGS, STATUS_LABELS, type BggStatus } from '../lib/bgg';
+import { STATUS_FLAGS, STATUS_LABELS, STATUS_COLORS, type BggStatus } from '../lib/bgg';
 
 const SP = { xs: 4, sm: 8, md: 12, lg: 16, xl: 20, xxl: 24, xxxl: 32 };
 const R  = { sm: 6, md: 10, lg: 14, pill: 999 };
@@ -23,26 +23,32 @@ export default function StatusPicker({ value, onChange }: Props) {
   const s  = useMemo(() => makeStyles(DS), [DS]);
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.scroll}>
-      {STATUS_FLAGS.map(flag => (
-        <TouchableOpacity
-          key={flag}
-          style={[s.chip, value === flag && s.chipActive]}
-          onPress={() => onChange(flag)}
-          accessibilityRole="button"
-          accessibilityLabel={STATUS_LABELS[flag]}
-          accessibilityState={{ selected: value === flag }}
-        >
-          <Text style={[s.chipTxt, value === flag && s.chipTxtActive]}>{STATUS_LABELS[flag]}</Text>
-        </TouchableOpacity>
-      ))}
+      {STATUS_FLAGS.map(flag => {
+        const c = STATUS_COLORS[flag];
+        const active = value === flag;
+        return (
+          <TouchableOpacity
+            key={flag}
+            // Every status gets its own color, not just a generic
+            // selected/unselected look, so the options are as easy to tell
+            // apart here as the read-only badges elsewhere in the app.
+            style={[s.chip, { backgroundColor: c.bg, borderColor: active ? c.text : 'transparent' }]}
+            onPress={() => onChange(flag)}
+            accessibilityRole="button"
+            accessibilityLabel={STATUS_LABELS[flag]}
+            accessibilityState={{ selected: active }}
+          >
+            <Text style={[s.chipTxt, { color: c.text }, active && s.chipTxtActive]}>{STATUS_LABELS[flag]}</Text>
+          </TouchableOpacity>
+        );
+      })}
     </ScrollView>
   );
 }
 
 const makeStyles = (DS: Palette) => StyleSheet.create({
   scroll:         { gap: SP.xs, alignItems: 'center', paddingVertical: SP.xs },
-  chip:           { paddingHorizontal: SP.sm + 2, paddingVertical: SP.xs, borderRadius: R.pill, backgroundColor: DS.line100 },
-  chipActive:     { backgroundColor: DS.blue050, borderWidth: 1, borderColor: '#B9D3F2' },
-  chipTxt:        { fontSize: 12, fontWeight: '600', color: DS.ink600 },
-  chipTxtActive:  { color: DS.blue700 },
+  chip:           { paddingHorizontal: SP.sm + 2, paddingVertical: SP.xs, borderRadius: R.pill, borderWidth: 2 },
+  chipTxt:        { fontSize: 12, fontWeight: '600' },
+  chipTxtActive:  { fontWeight: '800' },
 });
