@@ -34,10 +34,8 @@ export default function SyncWithBggModal({ visible, onClose, onSynced }: Props) 
 
   const [username, setUsername]   = useState('');
   const [password, setPassword]   = useState('');
-  const [ownerFirst, setOwnerFirst] = useState('');
-  const [ownerLast, setOwnerLast]   = useState('');
-  const [claimMine, setClaimMine]   = useState(false);
-  const [claimedId, setClaimedId]   = useState<number | null>(null);
+  const [claimMine, setClaimMine] = useState(false);
+  const [claimedUsername, setClaimedUsername] = useState<string | null>(null);
   const [syncing, setSyncing]       = useState(false);
   const [syncMessage, setSyncMessage] = useState('');
 
@@ -46,28 +44,22 @@ export default function SyncWithBggModal({ visible, onClose, onSynced }: Props) 
     if (!visible) return;
     setSyncMessage('');
     setClaimMine(false);
-    setOwnerFirst('');
-    setOwnerLast('');
     loadSettings().then(s => {
       setUsername(s.bgg_username);
       setPassword(s.bgg_password);
-      setClaimedId(s.claimed_member_id ?? null);
+      setClaimedUsername(s.claimed_bgg_username ?? null);
     });
   }, [visible]);
 
   const doSync = async () => {
     if (!username.trim()) { Alert.alert('Username required', 'Enter your BoardGameGeek username.'); return; }
-    const of = ownerFirst.trim(), ol = ownerLast.trim();
     setSyncing(true);
     setSyncMessage('Connecting to BGG…');
     try {
       const existing = await loadSettings();
       await saveSettings({ ...existing, bgg_username: username.trim(), bgg_password: password });
-      const result = await runBggSync({
-        onStatus: setSyncMessage,
-        owner: claimMine && (of || ol) ? { firstName: of, lastName: ol } : undefined,
-      });
-      if (result.claimedId != null) setClaimedId(result.claimedId);
+      const result = await runBggSync({ onStatus: setSyncMessage, claimMine });
+      if (result.claimed) setClaimedUsername(username.trim());
       onSynced?.(result.gameCount);
       onClose();
       Alert.alert('Synced!', `Imported ${result.gameCount} games from BoardGameGeek.`);
@@ -93,8 +85,8 @@ export default function SyncWithBggModal({ visible, onClose, onSynced }: Props) 
             <Text style={s.label}>BGG Password</Text>
             <Text style={s.hint}>Needed only for private collections. Leave blank if your collection is public.</Text>
             <TextInput style={s.input} value={password} onChangeText={setPassword} placeholder="Optional" placeholderTextColor={DS.ink500} secureTextEntry autoCapitalize="none" autoCorrect={false} accessibilityLabel="BoardGameGeek password" />
-            {claimedId != null ? (
-              <Text style={s.hint}>You've already claimed a collection as your own.</Text>
+            {claimedUsername ? (
+              <Text style={s.hint}>You've already claimed "{claimedUsername}" as your own collection.</Text>
             ) : (
               <>
                 <TouchableOpacity style={s.checkRow} onPress={() => setClaimMine(v => !v)}
@@ -103,11 +95,7 @@ export default function SyncWithBggModal({ visible, onClose, onSynced }: Props) 
                   <Ionicons name={claimMine ? 'checkbox' : 'square-outline'} size={20} color={DS.blue600} />
                   <Text style={s.checkTxt}>Claim this collection as my own</Text>
                 </TouchableOpacity>
-                <Text style={s.hint}>Adds you as a friend and lets only you check out games from this collection.</Text>
-                <View style={{ flexDirection: 'row', gap: SP.sm }}>
-                  <TextInput style={[s.input, { flex: 1 }]} value={ownerFirst} onChangeText={setOwnerFirst} placeholder="First name" placeholderTextColor={DS.ink500} autoCorrect={false} accessibilityLabel="Your first name" />
-                  <TextInput style={[s.input, { flex: 1 }]} value={ownerLast} onChangeText={setOwnerLast} placeholder="Last name" placeholderTextColor={DS.ink500} autoCorrect={false} accessibilityLabel="Your last name" />
-                </View>
+                <Text style={s.hint}>Marks this synced collection as yours, so this device only lets you check games out from it. Doesn't add a friend — that only happens when you add one directly or type a new name while checking out or logging a play.</Text>
               </>
             )}
             <TouchableOpacity style={s.syncBtn} onPress={doSync} disabled={syncing} accessibilityRole="button" accessibilityLabel="Sync now">

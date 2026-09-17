@@ -2,14 +2,9 @@ import * as db from './db';
 import * as bgg from './bgg';
 import { loadSettings, saveSettings } from './settings';
 
-export interface SyncOwner {
-  firstName: string;
-  lastName: string;
-}
-
 export interface SyncResult {
   gameCount: number;
-  claimedId?: number;
+  claimed?: boolean;
 }
 
 /**
@@ -17,15 +12,15 @@ export interface SyncResult {
  * the Games tab's Sync sheet and the Dashboard's empty-state "get started"
  * flow so both stay in sync (pun intended) rather than drifting apart.
  *
- * Pass `owner` only when the caller wants to claim the synced collection for
- * a member (adds them as a friend if needed, claims the collection, and
- * marks them as this device's owner) — omit it for a plain sync.
+ * Pass `claimMine: true` when the caller wants to claim the synced collection
+ * as this device's own — the BGG username being synced is the identity, no
+ * separate Friend is created or required. Omit it for a plain sync.
  */
 export async function runBggSync(opts: {
   onStatus?: (msg: string) => void;
-  owner?: SyncOwner;
+  claimMine?: boolean;
 } = {}): Promise<SyncResult> {
-  const { onStatus, owner } = opts;
+  const { onStatus, claimMine } = opts;
   const settings = await loadSettings();
   if (!settings.bgg_username) {
     throw new Error('Enter your BoardGameGeek username to sync.');
@@ -78,19 +73,10 @@ export async function runBggSync(opts: {
   db.replaceCollectionGames(cid, allIds);
 
   const updatedSettings = { ...settings, last_bgg_sync: new Date().toISOString() };
-  let claimedId: number | undefined;
-  const of = owner?.firstName.trim() ?? '';
-  const ol = owner?.lastName.trim() ?? '';
-  if (of || ol) {
-    const existing = db.listUsers().find(
-      u => u.first_name.trim().toLowerCase() === of.toLowerCase()
-        && u.last_name.trim().toLowerCase() === ol.toLowerCase());
-    const uid = existing ? existing.id : db.addUser(of, ol);
-    db.claimCollection(cid, uid);
-    updatedSettings.claimed_member_id = uid;
-    claimedId = uid;
+  if (claimMine) {
+    updatedSettings.claimed_bgg_username = settings.bgg_username;
   }
   await saveSettings(updatedSettings);
 
-  return { gameCount: collection.length, claimedId };
+  return { gameCount: collection.length, claimed: !!claimMine };
 }

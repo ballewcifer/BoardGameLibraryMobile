@@ -2,7 +2,7 @@
   "expo": {
     "name": "Board Game Library",
     "slug": "board-game-library",
-    "version": "2.6.7",
+    "version": "2.6.8",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
