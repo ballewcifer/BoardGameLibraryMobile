@@ -118,11 +118,11 @@ export default function GameDetail() {
     // Members who may borrow this game (owners of a claimed collection that
     // contains it, plus members who claimed nothing).
     setAllowedIds(db.membersAllowedToCheckout(bggId, us));
-    // If this device's owner has claimed a collection, only their own games may
-    // be checked out here.
+    // If this device has claimed its synced collection as its own, only
+    // games in that collection may be checked out here.
     loadSettings().then(s => {
-      const mid = s.claimed_member_id;
-      setCanCheckoutHere(mid == null || db.userCanCheckout(mid, bggId));
+      const claimed = s.claimed_bgg_username;
+      setCanCheckoutHere(!claimed || db.gameInUsernameCollection(claimed, bggId));
     });
   }, [bggId]);
 

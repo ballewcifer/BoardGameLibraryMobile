@@ -8,7 +8,7 @@ export interface Settings {
   bgg_username: string;
   bgg_token: string;
   bgg_password: string; // runtime only — stored in SecureStore, not AsyncStorage
-  claimed_member_id: number | null; // device owner ("me") who claimed a collection
+  claimed_bgg_username: string | null; // BGG username of the collection this device claimed as "mine" (restricts Check Out to that collection)
   onboarding_seen: boolean;   // first-launch splash shown
   seen_hints: string[];       // ids of one-time section explainer hints already shown
   last_bgg_sync: string | null; // ISO timestamp of last successful sync (for daily auto-sync)
@@ -19,7 +19,7 @@ const DEFAULTS: Settings = {
   // Token injected from .env at build time — not stored in source
   bgg_token: process.env.EXPO_PUBLIC_BGG_TOKEN ?? '',
   bgg_password: '',
-  claimed_member_id: null,
+  claimed_bgg_username: null,
   onboarding_seen: false,
   seen_hints: [],
   last_bgg_sync: null,

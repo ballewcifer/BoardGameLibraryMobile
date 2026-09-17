@@ -446,10 +446,10 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
             const s = await loadSettings();
             const next = { ...s };
             let changed = false;
-            // If the device owner's collection was just cleared, drop the claim
-            // so a new collection can be claimed.
-            if (s.claimed_member_id != null && db.ownedCollectionIds(s.claimed_member_id).length === 0) {
-              next.claimed_member_id = null;
+            // If the device's claimed collection was just cleared, drop the
+            // claim so a new collection can be claimed.
+            if (s.claimed_bgg_username && clearedUsernames.includes(s.claimed_bgg_username)) {
+              next.claimed_bgg_username = null;
               changed = true;
             }
             if (s.bgg_username && clearedUsernames.includes(s.bgg_username)) {

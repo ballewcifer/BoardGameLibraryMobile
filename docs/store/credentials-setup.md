@@ -8,23 +8,33 @@
 ```
 BoardGameLibraryMobile/
 └── credentials/
-    ├── AuthKey_J8QPF8CHXQ.p8            # iOS  — App Store Connect API key
+    ├── AuthKey_QZCD3CG6NH.p8            # iOS  — App Store Connect API key
     └── google-play-service-account.json # Android — Play service account key
 ```
+
+Both keys are also stored in **EAS's own credential service** (`eas credentials`) as of 2026-09-17, so a
+fresh machine with `eas login` run should be able to submit even without this local `credentials/` folder.
+In practice the exact fallback order between "local file present" and "EAS-stored key" wasn't fully
+consistent when we tested it — safest assumption is that a local file, when present and matching the path
+in `eas.json`, wins. If a submission ever fails with an Apple/Google 401 (seen once on 2026-09-17 — the
+EAS-stored iOS key had gone stale), the fix is to re-run `eas credentials --platform ios`, answer **no**
+to "Do you want to log in to your Apple account?" (that path hits an unrelated TLS certificate error in some
+environments and isn't needed just to update the API key), and provide the existing `.p8` file, Key ID, and
+Issuer ID by hand when prompted.
 
 Contact email used for both stores: **ballewcifer@gmail.com** (Play Console requires one even
 with a support URL).
 
 ---
 
-## 1. iOS — App Store Connect API key (`AuthKey_J8QPF8CHXQ.p8`)
+## 1. iOS — App Store Connect API key (`AuthKey_QZCD3CG6NH.p8`)
 
-`eas.json` already references key id `J8QPF8CHXQ`, so reuse that key if it still exists;
+`eas.json` already references key id `QZCD3CG6NH`, so reuse that key if it still exists;
 otherwise create a new one and update `eas.json` (`ascApiKeyId` / `ascApiKeyPath`).
 
 1. App Store Connect → **Users and Access** → **Integrations** → **App Store Connect API**
    (Team Keys).
-2. If key `J8QPF8CHXQ` is listed, you already downloaded it once — Apple only lets you
+2. If key `QZCD3CG6NH` is listed, you already downloaded it once — Apple only lets you
    download a `.p8` **once**, so find your saved copy. If it's lost, revoke it and create a
    new key (**+**, role: **App Manager** or **Admin**), then download the new `.p8` and update
    `ascApiKeyId`, `ascApiKeyIssuerId`, and `ascApiKeyPath` in `eas.json`.

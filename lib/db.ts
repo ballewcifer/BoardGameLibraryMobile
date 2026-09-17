@@ -319,6 +319,21 @@ export function membersAllowedToCheckout(gameId: number, users: User[]): number[
   return users.filter(u => userCanCheckout(u.id, gameId)).map(u => u.id);
 }
 
+/** True if `gameId` belongs to the collection synced under `bggUsername`.
+ * Backs the device-level "claim my synced collection" check — independent
+ * of the Friend-based claimCollection()/userCanCheckout() above, which is
+ * for claiming a collection on behalf of someone else. */
+export function gameInUsernameCollection(bggUsername: string, gameId: number): boolean {
+  const row = getDb().getFirstSync<{ id: number }>(
+    'SELECT id FROM collections WHERE bgg_username = ?', [bggUsername]);
+  if (!row) return true; // collection no longer exists — nothing to restrict against
+  const hit = getDb().getFirstSync<{ one: number }>(
+    'SELECT 1 AS one FROM game_collections WHERE game_id = ? AND collection_id = ? LIMIT 1',
+    [gameId, row.id]
+  );
+  return !!hit;
+}
+
 export function getOrCreateCollection(bggUsername: string | null, name?: string): number {
   const db = getDb();
   if (bggUsername) {

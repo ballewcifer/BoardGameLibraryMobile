@@ -98,18 +98,16 @@ board game,boardgame,bgg,tabletop,library,collection,lending,checkout,tracker,ba
 ## What's New (release notes) — template for this version
 
 ```
-- Fixed a launch crash some users hit on iOS, caused by mismatched versions of a couple of internal libraries
-- BGG sync now imports your full collection status (wishlist, for trade, preordered, etc.), not just what you
-  own — filter by status from the Games tab's filter sheet, editable per game too
-- Backup & restore now includes custom cover photos, best-player counts, and Cooperative/Competitive settings
-  — previously these were left out of exported backups
-- Expansions now link to their base game — see "Expansion for" on an expansion's page and "Expansions You Own"
-  on the base game's page
-- Added a Cooperative / Competitive game type — auto-detected from BoardGameGeek data, editable per game, and
-  usable as a new filter and in the "Surprise Me" random picker
-- Checking out a game now works like logging a play: pick a friend or type a new one, and it's added
-  automatically — no separate trip to the Friends tab first
-- Fixed a bug where clearing a synced collection could bring it back on the next sync
+- "Sync with BGG" now offers the same options everywhere you find it — including claiming a collection as
+  your own from the Dashboard, not just from the Games tab
+- The Games tab's collection filter is now multi-select and defaults to showing everything you've synced
+  (owned, wishlist, for trade, etc.) instead of hiding non-owned games until you go looking for them
+- Non-owned games (wishlist, for trade, ...) now show their real status with its own color, instead of being
+  treated as available to check out
+- Fixed a visible glitch when the on-screen keyboard closed on Android — modal content could briefly overlap
+  before settling into place
+- Accessibility improvements throughout — screen-reader labels on buttons and fields that were missing them,
+  larger touch targets, and a consistent way to back out of any screen with the system back gesture
 ```
 
 ---
@@ -162,11 +160,14 @@ Useful to include since the BGG sync feature requires optional credentials and t
 account:
 
 ```
-Board Game Library works fully offline without any login. The "Sync with BGG" feature (Games tab → ⋯ menu →
-Sync with BGG) is optional, read-only, and requires a free BoardGameGeek.com account
-(https://boardgamegeek.com/register) to test against a real collection — reviewers can skip this and use the
-"+" button instead to add individual games by searching BGG's public API, which requires no login. The app
-never writes back to a BoardGameGeek account (no plays, ratings, or collection changes are posted to BGG).
+Board Game Library works fully offline without any login. The "Sync with BGG" feature (reachable from the
+Dashboard's "Add Games" prompt, or the Games tab → ⋯ menu → Sync with BGG — both open the same screen) is
+optional, read-only, and requires a free BoardGameGeek.com account (https://boardgamegeek.com/register) to
+test against a real collection — reviewers can skip this and use the "+" button instead to add individual
+games by searching BGG's public API, which requires no login. The app never writes back to a BoardGameGeek
+account (no plays, ratings, or collection changes are posted to BGG). The same screen also offers an optional
+"claim this collection as my own" step, which just adds a named friend and marks them as this device's owner —
+no account or credentials of any kind involved.
 
 The app also requests camera access for an optional barcode-scanning feature (+ button → Scan a barcode). This
 is only used to decode a barcode live on-screen — no photo or video is captured or stored. If a barcode doesn't

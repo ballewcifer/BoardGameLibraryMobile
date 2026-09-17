@@ -29,10 +29,12 @@ Legend: `[x]` done in-repo · `[ ]` needs you · 🔑 needs a secret/account · 
 
 ## Credentials (secret files — see [credentials-setup.md](credentials-setup.md))
 - [x] `credentials/` folder scaffolded locally (gitignored)
-- [ ] 🔑 iOS App Store Connect API key → `credentials/AuthKey_J8QPF8CHXQ.p8`
-- [ ] 🔑 Google Play service account JSON → `credentials/google-play-service-account.json`
-- [ ] 🔑 iOS one-time signing credentials generated via
-      `npx eas build --platform ios --profile production` (Mac/Apple-account machine)
+- [x] 🔑 iOS App Store Connect API key → `credentials/AuthKey_QZCD3CG6NH.p8` — done and stored in EAS
+      (re-stored 2026-09-17 after the previous EAS-side copy went stale)
+- [x] 🔑 Google Play service account JSON → `credentials/google-play-service-account.json` — done and
+      stored in EAS
+- [x] 🔑 iOS one-time signing credentials generated (Distribution Certificate + Provisioning Profile
+      exist in EAS, valid through 03 Aug 2027)
 - [ ] 🔑 GitHub Actions secret `SENTRY_DSN` present (in addition to `EXPO_TOKEN`, `BGG_APP_TOKEN`)
       for the `store-v*` build workflows
 
@@ -48,12 +50,18 @@ Legend: `[x]` done in-repo · `[ ]` needs you · 🔑 needs a secret/account · 
 - [ ] Pricing $3.99 bulk-applied to all countries
 
 ## Build & submit
+This flow has been run successfully through v2.6.7 (2026-09-17) — Android submitted to the `alpha` track,
+iOS build uploaded to App Store Connect. Repeat per release:
 - [ ] Push a `store-v<version>` tag → CI builds signed `.aab` + `.ipa`, publishes each as a
       prerelease GitHub Release (no `eas submit` in CI — submit is manual below)
 - [ ] `npx eas submit --platform android --profile production` (uploads to Play **alpha** track)
-- [ ] `npx eas submit --platform ios --profile production` (uploads to TestFlight/App Store)
+- [ ] `npx eas submit --platform ios --profile production` (uploads to TestFlight/App Store Connect)
       — or use `--path <file>` with a `.aab`/`.ipa` downloaded from the CI Release
-- [ ] Attach screenshots + metadata in each console, then submit for review
+- [ ] Attach screenshots + metadata in each console
+- [ ] **Apple only**: uploading is not the same as publishing. Once Apple finishes processing the
+      build (~5–10 min, email notification), go into App Store Connect, attach the build to an app
+      version, fill in release notes/compliance, and click **Submit for Review** — nothing in this
+      pipeline does that step automatically
 
 ## After approval
 - [ ] Move Android from `alpha` → `production` track when ready (edit `eas.json` or promote in console)
