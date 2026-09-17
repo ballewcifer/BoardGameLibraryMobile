@@ -256,13 +256,13 @@ export default function Plays({ isActive = true }: { isActive?: boolean }) {
 
       {/* ── Log / Edit Play modal ────────────────────────────────────────── */}
       <Modal visible={modalOpen} transparent animationType="slide" onRequestClose={() => setModalOpen(false)} accessibilityViewIsModal={true}>
-        <KeyboardAvoidingView style={s.modalRoot} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+        <KeyboardAvoidingView style={s.modalRoot} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <Pressable style={s.overlay} onPress={() => setModalOpen(false)} />
         <View style={s.sheet}>
           <Text style={s.sheetTitle}>{editingPlay ? 'Edit Play' : 'Log a Play'}</Text>
           <ScrollView showsVerticalScrollIndicator={false}>
             <Text style={s.label}>Game *</Text>
-            <TouchableOpacity style={s.gamePicker} onPress={() => setPickingGame(true)}>
+            <TouchableOpacity style={s.gamePicker} onPress={() => setPickingGame(true)} accessibilityRole="button" accessibilityLabel={selGame ? `Game: ${selGame.name}` : 'Select game'}>
               <Text style={selGame ? s.gamePickerTxt : s.gamePickerPlaceholder}>
                 {selGame ? selGame.name : '— select game —'}
               </Text>
@@ -287,7 +287,7 @@ export default function Plays({ isActive = true }: { isActive?: boolean }) {
             <Text style={s.label}>Notes</Text>
             <TextInput style={s.input} value={notes} onChangeText={setNotes} placeholderTextColor={DS.ink500} />
 
-            <TouchableOpacity style={s.sheetBtn} onPress={savePlay}>
+            <TouchableOpacity style={s.sheetBtn} onPress={savePlay} accessibilityRole="button" accessibilityLabel={editingPlay ? 'Save Changes' : 'Log Play'}>
               <Text style={s.sheetBtnTxt}>{editingPlay ? 'Save Changes' : 'Log Play'}</Text>
             </TouchableOpacity>
           </ScrollView>
@@ -297,13 +297,13 @@ export default function Plays({ isActive = true }: { isActive?: boolean }) {
 
       {/* Game picker modal */}
       <Modal visible={pickingGame} transparent animationType="slide" onRequestClose={() => { setPickingGame(false); setBggResults([]); setGameSearch(''); }} accessibilityViewIsModal={true}>
-        <KeyboardAvoidingView style={s.modalRoot} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+        <KeyboardAvoidingView style={s.modalRoot} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <Pressable style={s.overlay} onPress={() => { setPickingGame(false); setBggResults([]); setGameSearch(''); }} />
         <View style={[s.sheet, { maxHeight: '85%' }]}>
           <Text style={s.sheetTitle}>Select Game</Text>
           <View style={s.pickerSearchRow}>
-            <TextInput style={[s.input, { flex: 1, marginBottom: 0 }]} value={gameSearch} onChangeText={v => { setGameSearch(v); setBggResults([]); }} placeholder="Search your library…" placeholderTextColor={DS.ink500} autoFocus />
-            <TouchableOpacity style={s.bggBtn} onPress={searchBGG} accessibilityLabel="Search BGG for this game">
+            <TextInput style={[s.input, { flex: 1, marginBottom: 0 }]} value={gameSearch} onChangeText={v => { setGameSearch(v); setBggResults([]); }} placeholder="Search your library…" placeholderTextColor={DS.ink500} autoFocus accessibilityLabel="Search your library" />
+            <TouchableOpacity style={s.bggBtn} onPress={searchBGG} accessibilityRole="button" accessibilityLabel="Search BGG for this game">
               {bggSearching ? <ActivityIndicator color="#fff" size="small" /> : <Text style={s.bggBtnTxt}>BGG</Text>}
             </TouchableOpacity>
           </View>
@@ -316,7 +316,7 @@ export default function Plays({ isActive = true }: { isActive?: boolean }) {
               style={{ maxHeight: 240 }}
               ListEmptyComponent={gameSearch ? <Text style={s.pickerHint}>Not in library — tap BGG to search</Text> : null}
               renderItem={({ item: g }) => (
-                <TouchableOpacity style={s.gameItem} onPress={() => { setSelGame(g); setPickingGame(false); setGameSearch(''); }}>
+                <TouchableOpacity style={s.gameItem} onPress={() => { setSelGame(g); setPickingGame(false); setGameSearch(''); }} accessibilityRole="button" accessibilityLabel={g.year ? `${g.name}, ${g.year}` : g.name}>
                   <Text style={s.gameItemTxt}>{g.name}</Text>
                   {g.year ? <Text style={s.gameItemYear}>{g.year}</Text> : null}
                 </TouchableOpacity>
@@ -334,7 +334,7 @@ export default function Plays({ isActive = true }: { isActive?: boolean }) {
                 keyExtractor={r => String(r.bgg_id)}
                 style={{ maxHeight: 300 }}
                 renderItem={({ item: r }) => (
-                  <TouchableOpacity style={s.gameItem} onPress={() => addFromBGG(r)}>
+                  <TouchableOpacity style={s.gameItem} onPress={() => addFromBGG(r)} accessibilityRole="button" accessibilityLabel={`${r.name}${r.year ? `, ${r.year}` : ''}, add to library`}>
                     <View style={{ flex: 1 }}>
                       <Text style={s.gameItemTxt}>{r.name}</Text>
                       {r.year ? <Text style={s.gameItemYear}>{r.year}</Text> : null}

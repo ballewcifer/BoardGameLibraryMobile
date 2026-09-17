@@ -93,7 +93,7 @@ export default function Members({ isActive = true }: { isActive?: boolean }) {
               <Text style={s.name}>{u.first_name} {u.last_name}</Text>
               <Text style={s.since}>Friend since {formatDateUS(u.created_at)}</Text>
             </View>
-            <TouchableOpacity onPress={() => remove(u)} style={s.removeBtn} accessibilityRole="button" accessibilityLabel={`Remove ${u.first_name} ${u.last_name}`}>
+            <TouchableOpacity onPress={() => remove(u)} style={s.removeBtn} accessibilityRole="button" accessibilityLabel={`Remove ${u.first_name} ${u.last_name}`} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
               <Ionicons name="trash-outline" size={20} color={DS.dangerSolid} />
             </TouchableOpacity>
           </View>
@@ -103,7 +103,7 @@ export default function Members({ isActive = true }: { isActive?: boolean }) {
       <Modal visible={modalOpen} transparent animationType="slide" onRequestClose={() => setModalOpen(false)} accessibilityViewIsModal={true}>
         <KeyboardAvoidingView
           style={s.modalRoot}
-          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         >
           <Pressable style={s.overlay} onPress={() => setModalOpen(false)} />
           <View style={s.sheet}>
@@ -114,7 +114,7 @@ export default function Members({ isActive = true }: { isActive?: boolean }) {
             <TextInput style={s.input} placeholder="e.g. Jane" value={first} onChangeText={setFirst} autoFocus />
             <Text style={s.label}>Last Name</Text>
             <TextInput style={s.input} placeholder="e.g. Smith" value={last} onChangeText={setLast} returnKeyType="done" onSubmitEditing={add} />
-            <TouchableOpacity style={s.sheetBtn} onPress={add}>
+            <TouchableOpacity style={s.sheetBtn} onPress={add} accessibilityRole="button" accessibilityLabel="Add">
               <Text style={s.sheetBtnTxt}>Add</Text>
             </TouchableOpacity>
           </View>

@@ -1,17 +1,17 @@
-import { useCallback, useState, useEffect, useMemo } from 'react';
+import { useCallback, useState, useMemo } from 'react';
 import { useTheme, useThemeControls, THEME_NAMES, paletteFor, type Palette } from '../../lib/theme';
-import { View, Text, ScrollView, StyleSheet, TouchableOpacity, RefreshControl, Alert, Modal, Pressable, TextInput, ActivityIndicator, KeyboardAvoidingView, Platform } from 'react-native';
+import { View, Text, ScrollView, StyleSheet, TouchableOpacity, RefreshControl, Alert, Modal, Pressable } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import Constants from 'expo-constants';
 import { Ionicons } from '@expo/vector-icons';
 import * as db from '../../lib/db';
 import { exportBackup, importBackup } from '../../lib/backup';
-import { clearAllSettings, loadSettings, saveSettings } from '../../lib/settings';
-import { runBggSync } from '../../lib/sync';
+import { clearAllSettings } from '../../lib/settings';
 import type { Stats, Loan, Play } from '../../lib/types';
 import { formatDateUS } from '../../lib/format';
 import ScreenHeader from '../../components/ScreenHeader';
 import RibbonBadge from '../../components/RibbonBadge';
+import SyncWithBggModal from '../../components/SyncWithBggModal';
 
 const DS = {
   navy900: '#0E2A47',
@@ -53,9 +53,6 @@ export default function Dashboard({ isActive = true, navigate }: { isActive?: bo
   // Empty-state "get started" flow
   const [getStartedOpen, setGetStartedOpen] = useState(false);
   const [syncSheetOpen, setSyncSheetOpen]   = useState(false);
-  const [syncUsername, setSyncUsername]     = useState('');
-  const [syncing, setSyncing]               = useState(false);
-  const [syncStatus, setSyncStatus]         = useState('');
 
   const load = useCallback(() => {
     setStats(db.statsSummary());
@@ -120,8 +117,6 @@ export default function Dashboard({ isActive = true, navigate }: { isActive?: bo
 
   const openSyncSheet = () => {
     setGetStartedOpen(false);
-    setSyncStatus('');
-    loadSettings().then(s => setSyncUsername(s.bgg_username));
     setSyncSheetOpen(true);
   };
 
@@ -138,25 +133,6 @@ export default function Dashboard({ isActive = true, navigate }: { isActive?: bo
   const scanBarcode = () => {
     setGetStartedOpen(false);
     router.push('/scan-barcode');
-  };
-
-  const doSync = async () => {
-    if (!syncUsername.trim()) { Alert.alert('Username required', 'Enter your BoardGameGeek username.'); return; }
-    setSyncing(true);
-    setSyncStatus('Connecting to BGG…');
-    try {
-      const existing = await loadSettings();
-      await saveSettings({ ...existing, bgg_username: syncUsername.trim() });
-      const result = await runBggSync({ onStatus: setSyncStatus });
-      load();
-      setSyncSheetOpen(false);
-      Alert.alert('Synced!', `Imported ${result.gameCount} games from BoardGameGeek.`);
-    } catch (e: any) {
-      Alert.alert('Sync failed', e.message ?? String(e));
-    } finally {
-      setSyncing(false);
-      setSyncStatus('');
-    }
   };
 
   return (
@@ -355,36 +331,7 @@ export default function Dashboard({ isActive = true, navigate }: { isActive?: bo
         </View>
       </Modal>
 
-      {/* Mini sync sheet */}
-      <Modal visible={syncSheetOpen} transparent animationType="slide" onRequestClose={() => setSyncSheetOpen(false)} accessibilityViewIsModal={true}>
-        <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
-          <Pressable style={s.overlay} onPress={() => setSyncSheetOpen(false)} />
-          <View style={s.sheet}>
-            <View style={s.grab} />
-            <Text style={s.sheetTitle}>Sync with BoardGameGeek</Text>
-            <Text style={s.syncHint}>Syncing imports your full BoardGameGeek collection — owned games, wishlist, and for-trade items.</Text>
-            <Text style={s.syncLabel}>BGG Username</Text>
-            <TextInput
-              style={s.syncInput}
-              value={syncUsername}
-              onChangeText={setSyncUsername}
-              placeholder="e.g. yourusername"
-              placeholderTextColor={DS.ink500}
-              autoCapitalize="none"
-              autoCorrect={false}
-              returnKeyType="go"
-              onSubmitEditing={doSync}
-              accessibilityLabel="BoardGameGeek username"
-            />
-            <TouchableOpacity style={s.syncBtn} onPress={doSync} disabled={syncing} accessibilityRole="button" accessibilityLabel="Sync now">
-              {syncing
-                ? <ActivityIndicator color="#fff" />
-                : <Text style={s.syncBtnTxt}>Sync Now</Text>}
-            </TouchableOpacity>
-            {syncing && syncStatus ? <Text style={s.syncStatus}>{syncStatus}</Text> : null}
-          </View>
-        </KeyboardAvoidingView>
-      </Modal>
+      <SyncWithBggModal visible={syncSheetOpen} onClose={() => setSyncSheetOpen(false)} onSynced={() => load()} />
     </View>
   );
 }
@@ -441,11 +388,4 @@ const makeStyles = (DS: Palette) => StyleSheet.create({
   choiceRow:    { flexDirection: 'row', alignItems: 'center', gap: SP.md, paddingVertical: SP.md, borderBottomWidth: 1, borderBottomColor: DS.line100 },
   choiceTitle:  { fontSize: 15, fontWeight: '600', color: DS.ink900 },
   choiceBody:   { fontSize: 12, color: DS.ink500, marginTop: 2 },
-
-  syncHint:     { fontSize: 12, color: DS.ink500, marginBottom: SP.xs, fontStyle: 'italic' },
-  syncLabel:    { fontSize: 12, fontWeight: '700', color: DS.ink600, marginBottom: SP.xs, letterSpacing: 0.4, textTransform: 'uppercase' },
-  syncInput:    { borderWidth: 1, borderColor: DS.line200, borderRadius: R.md, padding: SP.md, fontSize: 15, marginBottom: SP.md, color: DS.ink900, backgroundColor: DS.surface },
-  syncBtn:      { backgroundColor: DS.blue600, borderRadius: R.md, padding: SP.lg, alignItems: 'center' },
-  syncBtnTxt:   { color: '#fff', fontWeight: '700', fontSize: 15 },
-  syncStatus:   { fontSize: 12, color: DS.ink500, textAlign: 'center', marginTop: SP.sm },
 });

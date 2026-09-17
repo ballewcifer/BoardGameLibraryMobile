@@ -118,7 +118,7 @@ export default function PlayerPicker({ users, value, onChange, label = 'Players'
         onRequestClose={() => setOpen(false)}
         accessibilityViewIsModal={true}
       >
-        <KeyboardAvoidingView style={s.modalRoot} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+        <KeyboardAvoidingView style={s.modalRoot} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <Pressable style={s.overlay} onPress={() => setOpen(false)} />
         <View style={s.sheet}>
           <View style={s.grab} />
@@ -171,6 +171,7 @@ export default function PlayerPicker({ users, value, onChange, label = 'Players'
               placeholderTextColor={DS.ink500}
               returnKeyType="done"
               onSubmitEditing={addCustom}
+              accessibilityLabel={single ? 'Add a new friend' : 'Add a custom player name'}
             />
             <TouchableOpacity
               style={s.addBtn}

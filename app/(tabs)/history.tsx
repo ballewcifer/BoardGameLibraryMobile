@@ -277,7 +277,7 @@ export default function History({ isActive = true }: { isActive?: boolean }) {
 
       {/* Edit Loan modal */}
       <Modal visible={!!editingLoan} transparent animationType="slide" onRequestClose={() => setEditingLoan(null)} accessibilityViewIsModal={true}>
-        <KeyboardAvoidingView style={s.modalRoot} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+        <KeyboardAvoidingView style={s.modalRoot} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <Pressable style={s.overlay} onPress={() => setEditingLoan(null)} />
         <View style={s.sheet}>
           <View style={s.grabBar} />
@@ -289,8 +289,8 @@ export default function History({ isActive = true }: { isActive?: boolean }) {
           <Text style={s.label}>Checked Out (date + time)</Text>
           <View style={s.inputRow}>
             <DateInput value={editOut} onChange={setEditOut} />
-            <TextInput style={s.timeInput} value={editOutTime} onChangeText={setEditOutTime} placeholder="HH:MM" />
-            <TouchableOpacity style={s.nowBtn} onPress={() => setNow(setEditOut, setEditOutTime)}>
+            <TextInput style={s.timeInput} value={editOutTime} onChangeText={setEditOutTime} placeholder="HH:MM" accessibilityLabel="Checked-out time" />
+            <TouchableOpacity style={s.nowBtn} onPress={() => setNow(setEditOut, setEditOutTime)} accessibilityRole="button" accessibilityLabel="Set checked-out date and time to now">
               <Text style={s.nowBtnTxt}>Now</Text>
             </TouchableOpacity>
           </View>
@@ -298,8 +298,8 @@ export default function History({ isActive = true }: { isActive?: boolean }) {
           <Text style={s.label}>Returned (blank = still out)</Text>
           <View style={s.inputRow}>
             <DateInput value={editRet} onChange={setEditRet} nullable />
-            <TextInput style={s.timeInput} value={editRetTime} onChangeText={setEditRetTime} placeholder="HH:MM" />
-            <TouchableOpacity style={s.nowBtn} onPress={() => setNow(setEditRet, setEditRetTime)}>
+            <TextInput style={s.timeInput} value={editRetTime} onChangeText={setEditRetTime} placeholder="HH:MM" accessibilityLabel="Returned time" />
+            <TouchableOpacity style={s.nowBtn} onPress={() => setNow(setEditRet, setEditRetTime)} accessibilityRole="button" accessibilityLabel="Set returned date and time to now">
               <Text style={s.nowBtnTxt}>Now</Text>
             </TouchableOpacity>
           </View>
@@ -308,13 +308,13 @@ export default function History({ isActive = true }: { isActive?: boolean }) {
           <DateInput value={editDue} onChange={setEditDue} placeholder="Optional (tap to set)" nullable />
 
           <Text style={s.label}>Notes</Text>
-          <TextInput style={s.input} value={editNotes} onChangeText={setEditNotes} placeholder="Optional" />
+          <TextInput style={s.input} value={editNotes} onChangeText={setEditNotes} placeholder="Optional" accessibilityLabel="Notes" />
 
           <View style={s.btnRow}>
-            <TouchableOpacity style={s.cancelBtn} onPress={() => setEditingLoan(null)}>
+            <TouchableOpacity style={s.cancelBtn} onPress={() => setEditingLoan(null)} accessibilityRole="button" accessibilityLabel="Cancel">
               <Text style={s.cancelBtnTxt}>Cancel</Text>
             </TouchableOpacity>
-            <TouchableOpacity style={s.saveBtn} onPress={saveEdit}>
+            <TouchableOpacity style={s.saveBtn} onPress={saveEdit} accessibilityRole="button" accessibilityLabel="Save">
               <Text style={s.saveBtnTxt}>Save</Text>
             </TouchableOpacity>
           </View>

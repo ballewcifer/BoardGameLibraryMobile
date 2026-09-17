@@ -9,18 +9,18 @@ import { Ionicons } from '@expo/vector-icons';
 import * as db from '../../lib/db';
 import * as bgg from '../../lib/bgg';
 import { loadSettings, saveSettings } from '../../lib/settings';
-import { runBggSync } from '../../lib/sync';
 import { exportBackup, importBackup } from '../../lib/backup';
 import type { Game, Loan } from '../../lib/types';
 import { useTheme, type Palette } from '../../lib/theme';
 import StatusPicker from '../../components/StatusPicker';
+import SyncWithBggModal from '../../components/SyncWithBggModal';
 
-// Collection-status filter chip options: 'owned' (default) and 'all' are
+// Collection-status filter chip options: 'owned' and 'all' (default) are
 // synthetic values understood by db.listGames(); the rest map 1:1 to
 // bgg.STATUS_FLAGS via their label.
 const COLLECTION_STATUS_OPTIONS: readonly (readonly [string, string])[] = [
-  ['owned', 'Owned'],
   ['all', 'All'],
+  ['owned', 'Owned'],
   ...bgg.STATUS_FLAGS.filter(f => f !== 'own').map(f => [f, bgg.STATUS_LABELS[f]] as const),
 ];
 
@@ -166,8 +166,8 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
   // filter the already-loaded `games` array client-side.
   // Multi-select: any combination of 'owned' + the real BGG statuses, or
   // just ['all']. Empty is never a valid state — toggling off the last
-  // selection falls back to the default ['owned'].
-  const [fCollectionStatus, setFCollectionStatus] = useState<string[]>(['owned']);
+  // selection falls back to the default ['all'].
+  const [fCollectionStatus, setFCollectionStatus] = useState<string[]>(['all']);
 
   // Multi-collection
   const [collections, setCollections]           = useState<db.Collection[]>([]);
@@ -175,10 +175,6 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
   const [activeCollection, setActiveCollection]   = useState<number | null>(null);
   const [compareMode, setCompareMode]             = useState<'off' | 'shared' | 'only' | 'diff'>('off');
   const [compareOther, setCompareOther]           = useState<number | null>(null);
-
-  // Sync
-  const [syncing, setSyncing]         = useState(false);
-  const [syncMessage, setSyncMessage] = useState('');
 
   // Add game
   const [addOpen, setAddOpen]           = useState(false);
@@ -193,14 +189,7 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
   // Settings (behind ⋯)
   const [menuOpen, setMenuOpen]         = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [bggUsername, setBggUsername]   = useState('');
-  const [bggPassword, setBggPassword]   = useState('');
-  const [bggToken, setBggToken]         = useState('');
-  // Optional collection owner (added as a member + claims the collection)
-  const [ownerFirst, setOwnerFirst]     = useState('');
-  const [ownerLast, setOwnerLast]       = useState('');
-  const [claimMine, setClaimMine]       = useState(false);
-  const [claimedId, setClaimedId]       = useState<number | null>(null);  // device owner
+  const [bggToken, setBggToken]         = useState('');  // used for Add Game search/details below
 
   // Random game picker
   const [randomOpen, setRandomOpen]         = useState(false);
@@ -263,12 +252,9 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
     }, [isActive, load])
   );
 
-  // One-time: load saved BGG credentials for Settings sheet and API calls
+  // One-time: load saved BGG token for Add Game search/details calls
   useEffect(() => {
-    loadSettings().then(s => {
-      setBggUsername(s.bgg_username); setBggToken(s.bgg_token);
-      setClaimedId(s.claimed_member_id ?? null);
-    });
+    loadSettings().then(s => setBggToken(s.bgg_token));
   }, []);
 
   // Closing the "⋯" menu Modal and opening another Modal in the same tick
@@ -280,29 +266,6 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
     setMenuOpen(false);
     if (Platform.OS === 'android') setTimeout(openFn, 300);
     else openFn();
-  };
-
-  // ── Sync ──────────────────────────────────────────────────────────────────
-
-  const runSync = async () => {
-    const of = ownerFirst.trim(), ol = ownerLast.trim();
-    setSyncing(true);
-    setSyncMessage('Connecting to BGG…');
-    try {
-      const result = await runBggSync({
-        onStatus: setSyncMessage,
-        owner: claimMine && (of || ol) ? { firstName: of, lastName: ol } : undefined,
-      });
-      if (result.claimedId != null) setClaimedId(result.claimedId);
-      load();
-      setSyncMessage(`✓ Synced ${result.gameCount} games`);
-      setTimeout(() => setSyncMessage(''), 3500);
-    } catch (e: any) {
-      Alert.alert('Sync failed', e.message ?? String(e));
-      setSyncMessage('');
-    } finally {
-      setSyncing(false);
-    }
   };
 
   // ── Add individual game ───────────────────────────────────────────────────
@@ -396,21 +359,6 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
     } catch (e: any) {
       if (e.message !== 'Cancelled') Alert.alert('Import failed', e.message ?? String(e));
     }
-  };
-
-  const openSync = async () => {
-    const s = await loadSettings();
-    setBggUsername(s.bgg_username); setBggPassword(s.bgg_password);
-    setSettingsOpen(true);
-  };
-
-  const syncNow = async () => {
-    const existing = await loadSettings();
-    const token = existing.bgg_token;
-    await saveSettings({ ...existing, bgg_username: bggUsername.trim(), bgg_token: token, bgg_password: bggPassword });
-    setBggToken(token);
-    setSettingsOpen(false);
-    runSync();
   };
 
   const collectionPass = (g: Game): boolean => {
@@ -509,11 +457,7 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
               next.last_bgg_sync = null;
               changed = true;
             }
-            if (changed) {
-              await saveSettings(next);
-              setClaimedId(next.claimed_member_id);
-              setBggUsername(next.bgg_username);
-            }
+            if (changed) await saveSettings(next);
             setClearOpen(false);
             setClearSel({});
             setActiveCollection(null);
@@ -574,9 +518,8 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
     const col = collections.find(c => c.id === claimColId);
     const who = userId == null ? 'released'
       : (() => { const u = members.find(m => m.id === userId); return u ? `${u.first_name} ${u.last_name}` : 'updated'; })();
-    setSyncMessage(userId == null ? `Released claim on ${col?.name ?? 'collection'}`
-                                  : `${col?.name ?? 'Collection'} claimed by ${who}`);
-    setTimeout(() => setSyncMessage(''), 3000);
+    Alert.alert('Done', userId == null ? `Released claim on ${col?.name ?? 'collection'}.`
+                                        : `${col?.name ?? 'Collection'} claimed by ${who}.`);
   };
 
   const allTags = useMemo(() => {
@@ -588,14 +531,14 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
   const activeFilterCount = [
     fPlayers !== 'Any', fBestAt !== 'Any', fTime !== 'Any', fComplexity !== 'Any',
     fTag !== 'Any', !fShowExpansions, fHasInsert, fCoop !== 'Any',
-    !(fCollectionStatus.length === 1 && fCollectionStatus[0] === 'owned'),
+    !(fCollectionStatus.length === 1 && fCollectionStatus[0] === 'all'),
   ].filter(Boolean).length;
 
   const resetFilters = () => {
     setFPlayers('Any'); setFExactPlayers(false); setFBestAt('Any');
     setFTime('Any'); setFComplexity('Any'); setFTag('Any');
     setFShowExpansions(true); setFHasInsert(false); setFCoop('Any');
-    setFCollectionStatus(['owned']);
+    setFCollectionStatus(['all']);
   };
 
   const matchesCoop = (g: Game, mode: 'Any' | 'coop' | 'competitive'): boolean => {
@@ -643,12 +586,6 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
           </TouchableOpacity>
         </View>
       </View>
-
-      {syncMessage ? (
-        <View style={[s.syncBanner, syncMessage.startsWith('✓') && s.syncBannerOk]}>
-          <Text style={[s.syncBannerTxt, syncMessage.startsWith('✓') && s.syncBannerTxtOk]}>{syncMessage}</Text>
-        </View>
-      ) : null}
 
       {/* Search bar */}
       <View style={s.searchBar}>
@@ -863,7 +800,7 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
         <Pressable style={s.overlay} onPress={() => setMenuOpen(false)} />
         <View style={[s.menu, { maxHeight: winHeight - 140 }]}>
           <ScrollView bounces={false}>
-            <TouchableOpacity style={s.menuItem} onPress={() => closeMenuThen(openSync)} accessibilityRole="button" accessibilityLabel="Sync collection from BGG">
+            <TouchableOpacity style={s.menuItem} onPress={() => closeMenuThen(() => setSettingsOpen(true))} accessibilityRole="button" accessibilityLabel="Sync collection from BGG">
               <Ionicons name="sync-outline" size={20} color={DS.blue600} />
               <Text style={s.menuTxt}>Sync with BGG</Text>
             </TouchableOpacity>
@@ -987,7 +924,7 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
                       : null}
                     <Text style={[s.label, { marginTop: SP.md }]}>Status</Text>
                     <StatusPicker value={addStatus} onChange={setAddStatus} />
-                    <TouchableOpacity style={[s.sheetBtn, { marginTop: SP.lg }]} onPress={confirmAdd} disabled={addSaving}>
+                    <TouchableOpacity style={[s.sheetBtn, { marginTop: SP.lg }]} onPress={confirmAdd} disabled={addSaving} accessibilityRole="button" accessibilityLabel="Add to Library" accessibilityState={{ disabled: addSaving }}>
                       {addSaving
                         ? <ActivityIndicator color="#fff" />
                         : <Text style={s.sheetBtnTxt}>Add to Library</Text>}
@@ -1157,7 +1094,7 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
                   const withoutAll = prev.filter(v => v !== 'all');
                   if (withoutAll.includes(val)) {
                     const next = withoutAll.filter(v => v !== val);
-                    return next.length ? next : ['owned'];
+                    return next.length ? next : ['all'];
                   }
                   return [...withoutAll, val];
                 });
@@ -1284,43 +1221,7 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
       </Modal>
 
       {/* Sync with BGG modal */}
-      <Modal visible={settingsOpen} transparent animationType="slide" onRequestClose={() => setSettingsOpen(false)} accessibilityViewIsModal={true}>
-        <KeyboardAvoidingView style={s.modalRoot} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <Pressable style={s.overlay} onPress={() => setSettingsOpen(false)} />
-        <View style={s.sheet}>
-          <View style={s.grabHandle} />
-          <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-          <Text style={s.sheetTitle}>Sync with BGG</Text>
-          <Text style={s.settingsHint}>Syncing imports your full BoardGameGeek collection — owned games, wishlist, and for-trade items.</Text>
-          <Text style={s.label}>BGG Username</Text>
-          <TextInput style={s.input} value={bggUsername} onChangeText={setBggUsername} placeholder="e.g. Ballewcifer" placeholderTextColor={DS.ink500} autoCapitalize="none" autoCorrect={false} />
-          <Text style={s.label}>BGG Password</Text>
-          <Text style={s.settingsHint}>Needed only for private collections. Leave blank if your collection is public.</Text>
-          <TextInput style={s.input} value={bggPassword} onChangeText={setBggPassword} placeholder="Optional" placeholderTextColor={DS.ink500} secureTextEntry autoCapitalize="none" autoCorrect={false} />
-          {claimedId != null ? (
-            <Text style={s.settingsHint}>You've already claimed a collection as your own.</Text>
-          ) : (
-            <>
-              <TouchableOpacity style={s.rndCheckRow} onPress={() => setClaimMine(v => !v)}
-                accessibilityRole="checkbox" accessibilityState={{ checked: claimMine }}
-                accessibilityLabel="Claim this collection as my own">
-                <Ionicons name={claimMine ? 'checkbox' : 'square-outline'} size={20} color={DS.blue600} />
-                <Text style={s.rndCheckTxt}>Claim this collection as my own</Text>
-              </TouchableOpacity>
-              <Text style={s.settingsHint}>Adds you as a friend and lets only you check out games from this collection.</Text>
-              <View style={{ flexDirection: 'row', gap: SP.sm }}>
-                <TextInput style={[s.input, { flex: 1 }]} value={ownerFirst} onChangeText={setOwnerFirst} placeholder="First name" placeholderTextColor={DS.ink500} autoCorrect={false} accessibilityLabel="Your first name" />
-                <TextInput style={[s.input, { flex: 1 }]} value={ownerLast} onChangeText={setOwnerLast} placeholder="Last name" placeholderTextColor={DS.ink500} autoCorrect={false} accessibilityLabel="Your last name" />
-              </View>
-            </>
-          )}
-          <TouchableOpacity style={s.sheetBtn} onPress={syncNow} disabled={syncing}>
-            {syncing ? <ActivityIndicator color="#fff" /> : <Text style={s.sheetBtnTxt}>Sync Now</Text>}
-          </TouchableOpacity>
-          </ScrollView>
-        </View>
-        </KeyboardAvoidingView>
-      </Modal>
+      <SyncWithBggModal visible={settingsOpen} onClose={() => setSettingsOpen(false)} onSynced={() => load()} />
 
     </View>
   );
@@ -1334,12 +1235,6 @@ const makeStyles = (DS: Palette) => StyleSheet.create({
   headerTitle: { color: '#fff', fontSize: 19, fontWeight: '700' },
   headerBtns:  { flexDirection: 'row', alignItems: 'center', gap: SP.sm },
   headerBtn:   { padding: 7 },
-
-  // Sync banner
-  syncBanner:      { backgroundColor: DS.infoBg, padding: SP.sm, alignItems: 'center' },
-  syncBannerOk:    { backgroundColor: DS.okBg },
-  syncBannerTxt:   { color: DS.infoText, fontSize: 13 },
-  syncBannerTxtOk: { color: DS.okText },
 
   // Search bar
   searchBar:   { flexDirection: 'row', alignItems: 'center', backgroundColor: DS.surface, marginHorizontal: SP.lg, marginVertical: SP.sm, borderRadius: R.md, paddingHorizontal: SP.md, paddingVertical: SP.sm + 2, borderWidth: 1, borderColor: DS.line200, shadowColor: 'rgba(16,32,47,0.08)', shadowOpacity: 1, shadowOffset: { width: 0, height: 1 }, shadowRadius: 3, elevation: 2 },
