@@ -107,7 +107,7 @@ export default function AddGameManual() {
         </TouchableOpacity>
         <Text style={s.title}>Add Game Manually</Text>
       </View>
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView contentContainerStyle={{ padding: SP.lg }}>
           <Text style={s.hint}>Enter a game's details yourself — useful for games not on BoardGameGeek.</Text>
 
@@ -171,7 +171,7 @@ export default function AddGameManual() {
           <Text style={s.label}>Status</Text>
           <StatusPicker value={status} onChange={setStatus} />
 
-          <TouchableOpacity style={[s.sheetBtn, { marginTop: SP.lg }]} onPress={save} disabled={saving}>
+          <TouchableOpacity style={[s.sheetBtn, { marginTop: SP.lg }]} onPress={save} disabled={saving} accessibilityRole="button" accessibilityLabel={saving ? 'Saving' : 'Add to Library'} accessibilityState={{ disabled: saving }}>
             <Text style={s.sheetBtnTxt}>{saving ? 'Saving…' : 'Add to Library'}</Text>
           </TouchableOpacity>
         </ScrollView>

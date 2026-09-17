@@ -95,11 +95,11 @@ export default function DateInput({ value, onChange, placeholder = 'Select dateâ
 
       {/* iOS: wrap in Modal so it appears as a bottom sheet */}
       {show && Platform.OS === 'ios' && (
-        <Modal transparent animationType="slide">
+        <Modal transparent animationType="slide" accessibilityViewIsModal={true} onRequestClose={() => setShow(false)}>
           <TouchableOpacity style={s.iosOverlay} activeOpacity={1} onPress={() => setShow(false)} />
           <View style={s.iosSheet}>
             <View style={s.iosHeader}>
-              <TouchableOpacity onPress={() => setShow(false)}>
+              <TouchableOpacity onPress={() => setShow(false)} accessibilityRole="button" accessibilityLabel="Done">
                 <Text style={s.iosDone}>Done</Text>
               </TouchableOpacity>
             </View>
@@ -122,7 +122,7 @@ const s = StyleSheet.create({
   btn:         { flex: 1, flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: DS.line200, borderRadius: R.md, padding: SP.md - 2, backgroundColor: DS.surface },
   value:       { fontSize: 14, color: DS.ink900 },
   placeholder: { fontSize: 14, color: DS.ink500 },
-  clearBtn:    { paddingLeft: SP.sm },
+  clearBtn:    { paddingLeft: SP.sm, paddingVertical: SP.sm },
   iosOverlay:  { flex: 1, backgroundColor: 'rgba(14,42,71,0.35)' },
   iosSheet:    { backgroundColor: DS.surface, borderTopLeftRadius: 18, borderTopRightRadius: 18 },
   iosHeader:   { padding: SP.lg - 2, alignItems: 'flex-end', borderBottomWidth: 1, borderBottomColor: DS.line200 },

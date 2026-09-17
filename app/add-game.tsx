@@ -181,7 +181,7 @@ export default function AddGame() {
                   : null}
                 <Text style={[s.label, { marginTop: SP.md }]}>Status</Text>
                 <StatusPicker value={status} onChange={setStatus} />
-                <TouchableOpacity style={[s.sheetBtn, { marginTop: SP.lg }]} onPress={confirmAdd} disabled={saving}>
+                <TouchableOpacity style={[s.sheetBtn, { marginTop: SP.lg }]} onPress={confirmAdd} disabled={saving} accessibilityRole="button" accessibilityLabel="Add to Library" accessibilityState={{ disabled: saving }}>
                   {saving
                     ? <ActivityIndicator color="#fff" />
                     : <Text style={s.sheetBtnTxt}>Add to Library</Text>}

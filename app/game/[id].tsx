@@ -430,7 +430,7 @@ export default function GameDetail() {
 
       {/* Check-out sheet */}
       <Modal visible={checkoutOpen} transparent animationType="slide" onRequestClose={() => setCheckoutOpen(false)} accessibilityViewIsModal={true}>
-        <KeyboardAvoidingView style={s.modalRoot} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+        <KeyboardAvoidingView style={s.modalRoot} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <Pressable style={s.overlay} onPress={() => setCheckoutOpen(false)} />
         <View style={s.sheet}>
           <View style={s.sheetGrab} />
@@ -457,7 +457,7 @@ export default function GameDetail() {
           <Text style={s.label}>Notes</Text>
           <TextInput style={s.input} value={coNotes} onChangeText={setCoNotes} placeholder="Optional" placeholderTextColor={DS.ink500} />
 
-          <TouchableOpacity style={s.sheetBtn} onPress={checkOut}>
+          <TouchableOpacity style={s.sheetBtn} onPress={checkOut} accessibilityRole="button" accessibilityLabel="Check Out">
             <Text style={s.sheetBtnTxt}>Check Out</Text>
           </TouchableOpacity>
         </View>
@@ -466,7 +466,7 @@ export default function GameDetail() {
 
       {/* Log play sheet */}
       <Modal visible={logPlayOpen} transparent animationType="slide" onRequestClose={() => setLogPlayOpen(false)} accessibilityViewIsModal={true}>
-        <KeyboardAvoidingView style={s.modalRoot} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+        <KeyboardAvoidingView style={s.modalRoot} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <Pressable style={s.overlay} onPress={() => setLogPlayOpen(false)} />
         <View style={s.sheet}>
           <View style={s.sheetGrab} />
@@ -484,7 +484,7 @@ export default function GameDetail() {
             <TextInput style={s.input} value={playScores} onChangeText={setPlayScores} placeholder='e.g. "Alice: 45, Bob: 37"' placeholderTextColor={DS.ink500} />
             <Text style={s.label}>Notes</Text>
             <TextInput style={s.input} value={playNotes} onChangeText={setPlayNotes} placeholderTextColor={DS.ink500} />
-            <TouchableOpacity style={s.sheetBtn} onPress={savePlay}>
+            <TouchableOpacity style={s.sheetBtn} onPress={savePlay} accessibilityRole="button" accessibilityLabel="Save Play">
               <Text style={s.sheetBtnTxt}>Save Play</Text>
             </TouchableOpacity>
           </ScrollView>
@@ -494,7 +494,7 @@ export default function GameDetail() {
 
       {/* Edit Game personal data modal */}
       <Modal visible={editOpen} transparent animationType="slide" onRequestClose={() => setEditOpen(false)} accessibilityViewIsModal={true}>
-        <KeyboardAvoidingView style={s.modalRoot} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+        <KeyboardAvoidingView style={s.modalRoot} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <Pressable style={s.overlay} onPress={() => setEditOpen(false)} />
         <View style={s.sheet}>
           <View style={s.sheetGrab} />
@@ -518,8 +518,9 @@ export default function GameDetail() {
             <TouchableOpacity
               style={s.toggleRow}
               onPress={() => setEditInsert(v => !v)}
-              accessibilityRole="switch"
+              accessibilityRole="checkbox"
               accessibilityState={{ checked: editInsert }}
+              accessibilityLabel="Has 3D insert"
             >
               <Text style={s.toggleLbl}>Has 3D Insert</Text>
               <Ionicons name={editInsert ? 'checkbox' : 'square-outline'} size={24} color={editInsert ? DS.blue600 : DS.ink500} />
@@ -561,10 +562,10 @@ export default function GameDetail() {
               })}
             </View>
             <View style={s.btnRow}>
-              <TouchableOpacity style={s.cancelBtn} onPress={() => setEditOpen(false)}>
+              <TouchableOpacity style={s.cancelBtn} onPress={() => setEditOpen(false)} accessibilityRole="button" accessibilityLabel="Cancel">
                 <Text style={s.cancelBtnTxt}>Cancel</Text>
               </TouchableOpacity>
-              <TouchableOpacity style={s.saveBtn} onPress={saveGameEdit}>
+              <TouchableOpacity style={s.saveBtn} onPress={saveGameEdit} accessibilityRole="button" accessibilityLabel="Save">
                 <Text style={s.saveBtnTxt}>Save</Text>
               </TouchableOpacity>
             </View>
