@@ -1,0 +1,135 @@
+{
+  "versions": [
+    {
+      "id": "f6768767-4b70-4a53-aaab-9e58d10a9130",
+      "attributes": {
+        "platform": "MAC_OS",
+        "versionString": "1.0",
+        "appStoreState": "PREPARE_FOR_SUBMISSION",
+        "appVersionState": "PREPARE_FOR_SUBMISSION",
+        "copyright": "2026, Ballewcifer, Inc",
+        "reviewType": "APP_STORE",
+        "releaseType": "AFTER_APPROVAL",
+        "earliestReleaseDate": null,
+        "usesIdfa": null,
+        "downloadable": true,
+        "createdDate": "2026-09-09T15:14:05-07:00"
+      },
+      "localizations": [
+        {
+          "id": "5af00106-28ca-4496-b8d1-e7a072643e8b",
+          "description": null,
+          "locale": "en-US",
+          "keywords": "board game,boardgame,bgg,tabletop,library,collection,lending,checkout,tracker,barcode,scanner",
+          "marketingUrl": null,
+          "promotionalText": null,
+          "supportUrl": "https://github.com/ballewcifer/boardgamelibrary-privacy/issues",
+          "whatsNew": null
+        }
+      ]
+    },
+    {
+      "id": "68161275-c22f-4dda-b6c9-1e8120fbaeaa",
+      "attributes": {
+        "platform": "IOS",
+        "versionString": "2.2.8",
+        "appStoreState": "PREPARE_FOR_SUBMISSION",
+        "appVersionState": "PREPARE_FOR_SUBMISSION",
+        "copyright": "2026, Ballewcifer, Inc",
+        "reviewType": "APP_STORE",
+        "releaseType": "AFTER_APPROVAL",
+        "earliestReleaseDate": null,
+        "usesIdfa": null,
+        "downloadable": true,
+        "createdDate": "2026-08-17T11:32:19-07:00"
+      },
+      "localizations": [
+        {
+          "id": "05602149-656c-4539-b889-b2fb6419b989",
+          "description": "Board Game Library turns your board game collection into a real lending library — track who has what, log\nevery play, and sync your catalog straight from BoardGameGeek.\n\nUNLIKE A SIMPLE COLLECTION APP\nMost board game apps just catalog what you own. Board Game Library is built for actually lending games out:\ncheck games out to specific friends, see what's overdue, and check them back in — all from your phone.\n\nKEY FEATURES\n\nThree ways to add games\nSync your entire BoardGameGeek collection in one tap, scan a game box's barcode, or search and add games\nindividually — whichever's fastest for you.\n\nReal check-out / check-in tracking\nAdd friends, check games out to them, set due dates, and see at a glance what's out, what's overdue, and\nwhat's available.\n\nPlay logging\nLog plays with the date, who played, and the winner — picked right from that game's player list. Track your\ngroup's most-played games and top winners over time.\n\nFavorites, tags, and filters\nMark favorites, tag games however you like, and filter your library by player count, play time, complexity,\nbest-at count, tags, and more.\n\n\"Surprise Me\" random picker\nCan't decide what to play? Filter by player count, time, and complexity, and let the app pick for you.\n\nMultiple collections\nTrack more than one person's collection separately, claim ownership, and compare what's shared, unique, or\ndifferent between libraries.\n\nPrivate and offline\nYour entire library lives on your device — no account required, no ads. Sync with BoardGameGeek and barcode\nlookups are entirely optional and only talk to those services directly, never ours.\n\nBackup & restore\nExport your full library, history, and play log to a file anytime, and restore it on a new device.\n\nBoard Game Library pairs with free desktop and self-hosted web apps for the same lending-library data — see\nthe project page for details.",
+          "locale": "en-US",
+          "keywords": "board game,boardgame,bgg,tabletop,library,collection,lending,checkout,tracker,barcode,scanner",
+          "marketingUrl": null,
+          "promotionalText": "Scan or sync your board game collection from BoardGameGeek, check games in and out to friends, and log plays. Fully offline and private.",
+          "supportUrl": "https://github.com/ballewcifer/boardgamelibrary-privacy/issues",
+          "whatsNew": null
+        }
+      ]
+    }
+  ],
+  "appInfos": [
+    {
+      "type": "appInfos",
+      "id": "8d45f5a7-a9d3-4d13-950d-ecb091fafe47",
+      "attributes": {
+        "appStoreState": "PREPARE_FOR_SUBMISSION",
+        "state": "PREPARE_FOR_SUBMISSION",
+        "appStoreAgeRating": "FOUR_PLUS",
+        "australiaAgeRating": null,
+        "brazilAgeRating": "L",
+        "brazilAgeRatingV2": "SELF_RATED_L",
+        "franceAgeRating": null,
+        "koreaAgeRating": "ALL"
+      },
+      "relationships": {
+        "ageRatingDeclaration": {
+          "links": {
+            "self": "https://api.appstoreconnect.apple.com/v1/appInfos/8d45f5a7-a9d3-4d13-950d-ecb091fafe47/relationships/ageRatingDeclaration",
+            "related": "https://api.appstoreconnect.apple.com/v1/appInfos/8d45f5a7-a9d3-4d13-950d-ecb091fafe47/ageRatingDeclaration"
+          }
+        },
+        "appInfoLocalizations": {
+          "links": {
+            "self": "https://api.appstoreconnect.apple.com/v1/appInfos/8d45f5a7-a9d3-4d13-950d-ecb091fafe47/relationships/appInfoLocalizations",
+            "related": "https://api.appstoreconnect.apple.com/v1/appInfos/8d45f5a7-a9d3-4d13-950d-ecb091fafe47/appInfoLocalizations"
+          }
+        },
+        "primaryCategory": {
+          "links": {
+            "self": "https://api.appstoreconnect.apple.com/v1/appInfos/8d45f5a7-a9d3-4d13-950d-ecb091fafe47/relationships/primaryCategory",
+            "related": "https://api.appstoreconnect.apple.com/v1/appInfos/8d45f5a7-a9d3-4d13-950d-ecb091fafe47/primaryCategory"
+          }
+        },
+        "primarySubcategoryOne": {
+          "links": {
+            "self": "https://api.appstoreconnect.apple.com/v1/appInfos/8d45f5a7-a9d3-4d13-950d-ecb091fafe47/relationships/primarySubcategoryOne",
+            "related": "https://api.appstoreconnect.apple.com/v1/appInfos/8d45f5a7-a9d3-4d13-950d-ecb091fafe47/primarySubcategoryOne"
+          }
+        },
+        "primarySubcategoryTwo": {
+          "links": {
+            "self": "https://api.appstoreconnect.apple.com/v1/appInfos/8d45f5a7-a9d3-4d13-950d-ecb091fafe47/relationships/primarySubcategoryTwo",
+            "related": "https://api.appstoreconnect.apple.com/v1/appInfos/8d45f5a7-a9d3-4d13-950d-ecb091fafe47/primarySubcategoryTwo"
+          }
+        },
+        "secondaryCategory": {
+          "links": {
+            "self": "https://api.appstoreconnect.apple.com/v1/appInfos/8d45f5a7-a9d3-4d13-950d-ecb091fafe47/relationships/secondaryCategory",
+            "related": "https://api.appstoreconnect.apple.com/v1/appInfos/8d45f5a7-a9d3-4d13-950d-ecb091fafe47/secondaryCategory"
+          }
+        },
+        "secondarySubcategoryOne": {
+          "links": {
+            "self": "https://api.appstoreconnect.apple.com/v1/appInfos/8d45f5a7-a9d3-4d13-950d-ecb091fafe47/relationships/secondarySubcategoryOne",
+            "related": "https://api.appstoreconnect.apple.com/v1/appInfos/8d45f5a7-a9d3-4d13-950d-ecb091fafe47/secondarySubcategoryOne"
+          }
+        },
+        "secondarySubcategoryTwo": {
+          "links": {
+            "self": "https://api.appstoreconnect.apple.com/v1/appInfos/8d45f5a7-a9d3-4d13-950d-ecb091fafe47/relationships/secondarySubcategoryTwo",
+            "related": "https://api.appstoreconnect.apple.com/v1/appInfos/8d45f5a7-a9d3-4d13-950d-ecb091fafe47/secondarySubcategoryTwo"
+          }
+        },
+        "territoryAgeRatings": {
+          "links": {
+            "self": "https://api.appstoreconnect.apple.com/v1/appInfos/8d45f5a7-a9d3-4d13-950d-ecb091fafe47/relationships/territoryAgeRatings",
+            "related": "https://api.appstoreconnect.apple.com/v1/appInfos/8d45f5a7-a9d3-4d13-950d-ecb091fafe47/territoryAgeRatings"
+          }
+        }
+      },
+      "links": {
+        "self": "https://api.appstoreconnect.apple.com/v1/appInfos/8d45f5a7-a9d3-4d13-950d-ecb091fafe47"
+      }
+    }
+  ]
+}
