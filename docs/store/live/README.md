@@ -35,3 +35,13 @@ Things to know:
   it to the build's version in App Store Connect before attaching a build.
 - Play listing edits go through Play Console's normal review; the script doesn't send anything for
   production review by itself.
+
+## Adding a build to TestFlight external testing
+
+```bash
+python scripts/store-listing/asc_beta.py 2.7.0 27   # <version> <build number>
+```
+
+Waits-for-nothing: exits with code 2 if the build is still processing (run it again in a few minutes).
+Adds the build to the external group named "Beta Review" and submits it for Beta App Review, which Apple
+requires the first time a new version number goes to external testers.
