@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { View, Text, TextInput, FlatList, TouchableOpacity, StyleSheet, ActivityIndicator, Alert, Platform, ScrollView } from 'react-native';
+import { View, Text, TextInput, FlatList, TouchableOpacity, StyleSheet, ActivityIndicator, Alert, Platform, ScrollView, KeyboardAvoidingView } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { searchGames, fetchGameDetails, deriveCooperative, type BggStatus } from '../lib/bgg';
@@ -117,6 +117,7 @@ export default function AddGame() {
         <Text style={s.title}>Add from BGG</Text>
       </View>
 
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
       {!selected ? (
         <>
           <View style={s.searchRow}>
@@ -141,6 +142,7 @@ export default function AddGame() {
           {loading && <ActivityIndicator style={{ marginTop: SP.xxxl }} color={DS.blue600} size="large" />}
           <FlatList
             data={results}
+            keyboardShouldPersistTaps="handled"
             keyExtractor={r => String(r.bgg_id)}
             renderItem={({ item }) => (
               <TouchableOpacity style={s.result} onPress={() => selectResult(item)} accessibilityRole="button" accessibilityLabel={`${item.name}${item.year ? `, ${item.year}` : ''}`}>
@@ -190,6 +192,7 @@ export default function AddGame() {
             )}
         </ScrollView>
       )}
+      </KeyboardAvoidingView>
     </View>
   );
 }

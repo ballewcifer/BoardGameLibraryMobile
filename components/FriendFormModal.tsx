@@ -12,6 +12,7 @@ import {
   View, Text, TextInput, TouchableOpacity, Modal, Pressable,
   KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Alert,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme, type Palette } from '../lib/theme';
 import * as db from '../lib/db';
 import type { User } from '../lib/types';
@@ -37,6 +38,7 @@ export default function FriendFormModal({
 }: Props) {
   const DS = useTheme();
   const s  = useMemo(() => makeStyles(DS), [DS]);
+  const insets = useSafeAreaInsets();
   const editing = !!friend;
 
   const [first, setFirst] = useState('');
@@ -71,9 +73,9 @@ export default function FriendFormModal({
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose} accessibilityViewIsModal={true}>
-      <KeyboardAvoidingView style={s.modalRoot} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <KeyboardAvoidingView style={s.modalRoot} behavior="padding">
         <Pressable style={s.overlay} onPress={onClose} />
-        <View style={s.sheet}>
+        <View style={[s.sheet, { paddingBottom: Math.max(40, insets.bottom + SP.lg) }]}>
           <View style={s.grab} />
           <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
             <Text style={s.sheetTitle}>{editing ? 'Edit Friend' : 'Add Friend'}</Text>

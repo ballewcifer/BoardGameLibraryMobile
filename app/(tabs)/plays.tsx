@@ -256,11 +256,11 @@ export default function Plays({ isActive = true }: { isActive?: boolean }) {
 
       {/* ── Log / Edit Play modal ────────────────────────────────────────── */}
       <Modal visible={modalOpen} transparent animationType="slide" onRequestClose={() => setModalOpen(false)} accessibilityViewIsModal={true}>
-        <KeyboardAvoidingView style={s.modalRoot} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <KeyboardAvoidingView style={s.modalRoot} behavior="padding">
         <Pressable style={s.overlay} onPress={() => setModalOpen(false)} />
         <View style={s.sheet}>
           <Text style={s.sheetTitle}>{editingPlay ? 'Edit Play' : 'Log a Play'}</Text>
-          <ScrollView showsVerticalScrollIndicator={false}>
+          <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
             <Text style={s.label}>Game *</Text>
             <TouchableOpacity style={s.gamePicker} onPress={() => setPickingGame(true)} accessibilityRole="button" accessibilityLabel={selGame ? `Game: ${selGame.name}` : 'Select game'}>
               <Text style={selGame ? s.gamePickerTxt : s.gamePickerPlaceholder}>
@@ -297,7 +297,7 @@ export default function Plays({ isActive = true }: { isActive?: boolean }) {
 
       {/* Game picker modal */}
       <Modal visible={pickingGame} transparent animationType="slide" onRequestClose={() => { setPickingGame(false); setBggResults([]); setGameSearch(''); }} accessibilityViewIsModal={true}>
-        <KeyboardAvoidingView style={s.modalRoot} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <KeyboardAvoidingView style={s.modalRoot} behavior="padding">
         <Pressable style={s.overlay} onPress={() => { setPickingGame(false); setBggResults([]); setGameSearch(''); }} />
         <View style={[s.sheet, { maxHeight: '85%' }]}>
           <Text style={s.sheetTitle}>Select Game</Text>
@@ -313,7 +313,8 @@ export default function Plays({ isActive = true }: { isActive?: boolean }) {
             <FlatList
               data={filteredGames}
               keyExtractor={g => String(g.bgg_id)}
-              style={{ maxHeight: 240 }}
+              keyboardShouldPersistTaps="handled"
+              style={{ maxHeight: 240, flexShrink: 1 }}
               ListEmptyComponent={gameSearch ? <Text style={s.pickerHint}>Not in library — tap BGG to search</Text> : null}
               renderItem={({ item: g }) => (
                 <TouchableOpacity style={s.gameItem} onPress={() => { setSelGame(g); setPickingGame(false); setGameSearch(''); }} accessibilityRole="button" accessibilityLabel={g.year ? `${g.name}, ${g.year}` : g.name}>
@@ -332,7 +333,8 @@ export default function Plays({ isActive = true }: { isActive?: boolean }) {
               <FlatList
                 data={bggResults}
                 keyExtractor={r => String(r.bgg_id)}
-                style={{ maxHeight: 300 }}
+                keyboardShouldPersistTaps="handled"
+                style={{ maxHeight: 300, flexShrink: 1 }}
                 renderItem={({ item: r }) => (
                   <TouchableOpacity style={s.gameItem} onPress={() => addFromBGG(r)} accessibilityRole="button" accessibilityLabel={`${r.name}${r.year ? `, ${r.year}` : ''}, add to library`}>
                     <View style={{ flex: 1 }}>

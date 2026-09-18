@@ -14,6 +14,7 @@ import {
   ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Alert,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme, type Palette } from '../lib/theme';
 import { loadSettings, saveSettings } from '../lib/settings';
 import { runBggSync } from '../lib/sync';
@@ -31,6 +32,7 @@ interface Props {
 export default function SyncWithBggModal({ visible, onClose, onSynced }: Props) {
   const DS = useTheme();
   const s  = useMemo(() => makeStyles(DS), [DS]);
+  const insets = useSafeAreaInsets();
 
   const [username, setUsername]   = useState('');
   const [password, setPassword]   = useState('');
@@ -73,9 +75,9 @@ export default function SyncWithBggModal({ visible, onClose, onSynced }: Props) 
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose} accessibilityViewIsModal={true}>
-      <KeyboardAvoidingView style={s.modalRoot} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <KeyboardAvoidingView style={s.modalRoot} behavior="padding">
         <Pressable style={s.overlay} onPress={onClose} />
-        <View style={s.sheet}>
+        <View style={[s.sheet, { paddingBottom: Math.max(44, insets.bottom + SP.lg) }]}>
           <View style={s.grabHandle} />
           <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
             <Text style={s.sheetTitle}>Sync with BGG</Text>

@@ -100,6 +100,8 @@ board game,boardgame,bgg,tabletop,library,collection,lending,checkout,tracker,ba
 ## What's New (release notes) — template for this version
 
 ```
+- Fixed the keyboard covering sheets on Android, including the friend picker when checking a game out or
+  logging a play — every sheet now lifts above the keyboard and buttons respond on the first tap
 - Backups now include games you added manually, and the Dashboard explains the restore steps: sync with
   BoardGameGeek first, then import your backup
 - Friends can now be edited — tap a friend to change their name or add a BoardGameGeek username

@@ -371,12 +371,12 @@ export default function GameDetail() {
 
       {/* Check-out sheet */}
       <Modal visible={checkoutOpen} transparent animationType="slide" onRequestClose={() => setCheckoutOpen(false)} accessibilityViewIsModal={true}>
-        <KeyboardAvoidingView style={s.modalRoot} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <KeyboardAvoidingView style={s.modalRoot} behavior="padding">
         <Pressable style={s.overlay} onPress={() => setCheckoutOpen(false)} />
         <View style={s.sheet}>
           <View style={s.sheetGrab} />
           <Text style={s.sheetTitle}>Check Out — {game.name}</Text>
-
+          <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
           <Text style={s.label}>Friend *</Text>
           <PlayerPicker
             single
@@ -402,18 +402,19 @@ export default function GameDetail() {
           <TouchableOpacity style={s.sheetBtn} onPress={checkOut} accessibilityRole="button" accessibilityLabel="Check Out">
             <Text style={s.sheetBtnTxt}>Check Out</Text>
           </TouchableOpacity>
+          </ScrollView>
         </View>
         </KeyboardAvoidingView>
       </Modal>
 
       {/* Log play sheet */}
       <Modal visible={logPlayOpen} transparent animationType="slide" onRequestClose={() => setLogPlayOpen(false)} accessibilityViewIsModal={true}>
-        <KeyboardAvoidingView style={s.modalRoot} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <KeyboardAvoidingView style={s.modalRoot} behavior="padding">
         <Pressable style={s.overlay} onPress={() => setLogPlayOpen(false)} />
         <View style={s.sheet}>
           <View style={s.sheetGrab} />
           <Text style={s.sheetTitle}>Log Play — {game.name}</Text>
-          <ScrollView>
+          <ScrollView keyboardShouldPersistTaps="handled">
             <Text style={s.label}>Date *</Text>
             <DateInput value={playDate} onChange={setPlayDate} />
             <Text style={s.label}>Players</Text>
@@ -436,12 +437,12 @@ export default function GameDetail() {
 
       {/* Edit Game personal data modal */}
       <Modal visible={editOpen} transparent animationType="slide" onRequestClose={() => setEditOpen(false)} accessibilityViewIsModal={true}>
-        <KeyboardAvoidingView style={s.modalRoot} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <KeyboardAvoidingView style={s.modalRoot} behavior="padding">
         <Pressable style={s.overlay} onPress={() => setEditOpen(false)} />
         <View style={s.sheet}>
           <View style={s.sheetGrab} />
           <Text style={s.sheetTitle}>Edit — {game.name}</Text>
-          <ScrollView>
+          <ScrollView keyboardShouldPersistTaps="handled">
             <Text style={s.label}>My Rating (1–10)</Text>
             <TextInput style={s.input} value={editRating} onChangeText={setEditRating} keyboardType="decimal-pad" placeholder="e.g. 8.5" placeholderTextColor={DS.ink500} />
             <Text style={s.label}>Best At (players)</Text>

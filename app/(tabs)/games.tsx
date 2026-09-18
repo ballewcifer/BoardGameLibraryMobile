@@ -697,6 +697,7 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
 
       <FlatList
         key={numColumns}
+        keyboardShouldPersistTaps="handled"
         data={filtered}
         numColumns={numColumns}
         keyExtractor={g => String(g.bgg_id)}
@@ -843,7 +844,7 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
 
       {/* ── Add Game modal ─────────────────────────────────────────────────── */}
       <Modal visible={addOpen} transparent animationType="slide" onRequestClose={() => setAddOpen(false)} accessibilityViewIsModal={true}>
-        <KeyboardAvoidingView style={s.modalRoot} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <KeyboardAvoidingView style={s.modalRoot} behavior="padding">
         <Pressable style={s.overlay} onPress={() => setAddOpen(false)} />
         <View style={s.sheet}>
           <View style={s.grabHandle} />
@@ -881,7 +882,8 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
               <FlatList
                 data={addResults}
                 keyExtractor={r => String(r.bgg_id)}
-                style={{ marginTop: SP.sm, maxHeight: 360 }}
+                keyboardShouldPersistTaps="handled"
+                style={{ marginTop: SP.sm, maxHeight: 360, flexShrink: 1 }}
                 ListEmptyComponent={
                   !addSearching && addQuery.length > 0
                     ? <Text style={s.emptyTxt}>No results — try a different title.</Text>

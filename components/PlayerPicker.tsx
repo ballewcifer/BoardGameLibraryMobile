@@ -10,6 +10,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import type { User } from '../lib/types';
 import { useTheme, type Palette } from '../lib/theme';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import FriendFormModal from './FriendFormModal';
 
 const DS = {
@@ -53,6 +54,7 @@ interface Props {
 export default function PlayerPicker({ users, value, onChange, label = 'Players', single = false, placeholder, onFriendAdded }: Props) {
   const DS = useTheme();
   const s  = useMemo(() => makeStyles(DS), [DS]);
+  const insets = useSafeAreaInsets();
   const [open, setOpen]     = useState(false);
   const [custom, setCustom] = useState('');
   const [friendOpen, setFriendOpen] = useState(false);
@@ -149,9 +151,9 @@ export default function PlayerPicker({ users, value, onChange, label = 'Players'
         onRequestClose={() => setOpen(false)}
         accessibilityViewIsModal={true}
       >
-        <KeyboardAvoidingView style={s.modalRoot} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <KeyboardAvoidingView style={s.modalRoot} behavior="padding">
         <Pressable style={s.overlay} onPress={() => setOpen(false)} />
-        <View style={s.sheet}>
+        <View style={[s.sheet, { paddingBottom: Math.max(SP.xxxl, insets.bottom + SP.lg) }]}>
           <View style={s.grab} />
           <View style={s.sheetHeader}>
             <Text style={s.sheetTitle}>{label}</Text>
@@ -165,33 +167,6 @@ export default function PlayerPicker({ users, value, onChange, label = 'Players'
               </TouchableOpacity>
             )}
           </View>
-
-          {(users.length > 0 || orphanNames.length > 0) && (
-            <FlatList
-              data={rows}
-              keyExtractor={r => r.key}
-              style={{ maxHeight: 260 }}
-              renderItem={({ item: r }) => {
-                const checked = selected.has(r.name);
-                return (
-                  <TouchableOpacity
-                    style={s.row}
-                    onPress={() => toggle(r.name)}
-                    accessibilityRole="checkbox"
-                    accessibilityState={{ checked }}
-                    accessibilityLabel={r.isMember ? r.name : `${r.name}, not a current friend`}
-                  >
-                    <View style={[s.checkbox, checked && s.checkboxChecked]}>
-                      {checked && <Ionicons name="checkmark" size={14} color={DS.surface} />}
-                    </View>
-                    <Text style={s.rowTxt}>{r.name}</Text>
-                    {!r.isMember && <Text style={s.rowHint}>not a friend</Text>}
-                  </TouchableOpacity>
-                );
-              }}
-              ItemSeparatorComponent={() => <View style={s.sep} />}
-            />
-          )}
 
           <View style={s.customRow}>
             <TextInput
@@ -213,6 +188,34 @@ export default function PlayerPicker({ users, value, onChange, label = 'Players'
               <Ionicons name="add" size={20} color={DS.surface} />
             </TouchableOpacity>
           </View>
+
+          {(users.length > 0 || orphanNames.length > 0) && (
+            <FlatList
+              keyboardShouldPersistTaps="handled"
+              data={rows}
+              keyExtractor={r => r.key}
+              style={{ maxHeight: 260, flexShrink: 1 }}
+              renderItem={({ item: r }) => {
+                const checked = selected.has(r.name);
+                return (
+                  <TouchableOpacity
+                    style={s.row}
+                    onPress={() => toggle(r.name)}
+                    accessibilityRole="checkbox"
+                    accessibilityState={{ checked }}
+                    accessibilityLabel={r.isMember ? r.name : `${r.name}, not a current friend`}
+                  >
+                    <View style={[s.checkbox, checked && s.checkboxChecked]}>
+                      {checked && <Ionicons name="checkmark" size={14} color={DS.surface} />}
+                    </View>
+                    <Text style={s.rowTxt}>{r.name}</Text>
+                    {!r.isMember && <Text style={s.rowHint}>not a friend</Text>}
+                  </TouchableOpacity>
+                );
+              }}
+              ItemSeparatorComponent={() => <View style={s.sep} />}
+            />
+          )}
 
           {!single && (
             <TouchableOpacity
@@ -278,6 +281,7 @@ const makeStyles = (DS: Palette) => StyleSheet.create({
     paddingHorizontal: SP.lg,
     paddingBottom: SP.xxxl,
     paddingTop: SP.sm,
+    maxHeight: '85%',
   },
   grab: {
     width: 40,
@@ -340,7 +344,7 @@ const makeStyles = (DS: Palette) => StyleSheet.create({
   customRow: {
     flexDirection: 'row',
     gap: SP.sm,
-    marginTop: SP.md,
+    marginBottom: SP.md,
   },
   customInput: {
     flex: 1,

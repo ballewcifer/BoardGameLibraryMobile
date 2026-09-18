@@ -107,8 +107,8 @@ export default function AddGameManual() {
         </TouchableOpacity>
         <Text style={s.title}>Add Game Manually</Text>
       </View>
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView contentContainerStyle={{ padding: SP.lg }}>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
+        <ScrollView contentContainerStyle={{ padding: SP.lg }} keyboardShouldPersistTaps="handled">
           <Text style={s.hint}>Enter a game's details yourself — useful for games not on BoardGameGeek.</Text>
 
           <Text style={s.label}>Name</Text>
