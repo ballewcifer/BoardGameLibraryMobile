@@ -1,11 +1,12 @@
 import { useCallback, useState, useEffect, useMemo } from 'react';
 import { useTheme, type Palette } from '../../lib/theme';
-import { View, Text, FlatList, TouchableOpacity, StyleSheet, Modal, TextInput, Alert, Pressable, RefreshControl, KeyboardAvoidingView, Platform } from 'react-native';
+import { View, Text, FlatList, TouchableOpacity, StyleSheet, Alert, RefreshControl } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as db from '../../lib/db';
 import type { User } from '../../lib/types';
 import ScreenHeader from '../../components/ScreenHeader';
 import FirstVisitHint from '../../components/FirstVisitHint';
+import FriendFormModal from '../../components/FriendFormModal';
 import { formatDateUS } from '../../lib/format';
 
 const DS = {
@@ -38,20 +39,14 @@ export default function Members({ isActive = true }: { isActive?: boolean }) {
   const s  = useMemo(() => makeStyles(DS), [DS]);
   const [users, setUsers]           = useState<User[]>([]);
   const [modalOpen, setModalOpen]   = useState(false);
-  const [first, setFirst]           = useState('');
-  const [last, setLast]             = useState('');
+  const [editing, setEditing]       = useState<User | null>(null);
   const [refreshing, setRefreshing] = useState(false);
 
   const load = useCallback(() => setUsers(db.listUsers()), []);
   useEffect(() => { if (isActive) load(); }, [isActive]);
 
-  const add = () => {
-    if (!first.trim() || !last.trim()) { Alert.alert('Both names required'); return; }
-    db.addUser(first.trim(), last.trim());
-    setFirst(''); setLast('');
-    setModalOpen(false);
-    load();
-  };
+  const openAdd  = () => { setEditing(null); setModalOpen(true); };
+  const openEdit = (u: User) => { setEditing(u); setModalOpen(true); };
 
   const remove = (u: User) => {
     Alert.alert('Remove friend?', `Remove ${u.first_name} ${u.last_name}? Their checkout history will also be deleted.`, [
@@ -71,7 +66,7 @@ export default function Members({ isActive = true }: { isActive?: boolean }) {
       <ScreenHeader
         title="Friends"
         right={
-          <TouchableOpacity onPress={() => setModalOpen(true)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }} accessibilityRole="button" accessibilityLabel="Add new friend">
+          <TouchableOpacity onPress={openAdd} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }} accessibilityRole="button" accessibilityLabel="Add new friend">
             <Ionicons name="person-add-outline" size={24} color="#fff" />
           </TouchableOpacity>
         }
@@ -89,10 +84,12 @@ export default function Members({ isActive = true }: { isActive?: boolean }) {
             <View style={s.avatar}>
               <Text style={s.avatarTxt} accessible={false}>{u.first_name[0]}{u.last_name[0]}</Text>
             </View>
-            <View style={s.info}>
+            <TouchableOpacity style={s.info} onPress={() => openEdit(u)} accessibilityRole="button"
+              accessibilityLabel={`Edit ${u.first_name} ${u.last_name}`}>
               <Text style={s.name}>{u.first_name} {u.last_name}</Text>
+              {u.bgg_username ? <Text style={s.since}>BGG: {u.bgg_username}</Text> : null}
               <Text style={s.since}>Friend since {formatDateUS(u.created_at)}</Text>
-            </View>
+            </TouchableOpacity>
             <TouchableOpacity onPress={() => remove(u)} style={s.removeBtn} accessibilityRole="button" accessibilityLabel={`Remove ${u.first_name} ${u.last_name}`} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
               <Ionicons name="trash-outline" size={20} color={DS.dangerSolid} />
             </TouchableOpacity>
@@ -100,26 +97,13 @@ export default function Members({ isActive = true }: { isActive?: boolean }) {
         )}
       />
 
-      <Modal visible={modalOpen} transparent animationType="slide" onRequestClose={() => setModalOpen(false)} accessibilityViewIsModal={true}>
-        <KeyboardAvoidingView
-          style={s.modalRoot}
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        >
-          <Pressable style={s.overlay} onPress={() => setModalOpen(false)} />
-          <View style={s.sheet}>
-            <View style={s.grab} />
-            <Text style={s.sheetTitle}>Add Friend</Text>
-            <Text style={s.hint}>Adding friends lets you track plays and loan out games to them.</Text>
-            <Text style={s.label}>First Name</Text>
-            <TextInput style={s.input} placeholder="e.g. Jane" value={first} onChangeText={setFirst} autoFocus />
-            <Text style={s.label}>Last Name</Text>
-            <TextInput style={s.input} placeholder="e.g. Smith" value={last} onChangeText={setLast} returnKeyType="done" onSubmitEditing={add} />
-            <TouchableOpacity style={s.sheetBtn} onPress={add} accessibilityRole="button" accessibilityLabel="Add">
-              <Text style={s.sheetBtnTxt}>Add</Text>
-            </TouchableOpacity>
-          </View>
-        </KeyboardAvoidingView>
-      </Modal>
+      <FriendFormModal
+        visible={modalOpen}
+        onClose={() => setModalOpen(false)}
+        onSaved={() => load()}
+        friend={editing}
+        showBggUsername
+      />
     </View>
   );
 }

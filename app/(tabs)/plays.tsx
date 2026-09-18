@@ -273,7 +273,7 @@ export default function Plays({ isActive = true }: { isActive?: boolean }) {
             <DateInput value={date} onChange={setDate} />
 
             <Text style={s.label}>Players</Text>
-            <PlayerPicker users={users} value={players} onChange={setPlayers} />
+            <PlayerPicker users={users} value={players} onChange={setPlayers} onFriendAdded={() => setUsers(db.listUsers())} />
 
             <Text style={s.label}>Winner</Text>
             <WinnerPicker players={players} value={winner} onChange={setWinner} />

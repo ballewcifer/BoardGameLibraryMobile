@@ -1,0 +1,122 @@
+/**
+ * FriendFormModal — the one sheet for creating or editing a Friend, so adding
+ * one from the Friends tab, checking a game out to someone new, and logging a
+ * play with a new player all ask for the same fields the same way.
+ *
+ * First and last name are always required. The optional BGG username is only
+ * offered where `showBggUsername` is set (the Friends tab) — inline creation
+ * from Check Out / Log Play keeps it to just the name.
+ */
+import { useEffect, useMemo, useState } from 'react';
+import {
+  View, Text, TextInput, TouchableOpacity, Modal, Pressable,
+  KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Alert,
+} from 'react-native';
+import { useTheme, type Palette } from '../lib/theme';
+import * as db from '../lib/db';
+import type { User } from '../lib/types';
+
+const SP = { xs: 4, sm: 8, md: 12, lg: 16, xl: 20, xxl: 24, xxxl: 32 };
+const R  = { sm: 6, md: 10, lg: 14, pill: 999 };
+
+interface Props {
+  visible: boolean;
+  onClose: () => void;
+  /** Called after the friend is saved. */
+  onSaved: (user: { id: number; name: string }) => void;
+  /** When set, the sheet edits this friend instead of adding a new one. */
+  friend?: User | null;
+  /** Prefill for add mode (e.g. a name typed into a picker). */
+  initialFirst?: string;
+  initialLast?: string;
+  showBggUsername?: boolean;
+}
+
+export default function FriendFormModal({
+  visible, onClose, onSaved, friend, initialFirst = '', initialLast = '', showBggUsername = false,
+}: Props) {
+  const DS = useTheme();
+  const s  = useMemo(() => makeStyles(DS), [DS]);
+  const editing = !!friend;
+
+  const [first, setFirst] = useState('');
+  const [last, setLast]   = useState('');
+  const [bggUser, setBggUser] = useState('');
+
+  useEffect(() => {
+    if (!visible) return;
+    setFirst(friend?.first_name ?? initialFirst);
+    setLast(friend?.last_name ?? initialLast);
+    setBggUser(friend?.bgg_username ?? '');
+  }, [visible, friend, initialFirst, initialLast]);
+
+  const save = () => {
+    const f = first.trim(), l = last.trim();
+    if (!f || !l) { Alert.alert('Both names required'); return; }
+    const full = `${f} ${l}`.toLowerCase();
+    const dupe = db.listUsers().find(
+      u => u.id !== friend?.id && `${u.first_name} ${u.last_name}`.trim().toLowerCase() === full);
+    if (dupe) { Alert.alert('Already a friend', `${dupe.first_name} ${dupe.last_name} is already in your friends list.`); return; }
+    const bgg = showBggUsername ? bggUser.trim() : (friend?.bgg_username ?? '');
+    let id: number;
+    if (friend) {
+      db.updateUser(friend.id, f, l, bgg);
+      id = friend.id;
+    } else {
+      id = db.addUser(f, l, bgg);
+    }
+    onSaved({ id, name: `${f} ${l}` });
+    onClose();
+  };
+
+  return (
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose} accessibilityViewIsModal={true}>
+      <KeyboardAvoidingView style={s.modalRoot} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <Pressable style={s.overlay} onPress={onClose} />
+        <View style={s.sheet}>
+          <View style={s.grab} />
+          <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+            <Text style={s.sheetTitle}>{editing ? 'Edit Friend' : 'Add Friend'}</Text>
+            <Text style={s.hint}>
+              {editing
+                ? 'Update this friend’s details.'
+                : 'Adding friends lets you track plays and loan out games to them.'}
+            </Text>
+            <Text style={s.label}>First Name</Text>
+            <TextInput style={s.input} placeholder="e.g. Jane" placeholderTextColor={DS.ink500} value={first}
+              onChangeText={setFirst} autoFocus accessibilityLabel="First name" />
+            <Text style={s.label}>Last Name</Text>
+            <TextInput style={s.input} placeholder="e.g. Smith" placeholderTextColor={DS.ink500} value={last}
+              onChangeText={setLast} returnKeyType={showBggUsername ? 'next' : 'done'}
+              onSubmitEditing={showBggUsername ? undefined : save} accessibilityLabel="Last name" />
+            {showBggUsername ? (
+              <>
+                <Text style={s.label}>BGG Username (optional)</Text>
+                <TextInput style={s.input} placeholder="e.g. janesmith" placeholderTextColor={DS.ink500}
+                  value={bggUser} onChangeText={setBggUser} autoCapitalize="none" autoCorrect={false}
+                  returnKeyType="done" onSubmitEditing={save} accessibilityLabel="BoardGameGeek username, optional" />
+              </>
+            ) : null}
+            <TouchableOpacity style={s.btn} onPress={save} accessibilityRole="button"
+              accessibilityLabel={editing ? 'Save' : 'Add'}>
+              <Text style={s.btnTxt}>{editing ? 'Save' : 'Add'}</Text>
+            </TouchableOpacity>
+          </ScrollView>
+        </View>
+      </KeyboardAvoidingView>
+    </Modal>
+  );
+}
+
+const makeStyles = (DS: Palette) => StyleSheet.create({
+  modalRoot:  { flex: 1 },
+  overlay:    { flex: 1, backgroundColor: 'rgba(11,26,42,0.35)' },
+  sheet:      { backgroundColor: DS.surface, borderTopLeftRadius: 18, borderTopRightRadius: 18, padding: SP.xxl, paddingBottom: 40, maxHeight: '85%' },
+  grab:       { width: 40, height: 5, backgroundColor: DS.line200, borderRadius: R.pill, alignSelf: 'center', marginBottom: SP.lg },
+  sheetTitle: { fontSize: 17, fontWeight: '700', marginBottom: SP.lg, color: DS.ink900 },
+  hint:       { fontSize: 12, color: DS.ink500, marginBottom: SP.xs, fontStyle: 'italic' },
+  label:      { fontSize: 12, fontWeight: '700', color: DS.ink600, marginBottom: SP.xs, letterSpacing: 0.4, textTransform: 'uppercase' },
+  input:      { borderWidth: 1, borderColor: DS.line200, borderRadius: R.md, padding: SP.md, fontSize: 15, marginBottom: SP.md, color: DS.ink900, backgroundColor: DS.surface },
+  btn:        { backgroundColor: DS.blue600, borderRadius: R.md, padding: SP.lg, alignItems: 'center', marginTop: SP.xs },
+  btnTxt:     { color: '#fff', fontWeight: '700', fontSize: 15 },
+});

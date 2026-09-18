@@ -47,6 +47,7 @@ export interface User {
   id: number;
   first_name: string;
   last_name: string;
+  bgg_username?: string | null;
   created_at: string;
 }
 

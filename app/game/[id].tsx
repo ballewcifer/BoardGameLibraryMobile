@@ -385,6 +385,7 @@ export default function GameDetail() {
             onChange={setFriendName}
             label="Friend"
             placeholder="Tap to select or add a friend…"
+            onFriendAdded={load}
           />
           {users.length > 0 && users.filter(u => allowedIds.includes(u.id)).length === 0 && (
             <Text style={s.body}>No current friend can check out this game — it isn't in any claimed
@@ -416,7 +417,7 @@ export default function GameDetail() {
             <Text style={s.label}>Date *</Text>
             <DateInput value={playDate} onChange={setPlayDate} />
             <Text style={s.label}>Players</Text>
-            <PlayerPicker users={users} value={players} onChange={setPlayers} />
+            <PlayerPicker users={users} value={players} onChange={setPlayers} onFriendAdded={load} />
             <Text style={s.label}>Winner</Text>
             <WinnerPicker players={players} value={winner} onChange={setWinner} />
             <Text style={s.label}>Duration (minutes)</Text>

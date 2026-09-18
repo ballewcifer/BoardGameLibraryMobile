@@ -10,6 +10,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import type { User } from '../lib/types';
 import { useTheme, type Palette } from '../lib/theme';
+import FriendFormModal from './FriendFormModal';
 
 const DS = {
   navy900: '#0E2A47',
@@ -44,13 +45,24 @@ interface Props {
    * way it does for players, resolved/auto-created by the caller at save time. */
   single?: boolean;
   placeholder?: string;
+  /** Called after a new friend is created from a typed name, so the caller can
+   * refresh its `users` list. */
+  onFriendAdded?: () => void;
 }
 
-export default function PlayerPicker({ users, value, onChange, label = 'Players', single = false, placeholder }: Props) {
+export default function PlayerPicker({ users, value, onChange, label = 'Players', single = false, placeholder, onFriendAdded }: Props) {
   const DS = useTheme();
   const s  = useMemo(() => makeStyles(DS), [DS]);
   const [open, setOpen]     = useState(false);
   const [custom, setCustom] = useState('');
+  const [friendOpen, setFriendOpen] = useState(false);
+  const [pendingName, setPendingName] = useState({ first: '', last: '' });
+
+  // Two native modals swapping in the same tick flicker on Android — let the
+  // first finish dismissing before the next opens.
+  const later = (fn: () => void) => {
+    if (Platform.OS === 'android') setTimeout(fn, 300); else fn();
+  };
 
   const selected = new Set(
     value.split(',').map(s => s.trim()).filter(Boolean)
@@ -78,19 +90,38 @@ export default function PlayerPicker({ users, value, onChange, label = 'Players'
     onChange([...next].join(', '));
   };
 
-  const addCustom = () => {
-    const name = custom.trim();
-    if (!name) return;
+  const applyName = (name: string) => {
     if (single) {
       onChange(name);
-      setCustom('');
       setOpen(false);
       return;
     }
     const next = new Set(selected);
     next.add(name);
     onChange([...next].join(', '));
+  };
+
+  const addCustom = () => {
+    const typed = custom.trim();
+    if (!typed) return;
     setCustom('');
+    const match = users.find(
+      u => `${u.first_name} ${u.last_name}`.trim().toLowerCase() === typed.toLowerCase());
+    if (match) { applyName(`${match.first_name} ${match.last_name}`.trim()); return; }
+    // Not an existing friend — ask for first/last name the same way Add Friend
+    // does, rather than guessing where to split what was typed.
+    const lastSpace = typed.lastIndexOf(' ');
+    setPendingName({
+      first: lastSpace === -1 ? typed : typed.slice(0, lastSpace),
+      last:  lastSpace === -1 ? '' : typed.slice(lastSpace + 1),
+    });
+    setOpen(false);
+    later(() => setFriendOpen(true));
+  };
+
+  const closeFriendForm = () => {
+    setFriendOpen(false);
+    if (!single) later(() => setOpen(true));
   };
 
   const clear = () => onChange('');
@@ -196,6 +227,14 @@ export default function PlayerPicker({ users, value, onChange, label = 'Players'
         </View>
         </KeyboardAvoidingView>
       </Modal>
+
+      <FriendFormModal
+        visible={friendOpen}
+        onClose={closeFriendForm}
+        onSaved={u => { onFriendAdded?.(); applyName(u.name); }}
+        initialFirst={pendingName.first}
+        initialLast={pendingName.last}
+      />
     </>
   );
 }

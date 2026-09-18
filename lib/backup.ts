@@ -145,8 +145,8 @@ export async function importBackup(): Promise<ImportResult> {
       counts.skipped++;
     } else {
       const r = db.runSync(
-        'INSERT INTO users (first_name, last_name, created_at) VALUES (?, ?, ?)',
-        [m.first_name, m.last_name, m.created_at ?? nowIso()]
+        'INSERT INTO users (first_name, last_name, bgg_username, created_at) VALUES (?, ?, ?, ?)',
+        [m.first_name, m.last_name, m.bgg_username ?? null, m.created_at ?? nowIso()]
       );
       userIdMap[m.id] = r.lastInsertRowId;
       counts.members++;

@@ -95,6 +95,12 @@ export function initDb(): void {
     CREATE INDEX IF NOT EXISTS idx_gc_game       ON game_collections(game_id);
     PRAGMA foreign_keys = ON;
   `);
+  // Migration: optional BGG username on a friend (reference only for now).
+  try {
+    db.execSync('ALTER TABLE users ADD COLUMN bgg_username TEXT');
+  } catch (e) {
+    // column already exists — ignore
+  }
   // Migration: a collection can be "claimed" by a member (its owner).
   try {
     db.execSync('ALTER TABLE collections ADD COLUMN owner_user_id INTEGER');
@@ -425,12 +431,19 @@ export function listUsers(): User[] {
   );
 }
 
-export function addUser(firstName: string, lastName: string): number {
+export function addUser(firstName: string, lastName: string, bggUsername?: string): number {
   const result = getDb().runSync(
-    'INSERT INTO users (first_name, last_name, created_at) VALUES (?,?,?)',
-    [firstName.trim(), lastName.trim(), nowIso()]
+    'INSERT INTO users (first_name, last_name, bgg_username, created_at) VALUES (?,?,?,?)',
+    [firstName.trim(), lastName.trim(), bggUsername?.trim() || null, nowIso()]
   );
   return result.lastInsertRowId;
+}
+
+export function updateUser(userId: number, firstName: string, lastName: string, bggUsername?: string): void {
+  getDb().runSync(
+    'UPDATE users SET first_name = ?, last_name = ?, bgg_username = ? WHERE id = ?',
+    [firstName.trim(), lastName.trim(), bggUsername?.trim() || null, userId]
+  );
 }
 
 export function deleteUser(userId: number): void {
