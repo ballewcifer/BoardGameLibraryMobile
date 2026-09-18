@@ -75,7 +75,9 @@ lookups are entirely optional and only talk to those services directly, never ou
 Board Game Library never writes plays, ratings, or collection changes back to your BoardGameGeek account.
 
 💾 Backup & restore
-Export your full library, history, and play log to a file anytime, and restore it on a new device.
+Export your friends, play log, loan history, manually added games, and your favorites, tags, ratings, and
+custom covers to a file anytime, and restore them on a new device. Your BoardGameGeek games come back with a
+quick re-sync, then import your backup on top.
 
 Board Game Library pairs with free desktop and self-hosted web apps for the same lending-library data — see
 the project page for details.

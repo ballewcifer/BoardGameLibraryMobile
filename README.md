@@ -15,8 +15,9 @@ The Android/iOS app for **Board Game Library**, built with [Expo](https://expo.d
 - Play log with date, players, duration, scores, and a winner picked from the listed players
 - Favorites, tags, custom cover photos, and filters (players, best-at, time, complexity, type,
   BGG collection status)
-- Backup & restore — export your full library, history, and play log to a file and restore it on
-  a new device
+- Backup & restore — export your friends, play log, loan history, manually added games, and game
+  customizations (favorites, tags, ratings, cover photos, …) to a file and restore them on a new device.
+  Synced BGG games aren't in the file — sync with BoardGameGeek first, then import
 - Offline — all data stored locally on the device
 
 ## How it compares

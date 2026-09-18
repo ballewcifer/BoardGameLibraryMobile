@@ -77,7 +77,9 @@ lookups are entirely optional and only talk to those services directly, never ou
 Board Game Library never writes plays, ratings, or collection changes back to your BoardGameGeek account.
 
 Backup & restore
-Export your full library, history, and play log to a file anytime, and restore it on a new device.
+Export your friends, play log, loan history, manually added games, and your favorites, tags, ratings, and
+custom covers to a file anytime, and restore them on a new device. Your BoardGameGeek games come back with a
+quick re-sync, then import your backup on top.
 
 Board Game Library pairs with free desktop and self-hosted web apps for the same lending-library data — see
 the project page for details.
@@ -98,6 +100,12 @@ board game,boardgame,bgg,tabletop,library,collection,lending,checkout,tracker,ba
 ## What's New (release notes) — template for this version
 
 ```
+- Backups now include games you added manually, and the Dashboard explains the restore steps: sync with
+  BoardGameGeek first, then import your backup
+- Friends can now be edited — tap a friend to change their name or add a BoardGameGeek username
+- Checking a game out to someone new, or logging a play with a new player, now asks for first and last name
+  the same way Add Friend does
+- Claiming your collection when you sync no longer asks for your name — it's tied to your BGG username
 - "Sync with BGG" now offers the same options everywhere you find it — including claiming a collection as
   your own from the Dashboard, not just from the Games tab
 - The Games tab's collection filter is now multi-select and defaults to showing everything you've synced

@@ -77,7 +77,7 @@ export default function Dashboard({ isActive = true, navigate }: { isActive?: bo
       load();
       Alert.alert(
         'Import complete',
-        `Friends: +${counts.members}\nPlays: +${counts.plays}\nLoans: +${counts.loans}\nCustomisations: ${counts.customisations}\nSkipped: ${counts.skipped}`
+        `Manual games: +${counts.manualGames}\nFriends: +${counts.members}\nPlays: +${counts.plays}\nLoans: +${counts.loans}\nCustomisations: ${counts.customisations}\nSkipped: ${counts.skipped}`
       );
     } catch (e: any) {
       if (e.message !== 'Cancelled') Alert.alert('Import failed', e.message ?? String(e));
@@ -252,6 +252,9 @@ export default function Dashboard({ isActive = true, navigate }: { isActive?: bo
               <Text style={s.backupBtnSub}>Restore from a .json file</Text>
             </TouchableOpacity>
           </View>
+          <Text style={s.backupHint}>
+            Moving to a new device or reinstalling? Export a backup first and save it off this phone. After reinstalling, sync with BoardGameGeek first, then import the backup — plays and game details only attach to games already in your library.
+          </Text>
           <TouchableOpacity style={s.clearBtn} onPress={onClearAll} accessibilityRole="button" accessibilityLabel="Clear all data from this device">
             <Ionicons name="trash-outline" size={16} color={DS.dangerText} />
             <Text style={s.clearBtnTxt}>Clear All Data</Text>
@@ -364,6 +367,7 @@ const makeStyles = (DS: Palette) => StyleSheet.create({
   backupRow:    { flexDirection: 'row', gap: SP.sm },
   backupBtn:    { flex: 1, backgroundColor: DS.blue600, borderRadius: R.md, padding: SP.md, alignItems: 'center', gap: SP.xs },
   backupBtnTxt: { fontSize: 13, fontWeight: '600', color: DS.surface, textAlign: 'center' },
+  backupHint:   { fontSize: 12, color: DS.ink500, marginTop: SP.md, lineHeight: 17 },
   backupBtnSub: { fontSize: 11, color: 'rgba(255,255,255,0.80)', textAlign: 'center' },
   clearBtn:     { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: SP.xs, marginTop: SP.md, paddingVertical: SP.sm, borderWidth: 1, borderColor: DS.dangerText, borderRadius: R.md },
   clearBtnTxt:  { fontSize: 13, fontWeight: '600', color: DS.dangerText },
