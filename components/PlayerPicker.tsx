@@ -5,13 +5,13 @@
 import { useState, useMemo } from 'react';
 import {
   View, Text, TouchableOpacity, Modal, Pressable, TextInput,
-  FlatList, StyleSheet, KeyboardAvoidingView, Platform,
+  FlatList, StyleSheet, KeyboardAvoidingView,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import type { User } from '../lib/types';
 import { useTheme, type Palette } from '../lib/theme';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import FriendFormModal from './FriendFormModal';
+import { FriendForm } from './FriendFormModal';
 
 const DS = {
   navy900: '#0E2A47',
@@ -57,14 +57,14 @@ export default function PlayerPicker({ users, value, onChange, label = 'Players'
   const insets = useSafeAreaInsets();
   const [open, setOpen]     = useState(false);
   const [custom, setCustom] = useState('');
-  const [friendOpen, setFriendOpen] = useState(false);
+  // Adding a new friend swaps this same sheet over to the Add Friend form
+  // (rather than opening a second modal on top), so checking a game out to —
+  // or logging a play with — someone new never stacks more than one sheet
+  // above the screen that asked.
+  const [adding, setAdding] = useState(false);
   const [pendingName, setPendingName] = useState({ first: '', last: '' });
 
-  // Two native modals swapping in the same tick flicker on Android — let the
-  // first finish dismissing before the next opens.
-  const later = (fn: () => void) => {
-    if (Platform.OS === 'android') setTimeout(fn, 300); else fn();
-  };
+  const close = () => { setOpen(false); setAdding(false); };
 
   const selected = new Set(
     value.split(',').map(s => s.trim()).filter(Boolean)
@@ -117,13 +117,7 @@ export default function PlayerPicker({ users, value, onChange, label = 'Players'
       first: lastSpace === -1 ? typed : typed.slice(0, lastSpace),
       last:  lastSpace === -1 ? '' : typed.slice(lastSpace + 1),
     });
-    setOpen(false);
-    later(() => setFriendOpen(true));
-  };
-
-  const closeFriendForm = () => {
-    setFriendOpen(false);
-    if (!single) later(() => setOpen(true));
+    setAdding(true);
   };
 
   const clear = () => onChange('');
@@ -148,13 +142,21 @@ export default function PlayerPicker({ users, value, onChange, label = 'Players'
         visible={open}
         transparent
         animationType="slide"
-        onRequestClose={() => setOpen(false)}
+        onRequestClose={close}
         accessibilityViewIsModal={true}
       >
         <KeyboardAvoidingView style={s.modalRoot} behavior="padding">
-        <Pressable style={s.overlay} onPress={() => setOpen(false)} />
+        <Pressable style={s.overlay} onPress={close} />
         <View style={[s.sheet, { paddingBottom: Math.max(SP.xxxl, insets.bottom + SP.lg) }]}>
           <View style={s.grab} />
+          {adding ? (
+            <FriendForm
+              initialFirst={pendingName.first}
+              initialLast={pendingName.last}
+              onSaved={u => { onFriendAdded?.(); setAdding(false); applyName(u.name); }}
+              onCancel={() => setAdding(false)}
+            />
+          ) : (<>
           <View style={s.sheetHeader}>
             <Text style={s.sheetTitle}>{label}</Text>
             {selected.size > 0 && (
@@ -220,24 +222,17 @@ export default function PlayerPicker({ users, value, onChange, label = 'Players'
           {!single && (
             <TouchableOpacity
               style={s.doneBtn}
-              onPress={() => setOpen(false)}
+              onPress={close}
               accessibilityRole="button"
               accessibilityLabel={`Done, ${selected.size} player${selected.size !== 1 ? 's' : ''} selected`}
             >
               <Text style={s.doneBtnTxt}>Done  ({selected.size} selected)</Text>
             </TouchableOpacity>
           )}
+          </>)}
         </View>
         </KeyboardAvoidingView>
       </Modal>
-
-      <FriendFormModal
-        visible={friendOpen}
-        onClose={closeFriendForm}
-        onSaved={u => { onFriendAdded?.(); applyName(u.name); }}
-        initialFirst={pendingName.first}
-        initialLast={pendingName.last}
-      />
     </>
   );
 }
