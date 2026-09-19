@@ -9,7 +9,7 @@ import { Ionicons } from '@expo/vector-icons';
 import * as db from '../../lib/db';
 import * as bgg from '../../lib/bgg';
 import { loadSettings, saveSettings } from '../../lib/settings';
-import { exportBackup, importBackup } from '../../lib/backup';
+import { exportBackup, importBackup, summarizeImport } from '../../lib/backup';
 import type { Game, Loan } from '../../lib/types';
 import { useTheme, type Palette } from '../../lib/theme';
 import StatusPicker from '../../components/StatusPicker';
@@ -348,14 +348,7 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
     try {
       const counts = await importBackup();
       load();
-      Alert.alert(
-        'Import complete',
-        `Friends: ${counts.members} added\n` +
-        `Plays: ${counts.plays} added\n` +
-        `Loans: ${counts.loans} added\n` +
-        `Customisations: ${counts.customisations} applied\n` +
-        `Skipped (already exist): ${counts.skipped}`
-      );
+      Alert.alert('Import complete', summarizeImport(counts));
     } catch (e: any) {
       if (e.message !== 'Cancelled') Alert.alert('Import failed', e.message ?? String(e));
     }

@@ -5,7 +5,7 @@ import { router, useFocusEffect } from 'expo-router';
 import Constants from 'expo-constants';
 import { Ionicons } from '@expo/vector-icons';
 import * as db from '../../lib/db';
-import { exportBackup, importBackup } from '../../lib/backup';
+import { exportBackup, importBackup, summarizeImport } from '../../lib/backup';
 import { clearAllSettings } from '../../lib/settings';
 import type { Stats, Loan, Play } from '../../lib/types';
 import { formatDateUS } from '../../lib/format';
@@ -75,10 +75,7 @@ export default function Dashboard({ isActive = true, navigate }: { isActive?: bo
     try {
       const counts = await importBackup();
       load();
-      Alert.alert(
-        'Import complete',
-        `Manual games: +${counts.manualGames}\nFriends: +${counts.members}\nPlays: +${counts.plays}\nLoans: +${counts.loans}\nCustomisations: ${counts.customisations}\nSkipped: ${counts.skipped}`
-      );
+      Alert.alert('Import complete', summarizeImport(counts));
     } catch (e: any) {
       if (e.message !== 'Cancelled') Alert.alert('Import failed', e.message ?? String(e));
     }
@@ -253,7 +250,7 @@ export default function Dashboard({ isActive = true, navigate }: { isActive?: bo
             </TouchableOpacity>
           </View>
           <Text style={s.backupHint}>
-            Moving to a new device or reinstalling? Export a backup first and save it off this phone. After reinstalling, sync with BoardGameGeek first, then import the backup — plays and game details only attach to games already in your library.
+            Moving to a new device or reinstalling? Export a backup first and save it off this phone. The backup includes your whole game library, friends, plays and loans, so after reinstalling you can just import it — no BoardGameGeek sync needed first.
           </Text>
           <TouchableOpacity style={s.clearBtn} onPress={onClearAll} accessibilityRole="button" accessibilityLabel="Clear all data from this device">
             <Ionicons name="trash-outline" size={16} color={DS.dangerText} />

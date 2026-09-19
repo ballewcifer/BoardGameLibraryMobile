@@ -12,6 +12,7 @@ import type { User } from '../lib/types';
 import { useTheme, type Palette } from '../lib/theme';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FriendForm } from './FriendFormModal';
+import * as db from '../lib/db';
 
 const DS = {
   navy900: '#0E2A47',
@@ -73,10 +74,11 @@ export default function PlayerPicker({ users, value, onChange, label = 'Players'
   // Names already on this play that don't match a current member — e.g. the
   // member was deleted since, or the name was always just typed in. Without
   // surfacing these as rows, they're stuck in `value` with no way to remove them.
-  const memberNames = new Set(users.map(u => `${u.first_name} ${u.last_name}`));
+  const fullName = (u: User) => `${u.first_name} ${u.last_name}`.trim();
+  const memberNames = new Set(users.map(fullName));
   const orphanNames = [...selected].filter(name => !memberNames.has(name));
   const rows = [
-    ...users.map(u => ({ key: `u${u.id}`, name: `${u.first_name} ${u.last_name}`, isMember: true })),
+    ...users.map(u => ({ key: `u${u.id}`, name: fullName(u), isMember: true })),
     ...orphanNames.map(name => ({ key: `o${name}`, name, isMember: false })),
   ];
 
@@ -110,13 +112,20 @@ export default function PlayerPicker({ users, value, onChange, label = 'Players'
     const match = users.find(
       u => `${u.first_name} ${u.last_name}`.trim().toLowerCase() === typed.toLowerCase());
     if (match) { applyName(`${match.first_name} ${match.last_name}`.trim()); return; }
-    // Not an existing friend — ask for first/last name the same way Add Friend
-    // does, rather than guessing where to split what was typed.
+    // Not an existing friend. Split what was typed at the last space.
     const lastSpace = typed.lastIndexOf(' ');
-    setPendingName({
-      first: lastSpace === -1 ? typed : typed.slice(0, lastSpace),
-      last:  lastSpace === -1 ? '' : typed.slice(lastSpace + 1),
-    });
+    const first = lastSpace === -1 ? typed : typed.slice(0, lastSpace);
+    const last  = lastSpace === -1 ? '' : typed.slice(lastSpace + 1);
+    if (single) {
+      // Loaning: the + just adds the friend and selects them — no form. (A
+      // one-word name is fine; the last name is simply left blank.)
+      db.addUser(first, last);
+      onFriendAdded?.();
+      applyName(`${first} ${last}`.trim());
+      return;
+    }
+    // Log Play: ask for first/last name the same way Add Friend does.
+    setPendingName({ first, last });
     setAdding(true);
   };
 
