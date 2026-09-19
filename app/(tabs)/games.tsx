@@ -1226,7 +1226,7 @@ const makeStyles = (DS: Palette) => StyleSheet.create({
   container:  { flex: 1, backgroundColor: DS.bg },
 
   // Header
-  header:      { backgroundColor: DS.navy900, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: SP.lg, paddingVertical: SP.md },
+  header:      { backgroundColor: DS.hdr, borderBottomWidth: 4, borderBottomColor: DS.stripe, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: SP.lg, paddingVertical: SP.md },
   headerTitle: { color: '#fff', fontSize: 19, fontWeight: '700' },
   headerBtns:  { flexDirection: 'row', alignItems: 'center', gap: SP.sm },
   headerBtn:   { padding: 7 },

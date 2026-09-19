@@ -1,5 +1,5 @@
 /**
- * Centralised design tokens + 10 colour themes (parity with desktop/web).
+ * Centralised design tokens + 12 colour themes (parity with desktop/web).
  * Screens call `useTheme()` to get the active palette and build their styles
  * with `useMemo(() => makeStyles(DS), [DS])`, so a theme switch re-skins live.
  */
@@ -16,9 +16,11 @@ export interface Palette {
   dangerText: string; dangerBg: string; dangerSolid: string;
   infoText: string; infoBg: string;
   starText: string; starFill: string;
+  // Per-theme extras: header/footer bars, dashboard card colours, accent stripe
+  hdr: string; ftr: string; card1: string; card2: string; card3: string; card4: string; stripe: string;
 }
 
-// Neutrals, status, and star colours are constant across themes.
+// Ink, surface, status, and star colours are constant across themes; bg/line tints follow the theme.
 const NEUTRALS = {
   ink900: '#16202B', ink600: '#51606E', ink500: '#6B7785',
   line200: '#D9E0E7', line100: '#EAEEF2', surface: '#FFFFFF', bg: '#F4F6F8',
@@ -48,10 +50,30 @@ const BRAND: Record<string, Brand> = {
   'Colour-blind Safe': { navy900: '#00344A', navy800: '#004C6B', navy700: '#00638C', blue600: '#0072B2', blue700: '#005B8F', blue800: '#00466E', blue050: '#E1F0F8' },
 };
 
+type Extra = Pick<Palette, 'hdr' | 'ftr' | 'card1' | 'card2' | 'card3' | 'card4' | 'stripe' | 'bg' | 'line100' | 'line200'>;
+
+// Derived from each theme's brand hue (identical values on desktop/web). Cards stay in the
+// theme's colour neighbourhood; white text on every card is >= 4.5:1.
+const EXTRA: Record<string, Extra> = {
+  'Classic Navy':     { hdr: '#1B4B79', ftr: '#1B4B79', card1: '#1B4B79', card2: '#5B55CD', card3: '#226F72', card4: '#8D3EC6', stripe: '#6C5AE2', bg: '#F3F6F9', line100: '#EAEDF0', line200: '#D6DBE1' },
+  'Ocean':            { hdr: '#12527E', ftr: '#12527E', card1: '#12527E', card2: '#4D5ACB', card3: '#21726A', card4: '#7F46C9', stripe: '#5A5CE2', bg: '#F3F7F9', line100: '#EAEEF0', line200: '#D6DCE1' },
+  'Teal':             { hdr: '#155E67', ftr: '#155E67', card1: '#155E67', card2: '#3467B2', card3: '#217352', card4: '#6455CE', stripe: '#5A86E2', bg: '#F3F8F9', line100: '#EAF0F0', line200: '#D6E0E1' },
+  'Forest':           { hdr: '#1C5E39', ftr: '#1C5E39', card1: '#1C5E39', card2: '#2E706B', card3: '#357430', card4: '#3B6A91', stripe: '#5AE1E2', bg: '#F3F9F6', line100: '#EAF0ED', line200: '#D6E1DA' },
+  'Slate':            { hdr: '#384857', ftr: '#384857', card1: '#384857', card2: '#5E5CB2', card3: '#346E6F', card4: '#8250AA', stripe: '#685AE2', bg: '#F3F6F9', line100: '#EAEDF0', line200: '#D6DBE1' },
+  'Indigo':           { hdr: '#33398E', ftr: '#33398E', card1: '#33398E', card2: '#7952AD', card3: '#416B8B', card4: '#954899', stripe: '#9F5AE2', bg: '#F3F4F9', line100: '#EAEAF0', line200: '#D6D6E1' },
+  'Purple':           { hdr: '#52247B', ftr: '#52247B', card1: '#52247B', card2: '#9A449C', card3: '#5C5EB8', card4: '#A34775', stripe: '#E25ADA', bg: '#F6F3F9', line100: '#EDEAF0', line200: '#DBD6E1' },
+  'Burgundy':         { hdr: '#73243E', ftr: '#73243E', card1: '#73243E', card2: '#99523D', card3: '#A4428D', card4: '#75642F', stripe: '#E2855A', bg: '#F9F3F5', line100: '#F0EAEC', line200: '#E1D6D9' },
+  'Crimson':          { hdr: '#7D202B', ftr: '#7D202B', card1: '#7D202B', card2: '#915A36', card3: '#A73E7D', card4: '#6C6728', stripe: '#E29C5A', bg: '#F9F3F4', line100: '#F0EAEB', line200: '#E1D6D7' },
+  'Bronze':           { hdr: '#74561E', ftr: '#74561E', card1: '#74561E', card2: '#636C2D', card3: '#9E4F42', card4: '#44702F', stripe: '#C4E25A', bg: '#F9F7F3', line100: '#F0EEEA', line200: '#E1DDD6' },
+  'High Contrast':    { hdr: '#333333', ftr: '#333333', card1: '#000000', card2: '#1C5F4D', card3: '#5F1C48', card4: '#824517', stripe: '#FFD54F', bg: '#F5F5F5', line100: '#E6E6E6', line200: '#BDBDBD' },
+  'Colour-blind Safe':{ hdr: '#00638C', ftr: '#00638C', card1: '#004C6B', card2: '#26826A', card3: '#D02597', card4: '#5F391C', stripe: '#5A62E2', bg: '#F3F7F9', line100: '#EAEEF0', line200: '#D6DDE1' },
+};
+
 export const THEME_NAMES = Object.keys(BRAND);
 
 export function paletteFor(name: string): Palette {
-  return { ...NEUTRALS, ...(BRAND[name] || BRAND['Classic Navy']) };
+  const n = BRAND[name] ? name : 'Classic Navy';
+  return { ...NEUTRALS, ...BRAND[n], ...EXTRA[n] };
 }
 
 interface ThemeCtx { name: string; palette: Palette; setTheme: (n: string) => void; }

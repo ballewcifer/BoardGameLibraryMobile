@@ -522,7 +522,7 @@ export default function GameDetail() {
 
 const makeStyles = (DS: Palette) => StyleSheet.create({
   container:        { flex: 1, backgroundColor: DS.bg },
-  back:             { flexDirection: 'row', alignItems: 'center', gap: SP.xs, paddingHorizontal: SP.lg, paddingTop: 52, paddingBottom: SP.md, backgroundColor: DS.navy900, borderBottomWidth: 0 },
+  back:             { flexDirection: 'row', alignItems: 'center', gap: SP.xs, paddingHorizontal: SP.lg, paddingTop: 52, paddingBottom: SP.md, backgroundColor: DS.hdr, borderBottomWidth: 4, borderBottomColor: DS.stripe },
   backTxt:          { color: '#FFFFFF', fontSize: 16, fontWeight: '600' },
   scroll:           { padding: SP.lg, gap: SP.md },
   headerRow:        { flexDirection: 'row', gap: SP.md, backgroundColor: DS.surface, borderRadius: R.lg, padding: SP.md, borderWidth: 1, borderColor: DS.line200, shadowColor: 'rgba(16,32,47,0.08)', shadowOffset: { width: 0, height: 1 }, shadowRadius: 3, shadowOpacity: 1, elevation: 1 },

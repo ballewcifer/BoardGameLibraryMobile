@@ -145,19 +145,19 @@ export default function Dashboard({ isActive = true, navigate }: { isActive?: bo
       >
         {/* Stat cards */}
         <View style={s.statGrid}>
-          <TouchableOpacity style={[s.statCard, { backgroundColor: DS.navy900 }]} onPress={() => navigate?.(1)} accessibilityRole="button" accessibilityLabel={`Games: ${stats.total_games}, navigate to games list`}>
+          <TouchableOpacity style={[s.statCard, { backgroundColor: DS.card1 }]} onPress={() => navigate?.(1)} accessibilityRole="button" accessibilityLabel={`Games: ${stats.total_games}, navigate to games list`}>
             <Text style={s.statNum}>{stats.total_games}</Text>
             <Text style={s.statLbl}>Games</Text>
           </TouchableOpacity>
-          <TouchableOpacity style={[s.statCard, { backgroundColor: DS.okSolid }]} onPress={() => navigate?.(3)} accessibilityRole="button" accessibilityLabel={`Total Plays: ${stats.total_plays}, navigate to plays`}>
+          <TouchableOpacity style={[s.statCard, { backgroundColor: DS.card2 }]} onPress={() => navigate?.(3)} accessibilityRole="button" accessibilityLabel={`Total Plays: ${stats.total_plays}, navigate to plays`}>
             <Text style={s.statNum}>{stats.total_plays}</Text>
             <Text style={s.statLbl}>Total Plays</Text>
           </TouchableOpacity>
-          <TouchableOpacity style={[s.statCard, { backgroundColor: '#4a148c' }]} onPress={() => navigate?.(2)} accessibilityRole="button" accessibilityLabel={`Friends: ${stats.total_members}, navigate to friends`}>
+          <TouchableOpacity style={[s.statCard, { backgroundColor: DS.card3 }]} onPress={() => navigate?.(2)} accessibilityRole="button" accessibilityLabel={`Friends: ${stats.total_members}, navigate to friends`}>
             <Text style={s.statNum}>{stats.total_members}</Text>
             <Text style={s.statLbl}>Friends</Text>
           </TouchableOpacity>
-          <TouchableOpacity style={[s.statCard, { backgroundColor: stats.checked_out ? DS.dangerSolid : DS.ink500 }]} onPress={() => navigate?.(4)} accessibilityRole="button" accessibilityLabel={`Checked Out: ${stats.checked_out}, navigate to history`}>
+          <TouchableOpacity style={[s.statCard, { backgroundColor: DS.card4 }]} onPress={() => navigate?.(4)} accessibilityRole="button" accessibilityLabel={`Checked Out: ${stats.checked_out}, navigate to history`}>
             <Text style={s.statNum}>{stats.checked_out}</Text>
             <Text style={s.statLbl}>Checked Out</Text>
           </TouchableOpacity>

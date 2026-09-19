@@ -24,7 +24,7 @@ export default function ScreenHeader({ title, right }: { title: string; right?: 
 }
 
 const makeStyles = (DS: Palette) => StyleSheet.create({
-  header: { backgroundColor: DS.navy900, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: SP.lg, paddingVertical: SP.lg },
+  header: { backgroundColor: DS.hdr, borderBottomWidth: 4, borderBottomColor: DS.stripe, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: SP.lg, paddingVertical: SP.lg },
   title:  { color: '#fff', ...FONT.title },
   right:  { flexDirection: 'row', alignItems: 'center', gap: 4 },
 });

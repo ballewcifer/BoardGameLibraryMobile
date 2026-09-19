@@ -62,7 +62,7 @@ export default function TabLayout() {
       <StatusBar style="light" />
 
       {/* Navy status-bar spacer — fills the area behind the status bar */}
-      <View style={{ height: insets.top, backgroundColor: DS.navy900 }} />
+      <View style={{ height: insets.top, backgroundColor: DS.hdr }} />
 
       <PagerView
         ref={pagerRef}
@@ -93,10 +93,11 @@ export default function TabLayout() {
               accessibilityLabel={name}
               accessibilityState={{ selected: active }}
             >
+              {active && <View style={s.tabIndicator} />}
               <Ionicons
                 name={active ? icon : `${icon}-outline` as any}
                 size={24}
-                color={active ? DS.surface : DS.ink500}
+                color={active ? DS.surface : 'rgba(255,255,255,0.62)'}
               />
               <Text style={[s.tabLabel, active && s.tabLabelActive]}>{name}</Text>
             </TouchableOpacity>
@@ -108,15 +109,16 @@ export default function TabLayout() {
 }
 
 const makeStyles = (DS: Palette) => StyleSheet.create({
-  root:           { flex: 1, backgroundColor: DS.navy900 },
+  root:           { flex: 1, backgroundColor: DS.hdr },
   pager:          { flex: 1, backgroundColor: DS.bg },
   page:           { flex: 1 },
   tabBar: {
     flexDirection:    'row',
-    backgroundColor:  DS.navy800,
+    backgroundColor:  DS.ftr,
     borderTopWidth:   1,
-    borderTopColor:   DS.navy700,
+    borderTopColor:   'rgba(255,255,255,0.14)',
   },
+  tabIndicator: { position: 'absolute', top: 0, left: '22%', right: '22%', height: 3, borderBottomLeftRadius: 3, borderBottomRightRadius: 3, backgroundColor: DS.stripe },
   tabItem: {
     flex:           1,
     alignItems:     'center',
@@ -125,7 +127,7 @@ const makeStyles = (DS: Palette) => StyleSheet.create({
   },
   tabLabel: {
     fontSize:   10,
-    color:      DS.ink500,
+    color:      'rgba(255,255,255,0.62)',
     marginTop:  SP.xs / 2,
     fontWeight: '400',
   },
