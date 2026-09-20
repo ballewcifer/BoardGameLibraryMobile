@@ -6,6 +6,9 @@ import { XMLParser } from 'fast-xml-parser';
 
 const BASE = 'https://boardgamegeek.com/xmlapi2';
 const UA   = 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/124 Mobile Safari/537.36';
+// The app's BGG token is embedded at build time and is always used when a caller doesn't
+// pass one, so no screen can forget it and hit BGG's 401 (the barcode/Add-from-BGG screen once did).
+const EMBEDDED_TOKEN = process.env.EXPO_PUBLIC_BGG_TOKEN ?? '';
 
 const parser = new XMLParser({
   ignoreAttributes: false,
@@ -23,7 +26,8 @@ const parser = new XMLParser({
 async function fetchXml(url: string, attempts = 10, token?: string, withCookies = false): Promise<any> {
   for (let i = 0; i < attempts; i++) {
     const headers: Record<string, string> = { 'User-Agent': UA };
-    if (token) headers['Authorization'] = `Bearer ${token}`;
+    const bearer = token || EMBEDDED_TOKEN;
+    if (bearer) headers['Authorization'] = `Bearer ${bearer}`;
     const res = await fetch(url, { headers, credentials: withCookies ? 'include' : 'omit' });
     if (res.status === 202) {
       // BGG is queuing the request — wait and retry

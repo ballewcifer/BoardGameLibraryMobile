@@ -1,0 +1,9 @@
+Mobile v2.7.4: fix BGG 401 when adding a game after scanning a barcode
+
+The Add from BGG screen (reached from the barcode scanner) called
+searchGames/fetchGameDetails without a token, so BGG answered 401
+"Unauthorized". lib/bgg.ts now falls back to the build's embedded
+EXPO_PUBLIC_BGG_TOKEN whenever a caller doesn't pass one, so no screen can
+miss it.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
