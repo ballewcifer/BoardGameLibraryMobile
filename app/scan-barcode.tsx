@@ -25,8 +25,8 @@ export default function ScanBarcode() {
     }
   }, [permission]);
 
-  const goToAddGame = (query?: string) => {
-    router.replace(query ? { pathname: '/add-game', params: { q: query } } : '/add-game');
+  const goToAddGame = (query?: string, brand?: string) => {
+    router.replace(query ? { pathname: '/add-game', params: brand ? { q: query, b: brand } : { q: query } } : '/add-game');
   };
 
   const onScanned = async (result: BarcodeScanningResult) => {
@@ -36,7 +36,7 @@ export default function ScanBarcode() {
     try {
       const found = await lookupUpc(result.data);
       if (found) {
-        goToAddGame(found.title);
+        goToAddGame(found.title, found.brand);
       } else {
         setStatus('not-found');
       }

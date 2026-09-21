@@ -6,6 +6,12 @@ This file is duplicated in the companion [BoardGameLibrary](https://github.com/b
 
 ---
 
+## Barcode scan → add game (Mobile v2.7.5)
+
+Scanning a barcode now finds the game reliably. Retailer titles like "Stonemaier Games Finspan Game" matched nothing on BoardGameGeek, and the screen gave no hint why, so Search looked broken. The search now retries with the brand and filler words stripped, jumps straight to the confirm step on a single match, shows an **Add** button on every result, and says so when nothing matched.
+
+---
+
 ## BGG collection status (Owned / Wishlist / For Trade / etc.)
 
 - Sync now imports your BoardGameGeek collection's real status per game, not just what you own — reviewable and overridable on every platform's Add/Edit Game screen, and shown on the detail view when it isn't the default "Owned." A manual override is protected from being silently overwritten by the next sync. (Mobile v2.6.2, Desktop v6.10.2, Web v6.10.2)

@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
-import { View, Text, TextInput, FlatList, TouchableOpacity, StyleSheet, ActivityIndicator, Alert, Platform, ScrollView, KeyboardAvoidingView } from 'react-native';
+import { View, Text, TextInput, FlatList, TouchableOpacity, StyleSheet, ActivityIndicator, Alert, Platform, ScrollView, KeyboardAvoidingView, Keyboard } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { searchGames, fetchGameDetails, deriveCooperative, type BggStatus } from '../lib/bgg';
+import { queryVariants } from '../lib/upc';
 import * as db from '../lib/db';
 import StatusPicker from '../components/StatusPicker';
 import type { SearchResult, GameDetails } from '../lib/bgg';
@@ -33,8 +34,9 @@ const SP = { xs: 4, sm: 8, md: 12, lg: 16, xl: 20, xxl: 24, xxxl: 32 };
 const R  = { sm: 6, md: 10, lg: 14, pill: 999 };
 
 export default function AddGame() {
-  const { q } = useLocalSearchParams<{ q?: string }>();
+  const { q, b } = useLocalSearchParams<{ q?: string; b?: string }>();
   const [query, setQuery] = useState(q ?? '');
+  const [searched, setSearched] = useState<string | null>(null);
   const [results, setResults] = useState<SearchResult[]>([]);
   const [loading, setLoading] = useState(false);
   const [selected, setSelected] = useState<SearchResult | null>(null);
@@ -42,24 +44,40 @@ export default function AddGame() {
   const [status, setStatus]     = useState<BggStatus>('own');
   const [saving, setSaving]     = useState(false);
 
-  const runSearch = async (text: string) => {
-    if (!text.trim()) return;
+  // Tries each variant in turn and stops at the first one BGG has matches for.
+  const runSearch = async (variants: string[]) => {
+    variants = variants.map(v => v.trim()).filter(Boolean);
+    if (!variants.length) return;
+    Keyboard.dismiss();
     setLoading(true);
     setResults([]);
+    setSearched(null);
     try {
-      const r = await searchGames(text.trim());
-      setResults(r.slice(0, 30));
+      let found: SearchResult[] = [];
+      let used = variants[0];
+      for (const v of variants) {
+        found = await searchGames(v);
+        used = v;
+        if (found.length) break;
+      }
+      setQuery(used);
+      setSearched(used);
+      setResults(found.slice(0, 30));
+      return found;
     } catch (e: any) {
       Alert.alert('Search failed', e.message);
     } finally { setLoading(false); }
   };
 
-  const search = () => runSearch(query);
+  const search = () => runSearch([query]);
 
-  // Arriving from barcode scan (?q=<guessed name>) — auto-run the search
-  // instead of leaving the user to press search on a prefilled box.
+  // Arriving from barcode scan (?q=<guessed name>) — search with the
+  // retailer title cleaned up, and jump straight to confirm on a single match.
   useEffect(() => {
-    if (q) runSearch(q);
+    if (!q) return;
+    runSearch(queryVariants(q, b)).then(found => {
+      if (found && found.length === 1) selectResult(found[0]);
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [q]);
 
@@ -150,12 +168,18 @@ export default function AddGame() {
                   <Text style={s.resultName}>{item.name}</Text>
                   {item.year ? <Text style={s.resultYear}>{item.year}</Text> : null}
                 </View>
-                <Ionicons name="chevron-forward" size={16} color={DS.line200} />
+                <View style={s.addPill}>
+                  <Text style={s.addPillTxt}>Add</Text>
+                </View>
               </TouchableOpacity>
             )}
             contentContainerStyle={{ padding: SP.md }}
             ItemSeparatorComponent={() => <View style={s.sep} />}
-            ListEmptyComponent={!loading ? <Text style={s.empty}>Search BGG to add a game to your library.</Text> : null}
+            ListEmptyComponent={!loading ? (
+              <Text style={s.empty}>
+                {searched ? `No BGG matches for "${searched}". Try fewer words or just the game's title.` : 'Search BGG to add a game to your library.'}
+              </Text>
+            ) : null}
           />
         </>
       ) : (
@@ -276,6 +300,18 @@ const s = StyleSheet.create({
   },
   sep: {
     height: SP.sm,
+  },
+  addPill: {
+    backgroundColor: DS.blue600,
+    borderRadius: R.pill,
+    paddingVertical: SP.xs + 2,
+    paddingHorizontal: SP.lg,
+    marginLeft: SP.md,
+  },
+  addPillTxt: {
+    color: '#fff',
+    fontWeight: '700',
+    fontSize: 13,
   },
   empty: {
     textAlign: 'center',
