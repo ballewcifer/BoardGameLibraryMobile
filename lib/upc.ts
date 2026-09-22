@@ -17,22 +17,50 @@ export interface UpcLookupResult {
 
 const NOISE = new Set(['game', 'games', 'board', 'card', 'edition', 'the', 'a', 'by', 'strategy', 'family']);
 
+// Marketing text that can appear anywhere in a retailer title, not just at
+// the start or end — stripping by position (e.g. "drop the first word")
+// guesses wrong whenever the game name itself leads the title, throwing away
+// the one word that actually mattered ("Carcassonne Ages 7+ Asmodee" → drop
+// "Carcassonne" → "Ages 7+ Asmodee", which BGG obviously can't match).
+const NOISE_PATTERNS: RegExp[] = [
+  // \b fails right after "+" (neither side is a word character), so these
+  // use a negative lookahead instead of a trailing \b to avoid leaving a
+  // stray "+" behind — "Ages 7+" must fully disappear, not become "+".
+  /\bages?\s*\d+\+?(?![a-z0-9])/gi,          // "Ages 7+", "Age 8"
+  /\b\d+\+(?![a-z0-9])/gi,                   // stray "7+"
+  /\b\d+\s*(?:-|–|to)\s*\d+\s*players?\b/gi, // "2-5 players"
+  /\bfor\s+\d+\+?\s*players?\b/gi,
+  /\bboard\s*game\b/gi,
+  /\bcard\s*game\b/gi,
+  /\bbase\s*game\b/gi,
+];
+
+function escapeRegExp(s: string): string {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
 /**
- * Retailer titles read like "Stonemaier Games Finspan Game", which BGG's
- * search matches poorly. Returns search strings from most to least specific:
- * the raw title, then with the brand and filler words removed.
+ * Retailer titles read like "Stonemaier Games Finspan Game" or "Carcassonne
+ * Ages 7+ Asmodee", which BGG's search matches poorly. Returns search
+ * strings from most to least specific: the raw title, then with known
+ * marketing text and the brand removed (wherever they appear), then that
+ * result trimmed one word from each end as a last resort.
  */
 export function queryVariants(title: string, brand?: string): string[] {
   const out: string[] = [];
-  const add = (v: string) => { v = v.replace(/\s+/g, ' ').trim(); if (v && !out.includes(v)) out.push(v); };
+  const add = (v: string) => { v = v.replace(/\s+/g, ' ').trim(); if (v && v.length > 1 && !out.includes(v)) out.push(v); };
   add(title);
+
   let t = title.replace(/\([^)]*\)|\[[^\]]*\]/g, ' ').split(/\s[-–|:]\s/)[0];
-  if (brand && t.toLowerCase().startsWith(brand.toLowerCase())) t = t.slice(brand.length);
+  for (const p of NOISE_PATTERNS) t = t.replace(p, ' ');
+  if (brand?.trim()) t = t.replace(new RegExp(`\\b${escapeRegExp(brand.trim())}\\b`, 'gi'), ' ');
+
   const words = t.split(/\s+/).filter(w => w && !NOISE.has(w.toLowerCase()));
   add(words.join(' '));
-  // Publisher names often lead the title even when the brand field is missing.
-  if (words.length > 1) add(words.slice(1).join(' '));
-  if (words.length > 2) add(words.slice(2).join(' '));
+  if (words.length > 2) {
+    add(words.slice(1).join(' '));
+    add(words.slice(0, -1).join(' '));
+  }
   return out;
 }
 

@@ -6,9 +6,19 @@ This file is duplicated in the companion [BoardGameLibrary](https://github.com/b
 
 ---
 
-## Barcode scan → add game (Mobile v2.7.5)
+## Barcode scan → add game (Mobile v2.7.5, fixed further in v2.7.6)
 
 Scanning a barcode now finds the game reliably. Retailer titles like "Stonemaier Games Finspan Game" matched nothing on BoardGameGeek, and the screen gave no hint why, so Search looked broken. The search now retries with the brand and filler words stripped, jumps straight to the confirm step on a single match, shows an **Add** button on every result, and says so when nothing matched.
+
+v2.7.5's word-stripping assumed junk words (brand, age rating) led the title; when the game name led instead ("Carcassonne Ages 7+ Asmodee"), it dropped the game name and kept the junk. v2.7.6 strips age ratings, player counts, and the brand name wherever they appear instead of guessing by position.
+
+## Search relevance (Mobile v2.7.6)
+
+BGG search results were sorted newest-first with no other ranking, so a popular base game could be buried below every expansion and reprint that matched the same word. Results now rank by how closely the name matches your search, then favor base games over expansions, with newest-first only as a final tiebreaker.
+
+## Log Play game picker (Mobile v2.7.6)
+
+The "Select Game" step of Log a Play could fail to open — two separate modal screens could end up visible at once, which iOS doesn't handle reliably. The picker is now part of the same modal as the rest of the form instead of a second one stacked on top.
 
 ---
 

@@ -131,6 +131,8 @@ export default function Plays({ isActive = true }: { isActive?: boolean }) {
     }
   };
 
+  const closePicker = () => { setPickingGame(false); setBggResults([]); setGameSearch(''); };
+
   const addFromBGG = async (result: bgg.SearchResult) => {
     try {
       const settings = await loadSettings();
@@ -255,100 +257,110 @@ export default function Plays({ isActive = true }: { isActive?: boolean }) {
       )}
 
       {/* ── Log / Edit Play modal ────────────────────────────────────────── */}
-      <Modal visible={modalOpen} transparent animationType="slide" onRequestClose={() => setModalOpen(false)} accessibilityViewIsModal={true}>
+      {/* The game picker is a second "page" inside this same Modal, not a
+          separate nested Modal — two RN Modals visible at once is flaky on
+          iOS (the second one can fail to appear, or appear un-interactive). */}
+      <Modal
+        visible={modalOpen}
+        transparent
+        animationType="slide"
+        onRequestClose={() => (pickingGame ? closePicker() : setModalOpen(false))}
+        accessibilityViewIsModal={true}
+      >
         <KeyboardAvoidingView style={s.modalRoot} behavior="padding">
-        <Pressable style={s.overlay} onPress={() => setModalOpen(false)} />
-        <View style={s.sheet}>
-          <Text style={s.sheetTitle}>{editingPlay ? 'Edit Play' : 'Log a Play'}</Text>
-          <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-            <Text style={s.label}>Game *</Text>
-            <TouchableOpacity style={s.gamePicker} onPress={() => setPickingGame(true)} accessibilityRole="button" accessibilityLabel={selGame ? `Game: ${selGame.name}` : 'Select game'}>
-              <Text style={selGame ? s.gamePickerTxt : s.gamePickerPlaceholder}>
-                {selGame ? selGame.name : '— select game —'}
-              </Text>
-              <Ionicons name="chevron-down" size={16} color={DS.ink500} />
-            </TouchableOpacity>
+        <Pressable style={s.overlay} onPress={() => (pickingGame ? closePicker() : setModalOpen(false))} />
+        {pickingGame ? (
+          <View style={[s.sheet, { maxHeight: '85%' }]}>
+            <View style={s.pickerHeader}>
+              <TouchableOpacity onPress={closePicker} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }} accessibilityRole="button" accessibilityLabel="Back">
+                <Ionicons name="arrow-back" size={20} color={DS.ink900} />
+              </TouchableOpacity>
+              <Text style={[s.sheetTitle, { marginBottom: 0 }]}>Select Game</Text>
+            </View>
+            <View style={s.pickerSearchRow}>
+              <TextInput style={[s.input, { flex: 1, marginBottom: 0 }]} value={gameSearch} onChangeText={v => { setGameSearch(v); setBggResults([]); }} placeholder="Search your library…" placeholderTextColor={DS.ink500} autoFocus accessibilityLabel="Search your library" />
+              <TouchableOpacity style={s.bggBtn} onPress={searchBGG} accessibilityRole="button" accessibilityLabel="Search BGG for this game">
+                {bggSearching ? <ActivityIndicator color="#fff" size="small" /> : <Text style={s.bggBtnTxt}>BGG</Text>}
+              </TouchableOpacity>
+            </View>
 
-            <Text style={s.label}>Date *</Text>
-            <DateInput value={date} onChange={setDate} />
-
-            <Text style={s.label}>Players</Text>
-            <PlayerPicker users={users} value={players} onChange={setPlayers} onFriendAdded={() => setUsers(db.listUsers())} />
-
-            <Text style={s.label}>Winner</Text>
-            <WinnerPicker players={players} value={winner} onChange={setWinner} />
-
-            <Text style={s.label}>Duration (minutes)</Text>
-            <TextInput style={s.input} value={duration} onChangeText={setDuration} keyboardType="number-pad" placeholder="90" placeholderTextColor={DS.ink500} />
-
-            <Text style={s.label}>Scores</Text>
-            <TextInput style={s.input} value={scores} onChangeText={setScores} placeholder='e.g. "Alice: 45, Bob: 37"' placeholderTextColor={DS.ink500} />
-
-            <Text style={s.label}>Notes</Text>
-            <TextInput style={s.input} value={notes} onChangeText={setNotes} placeholderTextColor={DS.ink500} />
-
-            <TouchableOpacity style={s.sheetBtn} onPress={savePlay} accessibilityRole="button" accessibilityLabel={editingPlay ? 'Save Changes' : 'Log Play'}>
-              <Text style={s.sheetBtnTxt}>{editingPlay ? 'Save Changes' : 'Log Play'}</Text>
-            </TouchableOpacity>
-          </ScrollView>
-        </View>
-        </KeyboardAvoidingView>
-      </Modal>
-
-      {/* Game picker modal */}
-      <Modal visible={pickingGame} transparent animationType="slide" onRequestClose={() => { setPickingGame(false); setBggResults([]); setGameSearch(''); }} accessibilityViewIsModal={true}>
-        <KeyboardAvoidingView style={s.modalRoot} behavior="padding">
-        <Pressable style={s.overlay} onPress={() => { setPickingGame(false); setBggResults([]); setGameSearch(''); }} />
-        <View style={[s.sheet, { maxHeight: '85%' }]}>
-          <Text style={s.sheetTitle}>Select Game</Text>
-          <View style={s.pickerSearchRow}>
-            <TextInput style={[s.input, { flex: 1, marginBottom: 0 }]} value={gameSearch} onChangeText={v => { setGameSearch(v); setBggResults([]); }} placeholder="Search your library…" placeholderTextColor={DS.ink500} autoFocus accessibilityLabel="Search your library" />
-            <TouchableOpacity style={s.bggBtn} onPress={searchBGG} accessibilityRole="button" accessibilityLabel="Search BGG for this game">
-              {bggSearching ? <ActivityIndicator color="#fff" size="small" /> : <Text style={s.bggBtnTxt}>BGG</Text>}
-            </TouchableOpacity>
-          </View>
-
-          {/* Local results */}
-          {bggResults.length === 0 && (
-            <FlatList
-              data={filteredGames}
-              keyExtractor={g => String(g.bgg_id)}
-              keyboardShouldPersistTaps="handled"
-              style={{ maxHeight: 240, flexShrink: 1 }}
-              ListEmptyComponent={gameSearch ? <Text style={s.pickerHint}>Not in library — tap BGG to search</Text> : null}
-              renderItem={({ item: g }) => (
-                <TouchableOpacity style={s.gameItem} onPress={() => { setSelGame(g); setPickingGame(false); setGameSearch(''); }} accessibilityRole="button" accessibilityLabel={g.year ? `${g.name}, ${g.year}` : g.name}>
-                  <Text style={s.gameItemTxt}>{g.name}</Text>
-                  {g.year ? <Text style={s.gameItemYear}>{g.year}</Text> : null}
-                </TouchableOpacity>
-              )}
-              ItemSeparatorComponent={() => <View style={{ height: 1, backgroundColor: DS.line100 }} />}
-            />
-          )}
-
-          {/* BGG results */}
-          {bggResults.length > 0 && (
-            <>
-              <Text style={s.pickerHint}>BGG results — tap to add & select</Text>
+            {/* Local results */}
+            {bggResults.length === 0 && (
               <FlatList
-                data={bggResults}
-                keyExtractor={r => String(r.bgg_id)}
+                data={filteredGames}
+                keyExtractor={g => String(g.bgg_id)}
                 keyboardShouldPersistTaps="handled"
-                style={{ maxHeight: 300, flexShrink: 1 }}
-                renderItem={({ item: r }) => (
-                  <TouchableOpacity style={s.gameItem} onPress={() => addFromBGG(r)} accessibilityRole="button" accessibilityLabel={`${r.name}${r.year ? `, ${r.year}` : ''}, add to library`}>
-                    <View style={{ flex: 1 }}>
-                      <Text style={s.gameItemTxt}>{r.name}</Text>
-                      {r.year ? <Text style={s.gameItemYear}>{r.year}</Text> : null}
-                    </View>
-                    <Ionicons name="add-circle-outline" size={20} color={DS.blue600} />
+                style={{ maxHeight: 240, flexShrink: 1 }}
+                ListEmptyComponent={gameSearch ? <Text style={s.pickerHint}>Not in library — tap BGG to search</Text> : null}
+                renderItem={({ item: g }) => (
+                  <TouchableOpacity style={s.gameItem} onPress={() => { setSelGame(g); setPickingGame(false); setGameSearch(''); }} accessibilityRole="button" accessibilityLabel={g.year ? `${g.name}, ${g.year}` : g.name}>
+                    <Text style={s.gameItemTxt}>{g.name}</Text>
+                    {g.year ? <Text style={s.gameItemYear}>{g.year}</Text> : null}
                   </TouchableOpacity>
                 )}
                 ItemSeparatorComponent={() => <View style={{ height: 1, backgroundColor: DS.line100 }} />}
               />
-            </>
-          )}
-        </View>
+            )}
+
+            {/* BGG results */}
+            {bggResults.length > 0 && (
+              <>
+                <Text style={s.pickerHint}>BGG results — tap to add & select</Text>
+                <FlatList
+                  data={bggResults}
+                  keyExtractor={r => String(r.bgg_id)}
+                  keyboardShouldPersistTaps="handled"
+                  style={{ maxHeight: 300, flexShrink: 1 }}
+                  renderItem={({ item: r }) => (
+                    <TouchableOpacity style={s.gameItem} onPress={() => addFromBGG(r)} accessibilityRole="button" accessibilityLabel={`${r.name}${r.year ? `, ${r.year}` : ''}, add to library`}>
+                      <View style={{ flex: 1 }}>
+                        <Text style={s.gameItemTxt}>{r.name}</Text>
+                        {r.year ? <Text style={s.gameItemYear}>{r.year}</Text> : null}
+                      </View>
+                      <Ionicons name="add-circle-outline" size={20} color={DS.blue600} />
+                    </TouchableOpacity>
+                  )}
+                  ItemSeparatorComponent={() => <View style={{ height: 1, backgroundColor: DS.line100 }} />}
+                />
+              </>
+            )}
+          </View>
+        ) : (
+          <View style={s.sheet}>
+            <Text style={s.sheetTitle}>{editingPlay ? 'Edit Play' : 'Log a Play'}</Text>
+            <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+              <Text style={s.label}>Game *</Text>
+              <TouchableOpacity style={s.gamePicker} onPress={() => setPickingGame(true)} accessibilityRole="button" accessibilityLabel={selGame ? `Game: ${selGame.name}` : 'Select game'}>
+                <Text style={selGame ? s.gamePickerTxt : s.gamePickerPlaceholder}>
+                  {selGame ? selGame.name : '— select game —'}
+                </Text>
+                <Ionicons name="chevron-down" size={16} color={DS.ink500} />
+              </TouchableOpacity>
+
+              <Text style={s.label}>Date *</Text>
+              <DateInput value={date} onChange={setDate} />
+
+              <Text style={s.label}>Players</Text>
+              <PlayerPicker users={users} value={players} onChange={setPlayers} onFriendAdded={() => setUsers(db.listUsers())} />
+
+              <Text style={s.label}>Winner</Text>
+              <WinnerPicker players={players} value={winner} onChange={setWinner} />
+
+              <Text style={s.label}>Duration (minutes)</Text>
+              <TextInput style={s.input} value={duration} onChangeText={setDuration} keyboardType="number-pad" placeholder="90" placeholderTextColor={DS.ink500} />
+
+              <Text style={s.label}>Scores</Text>
+              <TextInput style={s.input} value={scores} onChangeText={setScores} placeholder='e.g. "Alice: 45, Bob: 37"' placeholderTextColor={DS.ink500} />
+
+              <Text style={s.label}>Notes</Text>
+              <TextInput style={s.input} value={notes} onChangeText={setNotes} placeholderTextColor={DS.ink500} />
+
+              <TouchableOpacity style={s.sheetBtn} onPress={savePlay} accessibilityRole="button" accessibilityLabel={editingPlay ? 'Save Changes' : 'Log Play'}>
+                <Text style={s.sheetBtnTxt}>{editingPlay ? 'Save Changes' : 'Log Play'}</Text>
+              </TouchableOpacity>
+            </ScrollView>
+          </View>
+        )}
         </KeyboardAvoidingView>
       </Modal>
     </View>
@@ -399,6 +411,7 @@ const makeStyles = (DS: Palette) => StyleSheet.create({
   gameItem:       { paddingVertical: SP.md, paddingHorizontal: SP.xs, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   gameItemTxt:    { fontSize: 15, flex: 1, color: DS.ink900 },
   gameItemYear:   { fontSize: 13, color: DS.ink500 },
+  pickerHeader:   { flexDirection: 'row', alignItems: 'center', gap: SP.sm, marginBottom: SP.lg },
   pickerSearchRow:{ flexDirection: 'row', gap: SP.sm, marginBottom: SP.md, alignItems: 'center' },
   bggBtn:         { backgroundColor: DS.blue600, borderRadius: R.md, paddingHorizontal: SP.lg, paddingVertical: SP.md, justifyContent: 'center', minWidth: 52, alignItems: 'center' },
   bggBtnTxt:      { color: '#fff', fontWeight: '700', fontSize: 13 },

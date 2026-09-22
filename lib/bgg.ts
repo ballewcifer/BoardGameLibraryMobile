@@ -197,6 +197,7 @@ export interface SearchResult {
   bgg_id: number;
   name: string;
   year?: number;
+  is_expansion: boolean;
 }
 
 export async function searchGames(query: string, token?: string): Promise<SearchResult[]> {
@@ -207,8 +208,27 @@ export async function searchGames(query: string, token?: string): Promise<Search
     bgg_id: item._id,
     name:   primaryName(item.name),
     year:   numVal(item.yearpublished),
+    is_expansion: item._type === 'boardgameexpansion',
   })).filter(r => r.bgg_id && r.name);
-  return results.sort((a, b) => (b.year ?? 0) - (a.year ?? 0));
+
+  // BGG's search API returns neither relevance nor popularity, so plain
+  // newest-first buried base games under every expansion and reprint that
+  // shared a word with the query. Approximate BGG's own ranking instead:
+  // closer name matches first, then base games before expansions, then
+  // newest as a last tiebreaker.
+  const q = query.trim().toLowerCase();
+  const relevance = (name: string) => {
+    const n = name.toLowerCase();
+    if (n === q) return 0;
+    if (n.startsWith(q)) return 1;
+    if (n.includes(q)) return 2;
+    return 3;
+  };
+  return results.sort((a, b) =>
+    relevance(a.name) - relevance(b.name) ||
+    Number(a.is_expansion) - Number(b.is_expansion) ||
+    (b.year ?? 0) - (a.year ?? 0)
+  );
 }
 
 // ── Game details ──────────────────────────────────────────────────────────────
