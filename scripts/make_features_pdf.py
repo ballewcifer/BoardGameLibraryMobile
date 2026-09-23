@@ -42,6 +42,7 @@ FEATURES = [
     ("Log every play", "Know who wins", [
         "Date, players, winner, duration and scores",
         "Winner is picked from that game's player list",
+        "Look up any game: how many times you played it, and when",
         "Most-played games and a win leaderboard",
         "New players become friends automatically",
     ]),
@@ -100,7 +101,7 @@ RECENT = [
 
 def footer(c, page, total):
     c.setFillColor(INK500); c.setFont("Seg", 8)
-    c.drawString(M, 24, "Board Game Library  |  Mobile v2.8.1  |  Desktop and Web v7.1.1")
+    c.drawString(M, 24, "Board Game Library  |  Mobile v2.8.2  |  Desktop and Web v7.1.2")
     c.drawRightString(W - M, 24, f"{page} / {total}")
     c.setStrokeColor(LINE); c.setLineWidth(0.6); c.line(M, 36, W - M, 36)
 

@@ -90,6 +90,7 @@ export default function GameDetail() {
   const [editCoop, setEditCoop]       = useState<0 | 1 | null>(null);
   const [editStatus, setEditStatus]   = useState<string>('own');
   const [expansions, setExpansions]   = useState<Game[]>([]);
+  const [gamePlays, setGamePlays]     = useState<{ id: number; played_at: string; winner?: string | null }[]>([]);
 
   const load = useCallback(() => {
     const g = db.getGame(bggId);
@@ -100,6 +101,7 @@ export default function GameDetail() {
     }
     setGame(g);
     setExpansions(db.listExpansionsOf(bggId));
+    setGamePlays(db.listPlays(bggId));
     setLoan(db.openLoanForGame(bggId));
     const us = db.listUsers();
     setUsers(us);
@@ -376,6 +378,27 @@ export default function GameDetail() {
             ))}
           </View>
         ) : null}
+
+        {/* Play history — how many times, and when */}
+        <View style={s.card}>
+          <Text style={s.sectionTitle}>Plays</Text>
+          {gamePlays.length === 0 ? (
+            <Text style={s.body}>Not played yet. Tap Log Play to record the first one.</Text>
+          ) : (
+            <>
+              <Text style={s.body} accessibilityLabel={`Played ${gamePlays.length} time${gamePlays.length !== 1 ? 's' : ''}, last on ${formatDateUS(gamePlays[0].played_at)}`}>
+                {`Played ${gamePlays.length} time${gamePlays.length !== 1 ? 's' : ''} · last ${formatDateUS(gamePlays[0].played_at)}`}
+              </Text>
+              {gamePlays.slice(0, 10).map(p => (
+                <View key={p.id} style={s.expansionRow}>
+                  <Text style={s.body}>{formatDateUS(p.played_at)}</Text>
+                  {p.winner ? <Text style={s.body}>Winner: {p.winner}</Text> : null}
+                </View>
+              ))}
+              {gamePlays.length > 10 ? <Text style={s.body}>and {gamePlays.length - 10} earlier</Text> : null}
+            </>
+          )}
+        </View>
 
         {/* Comment */}
         {game.my_comment ? (

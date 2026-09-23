@@ -16,7 +16,8 @@ The Android/iOS app for **Board Game Library**, built with [Expo](https://expo.d
 - Multi-collection — sync several BGG users and compare libraries: shared by all, unique to one, or
   in A but not B
 - Check-in / check-out friend tracking
-- Play log with date, players, duration, scores, and a winner picked from the listed players
+- Play log with date, players, duration, scores, and a winner picked from the listed players; look up
+  any game to see how many times and when you've played it
 - Favorites, tags, custom cover photos, and filters (players, best-at, time, complexity, type,
   BGG collection status)
 - Backup & restore — export your friends, play log, loan history, manually added games, and game

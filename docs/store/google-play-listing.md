@@ -139,12 +139,13 @@ communication (there's no chat/social feature); "No" to sharing location.
 
 ```
 First release highlights:
-• Sync your BoardGameGeek collection (owned, wishlist, for trade) or search and add games
-• Barcode scanning (beta) — still being improved; search is always available
+• Sync your BoardGameGeek collection or search and add games
+• Barcode scanning (beta), still being improved
 • Check games out to friends, track what's overdue, log plays and winners
+• Look up any game to see how often and when you've played it
 • Mark games you haven't played yet; filter or randomly pick from them
 • Remove games one at a time or in bulk
-• Backup and restore, including manually added games
+• Backup and restore, including manual games
 • Works offline, no account, no ads
 ```
 

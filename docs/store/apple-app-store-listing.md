@@ -100,12 +100,13 @@ board game,boardgame,bgg,tabletop,library,collection,lending,checkout,tracker,ba
 
 ---
 
-## What's New (release notes) — for v2.8.1
+## What's New (release notes) — for v2.8.2
 
 Apple only accepts this field on an update, not on the very first version; if App Store Connect greys it out,
 skip it (the description covers the same ground).
 
 ```
+- Look up any game on the Plays tab to see how many times you've played it and when; each game's page has a Plays card too
 - Mark the owned games you haven't played yet: they get a corner ribbon in your theme's colors, you can filter
   to them, and the Random game picker can choose only from them. Logging a play clears the mark
 - Remove games from your library one at a time (Edit → Remove from Library) or in bulk (long-press a game to

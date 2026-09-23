@@ -6,6 +6,10 @@ This file is duplicated in the companion [BoardGameLibrary](https://github.com/b
 
 ---
 
+## Play history for a game (Mobile v2.8.2, Desktop and Web v7.1.2)
+
+Look up any game and see how many times you've played it and when. On mobile, the Plays tab has a **Look up a game** field: pick a game (even one you've never played) to see "Played 6 times", the last and first play dates, and just that game's plays. A game's own page now has a **Plays** card with the count, last-played date, and recent play dates with the winner. Desktop and web get the same summary line and Plays section.
+
 ## Barcode scanning is labeled beta (Mobile v2.8.1)
 
 The Scan Barcode screen now shows a BETA badge and a note that it can't recognize every game, and the entry points say "(beta)". Search by name is always one tap away.

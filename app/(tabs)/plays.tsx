@@ -63,6 +63,11 @@ export default function Plays({ isActive = true }: { isActive?: boolean }) {
   const [bggResults, setBggResults]         = useState<bgg.SearchResult[]>([]);
   const [bggSearching, setBggSearching]     = useState(false);
 
+  // "How often have I played this?" — pick a game to see its play count and dates.
+  const [filterGameId, setFilterGameId]     = useState<number | null>(null);
+  const [filterOpen, setFilterOpen]         = useState(false);
+  const [filterSearch, setFilterSearch]     = useState('');
+
   const load = useCallback(() => {
     setPlays(db.listPlays());
     setGames(db.listGames('', false));
@@ -130,6 +135,25 @@ export default function Plays({ isActive = true }: { isActive?: boolean }) {
       setBggSearching(false);
     }
   };
+
+  // Per-game play counts, and the filtered log for the picked game.
+  const countsByGame = useMemo(() => {
+    const m: Record<number, number> = {};
+    plays.forEach(p => { m[p.game_id] = (m[p.game_id] ?? 0) + 1; });
+    return m;
+  }, [plays]);
+  const filterGame = filterGameId != null ? games.find(g => g.bgg_id === filterGameId) ?? null : null;
+  const shownPlays = filterGameId != null ? plays.filter(p => p.game_id === filterGameId) : plays;
+  const playDates = shownPlays.map(p => (p.played_at ?? '').slice(0, 10)).filter(Boolean).sort();
+  const firstPlayed = playDates[0];
+  const lastPlayed  = playDates[playDates.length - 1];
+  const pickerGames = useMemo(() => {
+    const q = filterSearch.trim().toLowerCase();
+    return games
+      .filter(g => !q || g.name.toLowerCase().includes(q))
+      .sort((a, b) => (countsByGame[b.bgg_id] ?? 0) - (countsByGame[a.bgg_id] ?? 0) || a.name.localeCompare(b.name));
+  }, [games, filterSearch, countsByGame]);
+  const closeFilter = () => { setFilterOpen(false); setFilterSearch(''); };
 
   const closePicker = () => { setPickingGame(false); setBggResults([]); setGameSearch(''); };
 
@@ -223,14 +247,50 @@ export default function Plays({ isActive = true }: { isActive?: boolean }) {
         />
       ) : (
         <>
-          <Text style={s.count}>{plays.length} play{plays.length !== 1 ? 's' : ''}</Text>
+          <View style={s.filterRow}>
+            <TouchableOpacity
+              style={s.filterBtn}
+              onPress={() => setFilterOpen(true)}
+              accessibilityRole="button"
+              accessibilityLabel={filterGame ? `Showing plays of ${filterGame.name}. Change game` : 'Filter plays by game'}>
+              <Ionicons name="search" size={16} color={DS.ink500} />
+              <Text style={filterGame ? s.filterBtnTxt : s.filterBtnPlaceholder} numberOfLines={1}>
+                {filterGame ? filterGame.name : 'Look up a game…'}
+              </Text>
+            </TouchableOpacity>
+            {filterGame ? (
+              <TouchableOpacity style={s.filterClear} onPress={() => setFilterGameId(null)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }} accessibilityRole="button" accessibilityLabel="Show plays of all games">
+                <Ionicons name="close-circle" size={22} color={DS.ink500} />
+              </TouchableOpacity>
+            ) : null}
+          </View>
+
+          {filterGame ? (
+            <View style={s.summary} accessible={true}
+              accessibilityLabel={shownPlays.length === 0
+                ? `${filterGame.name}: not played yet`
+                : `${filterGame.name}: played ${shownPlays.length} time${shownPlays.length !== 1 ? 's' : ''}, last on ${formatDateUS(lastPlayed)}`}>
+              <Text style={s.summaryCount}>
+                {shownPlays.length === 0 ? 'Not played yet' : `Played ${shownPlays.length} time${shownPlays.length !== 1 ? 's' : ''}`}
+              </Text>
+              {shownPlays.length > 0 ? (
+                <Text style={s.summaryDates}>
+                  Last played {formatDateUS(lastPlayed)}{firstPlayed !== lastPlayed ? `  ·  First played ${formatDateUS(firstPlayed)}` : ''}
+                </Text>
+              ) : (
+                <Text style={s.summaryDates}>Tap + to log the first play.</Text>
+              )}
+            </View>
+          ) : (
+            <Text style={s.count}>{plays.length} play{plays.length !== 1 ? 's' : ''}</Text>
+          )}
           <FlatList
-            data={plays}
+            data={shownPlays}
             keyExtractor={p => String(p.id)}
             refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); setRefreshing(false); }} />}
             contentContainerStyle={{ padding: SP.md, backgroundColor: DS.bg }}
             ItemSeparatorComponent={() => <View style={{ height: SP.sm }} />}
-            ListEmptyComponent={<Text style={s.empty}>No plays logged yet.</Text>}
+            ListEmptyComponent={<Text style={s.empty}>{filterGame ? 'No plays of this game yet.' : 'No plays logged yet.'}</Text>}
             renderItem={({ item: p }) => (
               <View style={s.card}>
                 <View style={s.cardTop}>
@@ -255,6 +315,34 @@ export default function Plays({ isActive = true }: { isActive?: boolean }) {
           />
         </>
       )}
+
+      {/* ── Look-up-a-game sheet ─────────────────────────────────────────── */}
+      <Modal visible={filterOpen} transparent animationType="slide" onRequestClose={closeFilter} accessibilityViewIsModal={true}>
+        <KeyboardAvoidingView style={s.modalRoot} behavior="padding">
+        <Pressable style={s.overlay} onPress={closeFilter} />
+        <View style={[s.sheet, { maxHeight: '85%' }]}>
+          <Text style={s.sheetTitle}>Look up a game</Text>
+          <TextInput style={s.input} value={filterSearch} onChangeText={setFilterSearch} placeholder="Type a game name…" placeholderTextColor={DS.ink500} autoFocus accessibilityLabel="Search your games" />
+          <FlatList
+            data={pickerGames}
+            keyExtractor={g => String(g.bgg_id)}
+            keyboardShouldPersistTaps="handled"
+            style={{ flexShrink: 1 }}
+            ListEmptyComponent={<Text style={s.pickerHint}>No games match.</Text>}
+            renderItem={({ item: g }) => {
+              const n = countsByGame[g.bgg_id] ?? 0;
+              return (
+                <TouchableOpacity style={s.gameItem} onPress={() => { setFilterGameId(g.bgg_id); closeFilter(); }} accessibilityRole="button" accessibilityLabel={`${g.name}, ${n === 0 ? 'not played' : `${n} play${n !== 1 ? 's' : ''}`}`}>
+                  <Text style={s.gameItemTxt}>{g.name}</Text>
+                  <Text style={s.gameItemYear}>{n === 0 ? 'not played' : `${n} play${n !== 1 ? 's' : ''}`}</Text>
+                </TouchableOpacity>
+              );
+            }}
+            ItemSeparatorComponent={() => <View style={{ height: 1, backgroundColor: DS.line100 }} />}
+          />
+        </View>
+        </KeyboardAvoidingView>
+      </Modal>
 
       {/* ── Log / Edit Play modal ────────────────────────────────────────── */}
       {/* The game picker is a second "page" inside this same Modal, not a
@@ -411,6 +499,14 @@ const makeStyles = (DS: Palette) => StyleSheet.create({
   gameItem:       { paddingVertical: SP.md, paddingHorizontal: SP.xs, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   gameItemTxt:    { fontSize: 15, flex: 1, color: DS.ink900 },
   gameItemYear:   { fontSize: 13, color: DS.ink500 },
+  filterRow:      { flexDirection: 'row', alignItems: 'center', gap: SP.sm, paddingHorizontal: SP.lg, paddingTop: SP.md },
+  filterBtn:      { flex: 1, flexDirection: 'row', alignItems: 'center', gap: SP.sm, backgroundColor: DS.surface, borderWidth: 1, borderColor: DS.line200, borderRadius: R.md, paddingHorizontal: SP.md, minHeight: 44 },
+  filterBtnTxt:   { flex: 1, fontSize: 15, color: DS.ink900, fontWeight: '600' },
+  filterBtnPlaceholder: { flex: 1, fontSize: 15, color: DS.ink500 },
+  filterClear:    { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
+  summary:        { marginHorizontal: SP.lg, marginTop: SP.md, backgroundColor: DS.surface, borderWidth: 1, borderColor: DS.line200, borderRadius: R.lg, padding: SP.lg },
+  summaryCount:   { fontSize: 22, fontWeight: '700', color: DS.ink900 },
+  summaryDates:   { fontSize: 13, color: DS.ink600, marginTop: SP.xs },
   pickerHeader:   { flexDirection: 'row', alignItems: 'center', gap: SP.sm, marginBottom: SP.lg },
   pickerSearchRow:{ flexDirection: 'row', gap: SP.sm, marginBottom: SP.md, alignItems: 'center' },
   bggBtn:         { backgroundColor: DS.blue600, borderRadius: R.md, paddingHorizontal: SP.lg, paddingVertical: SP.md, justifyContent: 'center', minWidth: 52, alignItems: 'center' },
