@@ -307,10 +307,10 @@ export default function Dashboard({ isActive = true, navigate }: { isActive?: bo
               <Text style={s.choiceBody}>Import your whole collection at once</Text>
             </View>
           </TouchableOpacity>
-          <TouchableOpacity style={s.choiceRow} onPress={scanBarcode} accessibilityRole="button" accessibilityLabel="Scan a barcode">
+          <TouchableOpacity style={s.choiceRow} onPress={scanBarcode} accessibilityRole="button" accessibilityLabel="Scan a barcode (beta)">
             <Ionicons name="barcode-outline" size={22} color={DS.blue600} />
             <View style={{ flex: 1 }}>
-              <Text style={s.choiceTitle}>Scan a barcode</Text>
+              <Text style={s.choiceTitle}>Scan a barcode (beta)</Text>
               <Text style={s.choiceBody}>Scan the box, then confirm the match</Text>
             </View>
           </TouchableOpacity>

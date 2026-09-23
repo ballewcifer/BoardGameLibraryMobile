@@ -100,7 +100,7 @@ board game,boardgame,bgg,tabletop,library,collection,lending,checkout,tracker,ba
 
 ---
 
-## What's New (release notes) — for v2.8.0
+## What's New (release notes) — for v2.8.1
 
 Apple only accepts this field on an update, not on the very first version; if App Store Connect greys it out,
 skip it (the description covers the same ground).
@@ -181,8 +181,7 @@ account (no plays, ratings, or collection changes are posted to BGG). The same s
 "claim this collection as my own" step, which just adds a named friend and marks them as this device's owner —
 no account or credentials of any kind involved.
 
-The app also requests camera access for an optional barcode-scanning feature, which our store listing describes
-as a beta feature (Games tab → + → Scan a barcode). It is only used to decode a barcode live on-screen — no
+The app also requests camera access for an optional barcode-scanning feature, which is labeled beta in the app and in our store listing (Games tab → + → Scan a barcode). It is only used to decode a barcode live on-screen — no
 photo or video is captured or stored. The decoded number is sent to UPCitemdb.com to guess a product name,
 which then pre-fills the BoardGameGeek search. Because product databases don't cover every game, a scan may not
 match; tap "Search Manually" to fall back to the same no-login search flow. Everything else in the app works

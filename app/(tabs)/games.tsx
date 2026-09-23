@@ -928,7 +928,7 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
                     ? <ActivityIndicator color="#fff" size="small" />
                     : <Ionicons name="search" size={18} color="#fff" />}
                 </TouchableOpacity>
-                <TouchableOpacity style={s.searchBtn} onPress={() => { setAddOpen(false); router.push('/scan-barcode'); }} accessibilityRole="button" accessibilityLabel="Scan a barcode">
+                <TouchableOpacity style={s.searchBtn} onPress={() => { setAddOpen(false); router.push('/scan-barcode'); }} accessibilityRole="button" accessibilityLabel="Scan a barcode (beta)">
                   <Ionicons name="barcode-outline" size={18} color="#fff" />
                 </TouchableOpacity>
               </View>

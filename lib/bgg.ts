@@ -143,7 +143,13 @@ function baseGameLink(items: any[]): { id: number; name: string } | undefined {
 // fortrade=1 simultaneously — "I own it but I'll trade it"). Owning it is
 // always the most useful single label; after that we favor flags that
 // represent active intent over passive history ("prevowned").
-export const STATUS_FLAGS = ['own', 'fortrade', 'preordered', 'wanttobuy', 'wanttoplay', 'wishlist', 'prevowned', 'want'] as const;
+//
+// 'incollection' is not a BGG flag: it marks a game BGG lists as "In
+// Collection" with NO checkbox ticked (BGG keeps such rows for games you only
+// rated, commented on or played). It is last so any real flag wins, and it is
+// deliberately NOT owned — before this, a row with no flag was imported as
+// Owned and could be checked out.
+export const STATUS_FLAGS = ['own', 'fortrade', 'preordered', 'wanttobuy', 'wanttoplay', 'wishlist', 'prevowned', 'want', 'incollection'] as const;
 export type BggStatus = typeof STATUS_FLAGS[number];
 
 export const STATUS_LABELS: Record<BggStatus, string> = {
@@ -155,6 +161,7 @@ export const STATUS_LABELS: Record<BggStatus, string> = {
   wishlist: 'Wishlist',
   prevowned: 'Previously Owned',
   want: 'Want',
+  incollection: 'In Collection',
 };
 
 // Badge colors for each non-"own" status, so they visually stand apart from
@@ -173,6 +180,7 @@ export const STATUS_COLORS: Record<BggStatus, { bg: string; text: string }> = {
   wanttoplay: { bg: '#CFFAFE', text: '#0E7490' }, // cyan
   prevowned:  { bg: '#F1F5F9', text: '#475569' }, // slate
   want:       { bg: '#FFEDD5', text: '#C2410C' }, // orange
+  incollection: { bg: '#E2E8F0', text: '#334155' }, // cool gray
 };
 
 function resolveStatus(flags: Partial<Record<BggStatus, boolean>>): BggStatus | undefined {
@@ -335,16 +343,23 @@ export async function fetchCollection(
 
   // /thing (fetched below) has no personal collection status, so capture it
   // here from /collection's <status> element while we still have it.
-  const statusById = new Map<number, BggStatus | undefined>();
+  // BGG can list one game in several collection rows (different copies or
+  // versions), so OR the flags together before resolving — otherwise whichever
+  // row came last silently decided the status. A game with no flag ticked in
+  // any row still resolves to 'incollection' (not owned), never to undefined.
+  const flagsById = new Map<number, Record<BggStatus, boolean>>();
   for (const item of items) {
     const id = Number(item._objectid);
     if (!id) continue;
     const status = item.status ?? {};
-    const flags = Object.fromEntries(
-      STATUS_FLAGS.map(f => [f, Number(status[`_${f}`]) === 1])
-    ) as Record<BggStatus, boolean>;
-    statusById.set(id, resolveStatus(flags));
+    const merged = flagsById.get(id) ?? ({} as Record<BggStatus, boolean>);
+    for (const f of STATUS_FLAGS) {
+      merged[f] = merged[f] || Number(status[`_${f}`]) === 1;
+    }
+    flagsById.set(id, merged);
   }
+  const statusById = new Map<number, BggStatus | undefined>();
+  flagsById.forEach((flags, id) => statusById.set(id, resolveStatus(flags) ?? 'incollection'));
 
   // Fetch full details in batches of 20. BGG collections can list the same
   // objectid more than once (e.g. two of a user's collection rows get merged

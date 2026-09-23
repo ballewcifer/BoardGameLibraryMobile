@@ -162,7 +162,7 @@ export default function AddGame() {
             <TouchableOpacity style={s.searchBtn} onPress={search} accessibilityRole="button" accessibilityLabel="Search">
               <Ionicons name="search" size={20} color="#fff" />
             </TouchableOpacity>
-            <TouchableOpacity style={s.searchBtn} onPress={() => router.push('/scan-barcode')} accessibilityRole="button" accessibilityLabel="Scan a barcode">
+            <TouchableOpacity style={s.searchBtn} onPress={() => router.push('/scan-barcode')} accessibilityRole="button" accessibilityLabel="Scan a barcode (beta)">
               <Ionicons name="barcode-outline" size={20} color="#fff" />
             </TouchableOpacity>
           </View>

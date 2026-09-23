@@ -57,7 +57,10 @@ export default function ScanBarcode() {
         <TouchableOpacity onPress={() => router.back()} style={s.back} accessibilityRole="button" accessibilityLabel="Back" hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
           <Ionicons name="arrow-back" size={22} color="#fff" />
         </TouchableOpacity>
-        <Text style={s.title}>Scan Barcode</Text>
+        <Text style={s.title} accessibilityRole="header">Scan Barcode</Text>
+        <View style={s.betaPill} accessible={true} accessibilityLabel="Beta feature">
+          <Text style={s.betaPillTxt}>BETA</Text>
+        </View>
       </View>
 
       {!permission ? (
@@ -126,6 +129,11 @@ export default function ScanBarcode() {
       )}
 
       {status === 'scanning' && (
+        <View style={s.betaNote}>
+          <Text style={s.betaNoteTxt}>Barcode scanning is in beta and can't recognize every game. If it misses, search by name.</Text>
+        </View>
+      )}
+      {status === 'scanning' && (
         <TouchableOpacity style={s.manualLink} onPress={() => goToAddGame()} accessibilityRole="button" accessibilityLabel="Type the game name instead">
           <Text style={s.manualLinkTxt}>Type it instead</Text>
         </TouchableOpacity>
@@ -146,6 +154,10 @@ const makeStyles = (DS: Palette) => StyleSheet.create({
   },
   back:  { padding: SP.sm, marginRight: SP.sm },
   title: { color: '#fff', fontSize: 17, fontWeight: '700' },
+  betaPill: { marginLeft: SP.sm, borderWidth: 1, borderColor: '#fff', borderRadius: R.pill, paddingHorizontal: SP.sm, paddingVertical: 2 },
+  betaPillTxt: { color: '#fff', fontSize: 11, fontWeight: '800', letterSpacing: 0.8 },
+  betaNote: { backgroundColor: DS.navy900, paddingHorizontal: SP.lg, paddingTop: SP.md },
+  betaNoteTxt: { color: 'rgba(255,255,255,0.85)', fontSize: 12, textAlign: 'center' },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: SP.xxxl, backgroundColor: DS.bg, gap: SP.md },
   permText: { fontSize: 14, color: DS.ink600, textAlign: 'center' },
   cameraWrap: { flex: 1 },

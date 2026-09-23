@@ -6,6 +6,14 @@ This file is duplicated in the companion [BoardGameLibrary](https://github.com/b
 
 ---
 
+## Barcode scanning is labeled beta (Mobile v2.8.1)
+
+The Scan Barcode screen now shows a BETA badge and a note that it can't recognize every game, and the entry points say "(beta)". Search by name is always one tap away.
+
+## "In Collection" games no longer import as Owned (Mobile v2.8.1, Desktop and Web v7.1.1)
+
+BoardGameGeek keeps a game in your collection, with no checkbox ticked, when you only rated, commented on, or played it. Sync used to read "no status" as **Owned**, so those games showed up as Available and could be checked out. They now import as **In Collection**, which is not owned, and you can set any status you like from the game's Edit screen. If BGG lists the same game in more than one collection row, the statuses are now combined (Owned still wins) instead of the last row deciding. Sync again to correct games that were already imported this way.
+
 ## Games you haven't played yet (Mobile v2.8.0, Desktop and Web v7.1.0)
 
 Mark the owned games you haven't played yet, so they're easy to find and get to the table.
