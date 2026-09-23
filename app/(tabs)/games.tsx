@@ -491,12 +491,24 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
 
   const selectedCount = Object.keys(selectedIds).length;
 
-  const bulkToggleInsert = (value: boolean) => {
+  const bulkRemove = () => {
     const ids = Object.keys(selectedIds).map(Number);
     if (!ids.length) return;
-    db.bulkSetInsert(ids, value);
-    exitSelectMode();
-    load();
+    const n = ids.length;
+    Alert.alert(
+      'Remove from Library?',
+      `Remove ${n} game${n !== 1 ? 's' : ''} from Board Game Library?\n\n` +
+      'This will delete their check-out history and play logs from this app only.\n\n' +
+      'This does NOT delete them from BGG. Any that are still in your BGG collection will be added back the next time you sync.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { text: `Remove ${n}`, style: 'destructive', onPress: () => {
+          db.bulkDeleteGames(ids);
+          exitSelectMode();
+          load();
+        } },
+      ],
+    );
   };
 
   const members = db.listUsers();
@@ -776,11 +788,14 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
         <View style={s.bulkBar}>
           <Text style={s.bulkBarCount}>{selectedCount} selected</Text>
           <View style={{ flexDirection: 'row', gap: SP.sm }}>
-            <TouchableOpacity style={s.bulkBarBtn} onPress={() => bulkToggleInsert(true)} accessibilityRole="button" accessibilityLabel="Mark selected games as has 3D insert">
-              <Text style={s.bulkBarBtnTxt}>📦 Mark Insert</Text>
-            </TouchableOpacity>
-            <TouchableOpacity style={[s.bulkBarBtn, s.bulkBarBtnGhost]} onPress={() => bulkToggleInsert(false)} accessibilityRole="button" accessibilityLabel="Clear 3D insert on selected games">
-              <Text style={[s.bulkBarBtnTxt, s.bulkBarBtnGhostTxt]}>Clear Insert</Text>
+            <TouchableOpacity
+              style={[s.bulkBarBtn, s.bulkBarBtnDanger, selectedCount === 0 && { opacity: 0.5 }]}
+              onPress={bulkRemove}
+              disabled={selectedCount === 0}
+              accessibilityRole="button"
+              accessibilityLabel={`Remove ${selectedCount} selected game${selectedCount !== 1 ? 's' : ''} from library`}
+              accessibilityState={{ disabled: selectedCount === 0 }}>
+              <Text style={s.bulkBarBtnTxt}>🗑 Remove from Library</Text>
             </TouchableOpacity>
             <TouchableOpacity style={s.bulkBarCancel} onPress={exitSelectMode} accessibilityRole="button" accessibilityLabel="Cancel selection">
               <Text style={s.bulkBarCancelTxt}>Cancel</Text>
@@ -1321,9 +1336,8 @@ const makeStyles = (DS: Palette) => StyleSheet.create({
   bulkBar:          { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: DS.surface, borderTopWidth: 1, borderTopColor: DS.line200, paddingHorizontal: SP.lg, paddingVertical: SP.sm + 2 },
   bulkBarCount:     { fontSize: 13, fontWeight: '700', color: DS.ink600 },
   bulkBarBtn:       { backgroundColor: DS.blue600, paddingHorizontal: SP.md, paddingVertical: SP.xs + 2, borderRadius: R.sm },
-  bulkBarBtnGhost:  { backgroundColor: DS.surface, borderWidth: 1, borderColor: DS.line200 },
+  bulkBarBtnDanger: { backgroundColor: DS.dangerSolid },
   bulkBarBtnTxt:    { color: '#fff', fontWeight: '700', fontSize: 13 },
-  bulkBarBtnGhostTxt: { color: DS.ink900 },
   bulkBarCancel:    { paddingHorizontal: SP.sm, paddingVertical: SP.xs + 2 },
   bulkBarCancelTxt: { color: DS.ink600, fontWeight: '600', fontSize: 13 },
 

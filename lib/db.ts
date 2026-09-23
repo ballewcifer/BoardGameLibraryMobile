@@ -260,11 +260,12 @@ export function setInsert(bggId: number, value: boolean): void {
   getDb().runSync('UPDATE games SET has_insert = ? WHERE bgg_id = ?', [value ? 1 : 0, bggId]);
 }
 
-export function bulkSetInsert(bggIds: number[], value: boolean): void {
+/** Removes several games in one transaction; loans/plays cascade via their foreign keys. */
+export function bulkDeleteGames(bggIds: number[]): void {
   const database = getDb();
   database.withTransactionSync(() => {
     for (const id of bggIds) {
-      database.runSync('UPDATE games SET has_insert = ? WHERE bgg_id = ?', [value ? 1 : 0, id]);
+      database.runSync('DELETE FROM games WHERE bgg_id = ?', [id]);
     }
   });
 }

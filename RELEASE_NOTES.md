@@ -6,6 +6,10 @@ This file is duplicated in the companion [BoardGameLibrary](https://github.com/b
 
 ---
 
+## Bulk remove (Mobile v2.7.8)
+
+Select mode on the Games tab (long-press a game) now removes games instead of marking 3D inserts. Select any number of games, tap **Remove from Library**, and confirm; the warning matches the single-game remove (check-out history and play logs for those games are deleted, BGG is untouched, and synced games return on the next sync). The 3D-insert flag is still editable per game under Edit.
+
 ## Remove a game from the library (Mobile v2.7.7)
 
 There was no way to delete a game from the library on mobile — the database function existed but nothing in the app called it. **Edit** on a game's detail screen now has a **Remove from Library** option, with the same warning desktop uses: it deletes that game's check-out history and play logs from the app, but doesn't touch BGG — a synced game reappears on the next sync if it's still in your BGG collection.
