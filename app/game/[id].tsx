@@ -85,6 +85,8 @@ export default function GameDetail() {
   const [editRating, setEditRating]   = useState('');
   const [editBestAt, setEditBestAt]   = useState('');
   const [editInsert, setEditInsert]   = useState(false);
+  const [editUnplayed, setEditUnplayed] = useState(false);
+  const [editHasPlays, setEditHasPlays] = useState(false);
   const [editCoop, setEditCoop]       = useState<0 | 1 | null>(null);
   const [editStatus, setEditStatus]   = useState<string>('own');
   const [expansions, setExpansions]   = useState<Game[]>([]);
@@ -190,6 +192,8 @@ export default function GameDetail() {
     setEditRating(game.my_rating != null ? String(game.my_rating) : '');
     setEditBestAt(game.best_players ?? '');
     setEditInsert(!!game.has_insert);
+    setEditUnplayed(!!game.is_unplayed);
+    setEditHasPlays(db.listPlays(bggId).length > 0);
     setEditCoop(game.is_cooperative === 1 ? 1 : game.is_cooperative === 0 ? 0 : null);
     setEditStatus(game.bgg_status ?? 'own');
     setEditOpen(true);
@@ -198,8 +202,10 @@ export default function GameDetail() {
   const saveGameEdit = () => {
     const rating = editRating.trim() ? parseFloat(editRating.trim()) : null;
     db.getDb().runSync(
-      'UPDATE games SET my_comment=?, tags=?, my_rating=?, best_players=?, has_insert=?, is_cooperative=?, own=?, bgg_status=? WHERE bgg_id=?',
-      [editComment.trim() || null, editTags.trim() || null, rating, editBestAt.trim() || null, editInsert ? 1 : 0, editCoop,
+      'UPDATE games SET my_comment=?, tags=?, my_rating=?, best_players=?, has_insert=?, is_unplayed=?, is_cooperative=?, own=?, bgg_status=? WHERE bgg_id=?',
+      [editComment.trim() || null, editTags.trim() || null, rating, editBestAt.trim() || null, editInsert ? 1 : 0,
+       // Only an owned game with no logged plays can be "unplayed".
+       editUnplayed && !editHasPlays && editStatus === 'own' ? 1 : 0, editCoop,
        editStatus === 'own' ? 1 : 0, editStatus, bggId]
     );
     setEditOpen(false);
@@ -297,6 +303,15 @@ export default function GameDetail() {
             <Text style={[s.bannerTxt, { color: STATUS_COLORS[game.bgg_status as keyof typeof STATUS_COLORS].text }]}>
               {STATUS_LABELS[game.bgg_status as keyof typeof STATUS_LABELS] ?? game.bgg_status}
             </Text>
+          </View>
+        ) : null}
+
+        {/* "Not played yet" — only when the user marked it; logging a play clears it. */}
+        {game.own === 1 && game.is_unplayed ? (
+          <View style={[s.banner, { backgroundColor: DS.card2 }]} accessible={true} accessibilityLabel="Not played yet. Log a play to clear this.">
+            <Ionicons name="sparkles-outline" size={16} color="#FFFFFF" />
+            <Text style={[s.bannerTxt, { color: '#FFFFFF' }]}>Not played yet</Text>
+            <Text style={[s.bannerSub, { color: '#FFFFFF' }]}>Log a play to clear</Text>
           </View>
         ) : null}
 
@@ -486,6 +501,18 @@ export default function GameDetail() {
               <Text style={s.toggleLbl}>Has 3D Insert</Text>
               <Ionicons name={editInsert ? 'checkbox' : 'square-outline'} size={24} color={editInsert ? DS.blue600 : DS.ink500} />
             </TouchableOpacity>
+            {editStatus === 'own' && !editHasPlays ? (
+              <TouchableOpacity
+                style={s.toggleRow}
+                onPress={() => setEditUnplayed(v => !v)}
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked: editUnplayed }}
+                accessibilityLabel="Not played yet"
+              >
+                <Text style={s.toggleLbl}>Not played yet</Text>
+                <Ionicons name={editUnplayed ? 'checkbox' : 'square-outline'} size={24} color={editUnplayed ? DS.blue600 : DS.ink500} />
+              </TouchableOpacity>
+            ) : null}
             <Text style={s.label}>Cooperative or Competitive</Text>
             <View style={s.coopRow}>
               {([['Unset', null], ['Cooperative', 1], ['Competitive', 0]] as const).map(([label, val]) => (

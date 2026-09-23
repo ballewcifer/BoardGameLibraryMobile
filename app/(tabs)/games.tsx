@@ -160,6 +160,7 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
   const [fTag, setFTag]                       = useState('Any');
   const [fShowExpansions, setFShowExpansions] = useState(true);
   const [fHasInsert, setFHasInsert]           = useState(false);
+  const [fUnplayed, setFUnplayed]             = useState(false);
   const [fCoop, setFCoop]                     = useState<'Any' | 'coop' | 'competitive'>('Any');
   // BGG collection status — drives the DB query itself (non-owned games
   // aren't loaded at all otherwise), unlike the other filters above which
@@ -198,6 +199,7 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
   const [rndComplexity, setRndComplexity]   = useState('Any');   // 'Any'|'light'|'medium'|'heavy'
   const [rndCoop, setRndCoop]               = useState<'Any' | 'coop' | 'competitive'>('Any');
   const [rndAvailable, setRndAvailable]     = useState(true);
+  const [rndUnplayed, setRndUnplayed]       = useState(false);
   const [rndResult, setRndResult]           = useState<Game | 'none' | null>(null);
 
   // Clear collections
@@ -378,6 +380,7 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
     const lim = rndTime === 'Any' ? null : parseInt(rndTime, 10);
     const pool = db.listGames('').filter(g => {
       if (rndAvailable && (g.own !== 1 || openLoans[g.bgg_id])) return false;
+      if (rndUnplayed && !(g.own === 1 && g.is_unplayed)) return false;
       if (!collectionPass(g)) return false;
       if (rndPlayers !== 'Any') {
         const mn = g.min_players, mx = g.max_players;
@@ -491,6 +494,32 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
 
   const selectedCount = Object.keys(selectedIds).length;
 
+  // "Unplayed" is opt-in: the user picks which owned games they haven't played.
+  // If every selected game is already marked, the same button clears the mark.
+  const selectedGames = games.filter(g => selectedIds[g.bgg_id]);
+  const allMarkedUnplayed = selectedGames.length > 0 && selectedGames.every(g => g.is_unplayed);
+
+  const bulkToggleUnplayed = () => {
+    if (!selectedGames.length) return;
+    if (allMarkedUnplayed) {
+      db.setUnplayed(selectedGames.map(g => g.bgg_id), false);
+    } else {
+      // Only owned games with no logged plays can be "unplayed".
+      const eligible = selectedGames.filter(g => g.own === 1 && !(playCounts[g.bgg_id] > 0));
+      const skipped = selectedGames.length - eligible.length;
+      if (!eligible.length) {
+        Alert.alert('Already played', 'Games with a logged play, and games you don\'t own, can\'t be marked unplayed.');
+        return;
+      }
+      db.setUnplayed(eligible.map(g => g.bgg_id), true);
+      if (skipped > 0) {
+        Alert.alert('Marked unplayed', `${eligible.length} marked. ${skipped} skipped: they already have a logged play or aren't owned.`);
+      }
+    }
+    exitSelectMode();
+    load();
+  };
+
   const bulkRemove = () => {
     const ids = Object.keys(selectedIds).map(Number);
     if (!ids.length) return;
@@ -535,14 +564,14 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
 
   const activeFilterCount = [
     fPlayers !== 'Any', fBestAt !== 'Any', fTime !== 'Any', fComplexity !== 'Any',
-    fTag !== 'Any', !fShowExpansions, fHasInsert, fCoop !== 'Any',
+    fTag !== 'Any', !fShowExpansions, fHasInsert, fUnplayed, fCoop !== 'Any',
     !(fCollectionStatus.length === 1 && fCollectionStatus[0] === 'all'),
   ].filter(Boolean).length;
 
   const resetFilters = () => {
     setFPlayers('Any'); setFExactPlayers(false); setFBestAt('Any');
     setFTime('Any'); setFComplexity('Any'); setFTag('Any');
-    setFShowExpansions(true); setFHasInsert(false); setFCoop('Any');
+    setFShowExpansions(true); setFHasInsert(false); setFUnplayed(false); setFCoop('Any');
     setFCollectionStatus(['all']);
   };
 
@@ -559,6 +588,7 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
     if (filter === 'out' && !openLoans[g.bgg_id]) return false;
     if (!fShowExpansions && g.is_expansion) return false;
     if (fHasInsert && !g.has_insert) return false;
+    if (fUnplayed && !(g.own === 1 && g.is_unplayed)) return false;
     if (fTag !== 'Any') {
       const tags = (g.tags || '').split(',').map(t => t.trim()).filter(Boolean);
       if (!tags.includes(fTag)) return false;
@@ -734,7 +764,7 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
               accessibilityRole="button"
               accessibilityLabel={selectMode
                 ? `${g.name}, ${isSelected ? 'selected' : 'not selected'}`
-                : `${g.name}, ${loan ? 'checked out' : 'available'}`}
+                : `${g.name}, ${loan ? 'checked out' : 'available'}${g.own === 1 && g.is_unplayed ? ', not played yet' : ''}`}
             >
               {selectMode ? (
                 <View style={s.selectCheck} accessible={false}>
@@ -748,6 +778,13 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
               ) : null}
               <View style={s.imgBox}>
                 {uri ? <GameThumb uri={uri} /> : <Text style={s.imgPlaceholder}>🎲</Text>}
+                {g.own === 1 && g.is_unplayed ? (
+                  <View style={s.ribbonWrap} pointerEvents="none" accessible={false}>
+                    {/* Decorative — the card's accessibility label already says "not played
+                        yet" — so it must not grow with the system font size and spill out of the band. */}
+                    <View style={s.ribbon}><Text style={s.ribbonTxt} allowFontScaling={false}>UNPLAYED</Text></View>
+                  </View>
+                ) : null}
               </View>
               <View style={s.cardBody}>
                 {/* Status badge above title — only owned games are loanable,
@@ -789,13 +826,22 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
           <Text style={s.bulkBarCount}>{selectedCount} selected</Text>
           <View style={{ flexDirection: 'row', gap: SP.sm }}>
             <TouchableOpacity
+              style={[s.bulkBarBtn, selectedCount === 0 && { opacity: 0.5 }]}
+              onPress={bulkToggleUnplayed}
+              disabled={selectedCount === 0}
+              accessibilityRole="button"
+              accessibilityLabel={allMarkedUnplayed ? 'Clear the unplayed mark on selected games' : 'Mark selected games as not played yet'}
+              accessibilityState={{ disabled: selectedCount === 0 }}>
+              <Text style={s.bulkBarBtnTxt}>{allMarkedUnplayed ? 'Played' : 'Unplayed'}</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
               style={[s.bulkBarBtn, s.bulkBarBtnDanger, selectedCount === 0 && { opacity: 0.5 }]}
               onPress={bulkRemove}
               disabled={selectedCount === 0}
               accessibilityRole="button"
               accessibilityLabel={`Remove ${selectedCount} selected game${selectedCount !== 1 ? 's' : ''} from library`}
               accessibilityState={{ disabled: selectedCount === 0 }}>
-              <Text style={s.bulkBarBtnTxt}>🗑 Remove from Library</Text>
+              <Text style={s.bulkBarBtnTxt}>Remove</Text>
             </TouchableOpacity>
             <TouchableOpacity style={s.bulkBarCancel} onPress={exitSelectMode} accessibilityRole="button" accessibilityLabel="Cancel selection">
               <Text style={s.bulkBarCancelTxt}>Cancel</Text>
@@ -995,6 +1041,10 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
               <Ionicons name={rndAvailable ? 'checkbox' : 'square-outline'} size={20} color={DS.blue600} />
               <Text style={s.rndCheckTxt}>Only available (not checked out)</Text>
             </TouchableOpacity>
+            <TouchableOpacity style={s.rndCheckRow} onPress={() => setRndUnplayed(v => !v)} accessibilityRole="checkbox" accessibilityLabel="Only games marked unplayed" accessibilityState={{ checked: rndUnplayed }}>
+              <Ionicons name={rndUnplayed ? 'checkbox' : 'square-outline'} size={20} color={DS.blue600} />
+              <Text style={s.rndCheckTxt}>Only games I haven't played</Text>
+            </TouchableOpacity>
 
             {rndResult === 'none' ? (
               <View style={s.rndResultBox}>
@@ -1148,6 +1198,10 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
             <TouchableOpacity style={s.rndCheckRow} onPress={() => setFHasInsert(v => !v)} accessibilityRole="checkbox" accessibilityLabel="Has 3D printed insert" accessibilityState={{ checked: fHasInsert }}>
               <Ionicons name={fHasInsert ? 'checkbox' : 'square-outline'} size={20} color={DS.blue600} />
               <Text style={s.rndCheckTxt}>Has 3D printed insert</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={s.rndCheckRow} onPress={() => setFUnplayed(v => !v)} accessibilityRole="checkbox" accessibilityLabel="Not played yet" accessibilityState={{ checked: fUnplayed }}>
+              <Ionicons name={fUnplayed ? 'checkbox' : 'square-outline'} size={20} color={DS.blue600} />
+              <Text style={s.rndCheckTxt}>Not played yet (marked unplayed)</Text>
             </TouchableOpacity>
 
             <View style={{ flexDirection: 'row', gap: SP.md, marginTop: SP.lg }}>
@@ -1331,14 +1385,23 @@ const makeStyles = (DS: Palette) => StyleSheet.create({
   // Favorite badge
   favBadge:    { position: 'absolute', top: SP.xs, right: SP.xs, backgroundColor: DS.starFill, borderRadius: R.sm, paddingHorizontal: SP.xs, paddingVertical: 2, zIndex: 1 },
   favBadgeTxt: { fontSize: 12, color: DS.navy900 },
+  // Diagonal corner ribbon (bottom-left of the cover). The wrapper clips the
+  // rotated band to a square so it reads as a folded corner. Coloured from the
+  // active theme's card2 (the same fill the dashboard cards put white text on,
+  // 4.68:1 or better in every theme) so it follows the theme instead of
+  // being one fixed amber.
+  ribbonWrap: { position: 'absolute', left: 0, bottom: 0, width: 72, height: 72, overflow: 'hidden', zIndex: 1 },
+  ribbon:     { position: 'absolute', left: -30, top: 39, width: 108, height: 18, backgroundColor: DS.card2, alignItems: 'center', justifyContent: 'center', transform: [{ rotate: '45deg' }] },
+  ribbonTxt:  { color: '#fff', fontSize: 9, fontWeight: '800', letterSpacing: 0.6 },
 
   // Bulk-edit action bar
   bulkBar:          { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: DS.surface, borderTopWidth: 1, borderTopColor: DS.line200, paddingHorizontal: SP.lg, paddingVertical: SP.sm + 2 },
   bulkBarCount:     { fontSize: 13, fontWeight: '700', color: DS.ink600 },
-  bulkBarBtn:       { backgroundColor: DS.blue600, paddingHorizontal: SP.md, paddingVertical: SP.xs + 2, borderRadius: R.sm },
+  // minHeight 44 = the platform minimum touch target (was ~30 tall).
+  bulkBarBtn:       { backgroundColor: DS.blue600, paddingHorizontal: SP.md, paddingVertical: SP.xs + 2, borderRadius: R.sm, minHeight: 44, justifyContent: 'center' },
   bulkBarBtnDanger: { backgroundColor: DS.dangerSolid },
   bulkBarBtnTxt:    { color: '#fff', fontWeight: '700', fontSize: 13 },
-  bulkBarCancel:    { paddingHorizontal: SP.sm, paddingVertical: SP.xs + 2 },
+  bulkBarCancel:    { paddingHorizontal: SP.sm, paddingVertical: SP.xs + 2, minHeight: 44, justifyContent: 'center' },
   bulkBarCancelTxt: { color: DS.ink600, fontWeight: '600', fontSize: 13 },
 
   // Modal overlay

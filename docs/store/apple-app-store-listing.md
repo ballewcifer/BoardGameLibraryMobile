@@ -28,9 +28,9 @@ Lending library & play tracker
 ## Promotional text (max 170 characters — editable without a new build)
 
 ```
-Scan or sync your board game collection from BoardGameGeek, check games in and out to friends, and log plays. Fully offline and private.
+Sync your BoardGameGeek collection, check games in and out to friends, and log plays. Barcode scan (beta). Fully offline and private.
 ```
-(140 characters)
+(133 characters)
 
 ---
 
@@ -46,10 +46,12 @@ check games out to specific friends, see what's overdue, and check them back in 
 
 KEY FEATURES
 
-Three ways to add games
+Build your library your way
 Sync your entire BoardGameGeek collection in one tap — including wishlist, for-trade, and preordered items,
-not just what you own — scan a game box's barcode, or search and add games individually — whichever's fastest
-for you.
+not just what you own — search and add games individually, or add one by hand with every field editable.
+You can also try the barcode scanner (beta): point your camera at a game box and confirm the match. It works
+from a product database that doesn't recognize every game, so it's still being improved — search is always one
+tap away. Remove games one at a time or in bulk whenever your shelf changes.
 
 Real check-out / check-in tracking
 Add friends, check games out to them, set due dates, and see at a glance what's out, what's overdue, and
@@ -61,11 +63,12 @@ group's most-played games and top winners over time.
 
 Favorites, tags, and filters
 Mark favorites, tag games however you like, and filter your library by player count, play time, complexity,
-best-at count, tags, cooperative vs. competitive, and more.
+best-at count, tags, cooperative vs. competitive, and more. Mark the games you haven't played yet — they get a
+corner ribbon until you log a play.
 
 "Surprise Me" random picker
-Can't decide what to play? Filter by player count, time, complexity, and cooperative vs. competitive, and let
-the app pick for you.
+Can't decide what to play? Filter by player count, time, complexity, cooperative vs. competitive, or only games
+you haven't played yet, and let the app pick for you.
 
 Multiple collections
 Track more than one person's collection separately, claim ownership, and compare what's shared, unique, or
@@ -97,27 +100,26 @@ board game,boardgame,bgg,tabletop,library,collection,lending,checkout,tracker,ba
 
 ---
 
-## What's New (release notes) — template for this version
+## What's New (release notes) — for v2.8.0
+
+Apple only accepts this field on an update, not on the very first version; if App Store Connect greys it out,
+skip it (the description covers the same ground).
 
 ```
-- Fixed the keyboard covering sheets on Android, including the friend picker when checking a game out or
-  logging a play — every sheet now lifts above the keyboard and buttons respond on the first tap
-- Backups now include games you added manually, and the Dashboard explains the restore steps: sync with
+- Mark the owned games you haven't played yet: they get a corner ribbon in your theme's colors, you can filter
+  to them, and the Random game picker can choose only from them. Logging a play clears the mark
+- Remove games from your library one at a time (Edit → Remove from Library) or in bulk (long-press a game to
+  select several)
+- Barcode scanning is now labeled beta and matches more games: it cleans up retail product names before
+  searching, and BGG search results put the base game ahead of its expansions
+- Fixed Log a Play so the Select Game list always opens
+- Fixed editing the search box after a barcode scan sometimes showing stale or empty results
+- Backups include games you added manually, and the Dashboard explains the restore steps: sync with
   BoardGameGeek first, then import your backup
-- Friends can now be edited — tap a friend to change their name or add a BoardGameGeek username
-- Checking a game out to someone new, or logging a play with a new player, now asks for first and last name
-  the same way Add Friend does
-- Claiming your collection when you sync no longer asks for your name — it's tied to your BGG username
-- "Sync with BGG" now offers the same options everywhere you find it — including claiming a collection as
-  your own from the Dashboard, not just from the Games tab
-- The Games tab's collection filter is now multi-select and defaults to showing everything you've synced
-  (owned, wishlist, for trade, etc.) instead of hiding non-owned games until you go looking for them
-- Non-owned games (wishlist, for trade, ...) now show their real status with its own color, instead of being
-  treated as available to check out
-- Fixed a visible glitch when the on-screen keyboard closed on Android — modal content could briefly overlap
-  before settling into place
-- Accessibility improvements throughout — screen-reader labels on buttons and fields that were missing them,
-  larger touch targets, and a consistent way to back out of any screen with the system back gesture
+- Friends can be edited — tap a friend to change their name or add a BoardGameGeek username
+- "Sync with BGG" offers the same options everywhere, and the collection filter is multi-select and defaults
+  to everything you've synced
+- Keyboard and accessibility improvements throughout
 ```
 
 ---
@@ -146,7 +148,7 @@ tracking, no ad networks, no SDKs that track).
 identity — answer **"Data Not Linked to You"** for this item too, and **No** for tracking (Sentry is used
 purely for bug diagnosis, not advertising or cross-app tracking).
 
-**Barcode scanning / Camera**: the app requests camera access only to decode a barcode live on-screen — no
+**Barcode scanning (beta feature) / Camera**: the app requests camera access only to decode a barcode live on-screen — no
 photo or video is captured, saved, or transmitted. The decoded barcode number is sent to UPCitemdb.com (a
 product lookup service) to guess a product name; this isn't personal data and doesn't need its own App Privacy
 row, but you can note it under "Other Data" if Apple's questionnaire prompts for it.
@@ -179,9 +181,12 @@ account (no plays, ratings, or collection changes are posted to BGG). The same s
 "claim this collection as my own" step, which just adds a named friend and marks them as this device's owner —
 no account or credentials of any kind involved.
 
-The app also requests camera access for an optional barcode-scanning feature (+ button → Scan a barcode). This
-is only used to decode a barcode live on-screen — no photo or video is captured or stored. If a barcode doesn't
-resolve to a match, tap "Search Manually" to fall back to the same no-login search flow.
+The app also requests camera access for an optional barcode-scanning feature, which our store listing describes
+as a beta feature (Games tab → + → Scan a barcode). It is only used to decode a barcode live on-screen — no
+photo or video is captured or stored. The decoded number is sent to UPCitemdb.com to guess a product name,
+which then pre-fills the BoardGameGeek search. Because product databases don't cover every game, a scan may not
+match; tap "Search Manually" to fall back to the same no-login search flow. Everything else in the app works
+without granting camera access.
 ```
 
 ---

@@ -67,11 +67,11 @@ export function collectTables(db: SqlDb) {
   );
 
   const customisations = db.getAllSync<any>(
-    'SELECT bgg_id, name, tags, is_favorite, has_insert, ' +
+    'SELECT bgg_id, name, tags, is_favorite, has_insert, is_unplayed, ' +
     '       my_comment, my_rating, best_players, is_cooperative, manual_fields, image_path, ' +
     '       own, bgg_status ' +
     'FROM games ' +
-    'WHERE tags IS NOT NULL OR is_favorite = 1 OR has_insert = 1 ' +
+    'WHERE tags IS NOT NULL OR is_favorite = 1 OR has_insert = 1 OR is_unplayed = 1 ' +
     '   OR my_comment IS NOT NULL OR my_rating IS NOT NULL ' +
     '   OR best_players IS NOT NULL OR is_cooperative IS NOT NULL OR image_path IS NOT NULL ' +
     "   OR own = 0 OR (bgg_status IS NOT NULL AND bgg_status != 'own')"
@@ -206,12 +206,12 @@ export function restoreTables(
   for (const c of (data.customisations ?? [])) {
     if (!gameExists(c.bgg_id)) { counts.noGame++; continue; }
     db.runSync(
-      'UPDATE games SET tags = ?, is_favorite = ?, has_insert = ?, ' +
+      'UPDATE games SET tags = ?, is_favorite = ?, has_insert = ?, is_unplayed = ?, ' +
       '  my_comment = ?, my_rating = ?, best_players = ?, is_cooperative = ?, ' +
       '  manual_fields = ?, image_path = COALESCE(?, image_path), ' +
       '  own = COALESCE(?, own), bgg_status = COALESCE(?, bgg_status) ' +
       'WHERE bgg_id = ?',
-      [c.tags ?? null, c.is_favorite ?? 0, c.has_insert ?? 0,
+      [c.tags ?? null, c.is_favorite ?? 0, c.has_insert ?? 0, c.is_unplayed ?? 0,
        c.my_comment ?? null, c.my_rating ?? null, c.best_players ?? null,
        c.is_cooperative ?? null, c.manual_fields ?? null, imagePaths[c.bgg_id] ?? null,
        c.own ?? null, c.bgg_status ?? null,
@@ -219,6 +219,10 @@ export function restoreTables(
     );
     counts.customisations++;
   }
+
+  // A game that already has plays is, by definition, played — never let a
+  // restored "unplayed" mark contradict the play log.
+  db.runSync('UPDATE games SET is_unplayed = 0 WHERE is_unplayed = 1 AND bgg_id IN (SELECT game_id FROM plays)');
 
   return counts;
 }

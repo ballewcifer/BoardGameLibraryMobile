@@ -63,6 +63,32 @@ iOS build uploaded to App Store Connect. Repeat per release:
       version, fill in release notes/compliance, and click **Submit for Review** — nothing in this
       pipeline does that step automatically
 
+## Review-day runbook (mobile v2.8.0)
+Barcode scanning is presented as a **beta** feature in every store document (descriptions, promo text,
+release notes, review notes, feature PDF). The app itself doesn't label it beta yet.
+
+Files to paste from, all in this folder unless noted:
+| What | Where |
+|---|---|
+| Apple name, subtitle, promo text, description, keywords, What's New, review notes | [apple-app-store-listing.md](apple-app-store-listing.md) |
+| Apple App Privacy answers + age rating | same file, bottom sections |
+| Play short/full description, release notes (466/500 chars), Data safety, content rating | [google-play-listing.md](google-play-listing.md) |
+| Play icon 512 + feature graphic 1024×500 | [assets/](assets/) |
+| Privacy policy URL (hosted copy verified identical to `docs/privacy-policy.html`) | https://ballewcifer.github.io/boardgamelibrary-privacy/ |
+| Feature list PDF (updated for v2.8.0) | `docs/Board-Game-Library-Features.pdf` |
+
+Apple, in order:
+1. Confirm the v2.8.0 build shows **Valid** in TestFlight (processing takes ~10 min after upload).
+2. In the App Store version page, set the version string to **2.8.0** (the draft still says 2.2.8), attach the build.
+3. Paste description / promo / keywords / What's New, upload 6.9" screenshots, fill App Privacy + age rating.
+4. Review notes: paste the block from the listing doc. Tick "Sign-in not required".
+5. **Submit for Review.**
+
+Google, in order:
+1. Confirm the v2.8.0 AAB is on the `alpha` track (Play Console → Testing → Closed testing).
+2. Store listing: short/full description, graphics, screenshots. Data safety, content rating, pricing.
+3. Release notes from the listing doc, then send for review / promote to production.
+
 ## After approval
 - [ ] Move Android from `alpha` → `production` track when ready (edit `eas.json` or promote in console)
 - [ ] Tag matching desktop/web release notes; keep `RELEASE_NOTES.md` current

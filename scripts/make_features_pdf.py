@@ -29,7 +29,7 @@ csub = ParagraphStyle("cs", fontName="Seg", fontSize=8.8, leading=11.5, textColo
 FEATURES = [
     ("Build your library", "Four ways to fill the shelf", [
         "<b>Sync from BoardGameGeek</b> in one tap: owned, wishlist, for trade, preordered and more",
-        "<b>Scan a barcode</b> on the box and confirm the match",
+        "<b>Scan a barcode</b> on the box and confirm the match <b>(beta)</b>",
         "<b>Search and add</b> single games from BGG, or <b>add one manually</b> with every field editable",
         "Expansions link to their base game, both ways",
     ]),
@@ -49,7 +49,8 @@ FEATURES = [
         "Filter by players, best-at, time, complexity, type, tags and favorites",
         "<b>Cooperative or competitive</b>, detected from BGG and editable",
         "Multi-select <b>collection status</b> filter",
-        "<b>Surprise Me</b> picks a game for the moment",
+        "<b>Surprise Me</b> picks a game for the moment, even only from games you have not played",
+        "Mark <b>unplayed</b> games with a corner ribbon; logging a play clears it",
     ]),
     ("More than one collection", "Compare shelves", [
         "Sync several BGG users into one library",
@@ -82,24 +83,24 @@ PLATFORMS = [
 ]
 
 STEPS = [
-    ("Sync or add games", "Pull your BGG collection, scan a box, or add by hand."),
+    ("Sync or add games", "Sync from BGG, search, add by hand, or scan a box (beta)."),
     ("Add your friends", "Family, roommates, regulars. Add them once, reuse everywhere."),
     ("Lend and log plays", "Check games out, track what is overdue, record who won."),
 ]
 
 RECENT = [
+    "Mark and filter games you have not played",
+    "Remove games one at a time or in bulk",
+    "Barcode scanning (beta) with smarter matching",
     "One Sync with BGG screen everywhere",
     "Edit friends, with an optional BGG username",
-    "Same Add Friend sheet for Check Out and Log Play",
     "Backups now include manually added games",
-    "Collection filter is multi-select and defaults to All",
-    "Accessibility pass on mobile, desktop and web",
 ]
 
 
 def footer(c, page, total):
     c.setFillColor(INK500); c.setFont("Seg", 8)
-    c.drawString(M, 24, "Board Game Library  |  Mobile v2.7.0  |  Desktop and Web v6.10.3")
+    c.drawString(M, 24, "Board Game Library  |  Mobile v2.8.0  |  Desktop and Web v7.1.0")
     c.drawRightString(W - M, 24, f"{page} / {total}")
     c.setStrokeColor(LINE); c.setLineWidth(0.6); c.line(M, 36, W - M, 36)
 
@@ -190,7 +191,7 @@ def recent_panel(c, y_top):
     y = y_top - hh
     c.setFillColor(NAVY900); c.roundRect(M, y, W - 2 * M, hh, 12, stroke=0, fill=1)
     c.setFillColor(BLUE600); c.roundRect(M + 16, y + hh - 30, 96, 18, 9, stroke=0, fill=1)
-    c.setFillColor(white); c.setFont("Seg-Bold", 8.5); c.drawString(M + 26, y + hh - 24.5, "NEW  |  v2.6.x")
+    c.setFillColor(white); c.setFont("Seg-Bold", 8.5); c.drawString(M + 26, y + hh - 24.5, "NEW  |  v2.7.x")
     c.setFont("Seg-Bold", 13); c.drawString(M + 124, y + hh - 26, "Recently added")
     colw = (W - 2 * M - 32) / 2
     for i, item in enumerate(RECENT):

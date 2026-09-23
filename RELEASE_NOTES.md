@@ -6,6 +6,15 @@ This file is duplicated in the companion [BoardGameLibrary](https://github.com/b
 
 ---
 
+## Games you haven't played yet (Mobile v2.8.0, Desktop and Web v7.1.0)
+
+Mark the owned games you haven't played yet, so they're easy to find and get to the table.
+- **You choose which games.** Nothing is marked automatically, because a game with no logged plays may have been played before you started using the app. Mark one game from its Edit screen ("Not played yet"), or select several and use **Unplayed** (mobile), the right-click menu (desktop), or the bulk bar (web). Selecting only marked games flips the same button to **Played**, which clears the mark.
+- **It shows.** Marked games get a corner ribbon reading UNPLAYED on the Games screen (mobile and web; a marker column on desktop), colored from your theme, and a "Not played yet" banner on the game's page.
+- **It clears itself.** Logging a play for a marked game removes the mark. A game that already has a logged play, or one you don't own, can't be marked.
+- **Filters.** A "Not played yet" filter on the Games screen, and an "Only games I haven't played" option in the Random game picker.
+- **Backups** include the mark; restoring one never marks a game that has plays.
+
 ## Bulk remove (Mobile v2.7.8)
 
 Select mode on the Games tab (long-press a game) now removes games instead of marking 3D inserts. Select any number of games, tap **Remove from Library**, and confirm; the warning matches the single-game remove (check-out history and play logs for those games are deleted, BGG is untouched, and synced games return on the next sync). The 3D-insert flag is still editable per game under Edit.

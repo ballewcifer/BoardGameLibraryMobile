@@ -127,6 +127,15 @@ export function initDb(): void {
   } catch (e) {
     // column already exists — ignore
   }
+  // Migration: 1 = the user marked this game "not played yet". Opt-in and
+  // manual (a game with no plays is NOT flagged automatically — the user may
+  // have played it before installing the app); cleared automatically the
+  // moment a play is logged for it.
+  try {
+    db.execSync('ALTER TABLE games ADD COLUMN is_unplayed INTEGER DEFAULT 0');
+  } catch (e) {
+    // column already exists — ignore
+  }
 }
 
 // ── Games ─────────────────────────────────────────────────────────────────────
@@ -535,7 +544,26 @@ export function logPlay(
     [gameId, playedAt, playerNames.trim(), winner.trim(), notes.trim(),
      durationMinutes ?? null, scores ?? null]
   );
+  clearUnplayed([gameId]);
   return result.lastInsertRowId;
+}
+
+/** Logging a play means the game has now been played: drop its "unplayed" mark. */
+function clearUnplayed(bggIds: number[]): void {
+  const database = getDb();
+  for (const id of bggIds) {
+    database.runSync('UPDATE games SET is_unplayed = 0 WHERE bgg_id = ? AND is_unplayed = 1', [id]);
+  }
+}
+
+/** Marks/unmarks several games as "not played yet" in one transaction. */
+export function setUnplayed(bggIds: number[], value: boolean): void {
+  const database = getDb();
+  database.withTransactionSync(() => {
+    for (const id of bggIds) {
+      database.runSync('UPDATE games SET is_unplayed = ? WHERE bgg_id = ?', [value ? 1 : 0, id]);
+    }
+  });
 }
 
 export function updatePlay(
@@ -550,6 +578,7 @@ export function updatePlay(
     [gameId, playedAt, playerNames.trim(), winner.trim(), notes.trim(),
      durationMinutes ?? null, scores ?? null, playId]
   );
+  clearUnplayed([gameId]);
 }
 
 export function deletePlay(playId: number): void {

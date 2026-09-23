@@ -26,9 +26,9 @@
 ## Short description (max 80 characters)
 
 ```
-Scan, sync, or search to build your board game lending library — offline.
+Sync, search, or scan (beta) to build your board game lending library.
 ```
-(75 characters)
+(70 characters)
 
 ---
 
@@ -44,10 +44,12 @@ check games out to specific friends, see what's overdue, and check them back in 
 
 KEY FEATURES
 
-📚 Three ways to add games
+📚 Build your library your way
 Sync your entire BoardGameGeek collection in one tap — including wishlist, for-trade, and preordered items,
-not just what you own — scan a game box's barcode, or search and add games individually — whichever's fastest
-for you.
+not just what you own — search and add games individually, or add one by hand with every field editable.
+You can also try the barcode scanner (beta): point your camera at a game box and confirm the match. It works
+from a product database that doesn't recognize every game, so it's still being improved — search is always one
+tap away. Remove games one at a time or in bulk whenever your shelf changes.
 
 🔄 Real check-out / check-in tracking
 Add friends, check games out to them, set due dates, and see at a glance what's out, what's overdue, and
@@ -59,11 +61,12 @@ group's most-played games and top winners over time.
 
 ⭐ Favorites, tags, and filters
 Mark favorites, tag games however you like, and filter your library by player count, play time, complexity,
-best-at count, tags, cooperative vs. competitive, and more.
+best-at count, tags, cooperative vs. competitive, and more. Mark the games you haven't played yet — they get a
+corner ribbon until you log a play.
 
 🎯 "Surprise Me" random picker
-Can't decide what to play? Filter by player count, time, complexity, and cooperative vs. competitive, and let
-the app pick for you.
+Can't decide what to play? Filter by player count, time, complexity, cooperative vs. competitive, or only games
+you haven't played yet, and let the app pick for you.
 
 📖 Multiple collections
 Track more than one person's collection separately, claim ownership, and compare what's shared, unique, or
@@ -109,7 +112,7 @@ this is the user's own action against a third-party service they chose to use, n
 this app's developer. Play's form has a note for exactly this case ("data is only transferred as part of a
 user-initiated action to a service the user chose") — check that box if available for the BGG credential item.
 
-**Barcode scanning**: the app requests Camera permission only to decode a barcode live on-screen — no photo or
+**Barcode scanning (beta feature)**: the app requests Camera permission only to decode a barcode live on-screen — no photo or
 video is captured, saved, or transmitted. The decoded barcode number (not personal data) is sent to
 UPCitemdb.com to guess a product name; this generally doesn't need its own Data Safety row, but note it under
 "App activity" if Play's questionnaire prompts for outbound network requests.
@@ -129,6 +132,21 @@ This is a utility/board-game-tracking app with no user-generated public content,
 simulation, and no in-app purchases. Expect an "Everyone" / "PEGI 3" rating from IARC's standard questionnaire
 — answer "No" to violence, sexual content, profanity, controlled substances, and gambling; "No" to user-to-user
 communication (there's no chat/social feature); "No" to sharing location.
+
+---
+
+## Release notes — "What's new" for this release (Play limit: 500 characters per language)
+
+```
+First release highlights:
+• Sync your BoardGameGeek collection (owned, wishlist, for trade) or search and add games
+• Barcode scanning (beta) — still being improved; search is always available
+• Check games out to friends, track what's overdue, log plays and winners
+• Mark games you haven't played yet; filter or randomly pick from them
+• Remove games one at a time or in bulk
+• Backup and restore, including manually added games
+• Works offline, no account, no ads
+```
 
 ---
 

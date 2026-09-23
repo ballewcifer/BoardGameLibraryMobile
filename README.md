@@ -6,7 +6,11 @@ The Android/iOS app for **Board Game Library**, built with [Expo](https://expo.d
 
 ## Features
 - Full game library synced from BoardGameGeek — including wishlist, for-trade, preordered and other
-  collection statuses, not just what you own — or add games by barcode scan or manual search
+  collection statuses, not just what you own — or add games by manual search, by hand, or with the
+  barcode scanner (beta)
+- Mark owned games you haven't played yet: they get a themed corner ribbon, can be filtered on, and
+  can be the only games the random picker chooses from. The mark clears itself when you log a play
+- Remove games from the library one at a time or in bulk
 - Cooperative / Competitive game type, auto-detected from BGG mechanics and editable per game
 - Expansions automatically link to their base game
 - Multi-collection — sync several BGG users and compare libraries: shared by all, unique to one, or

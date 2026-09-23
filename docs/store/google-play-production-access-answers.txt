@@ -1,0 +1,96 @@
+GOOGLE PLAY - APPLY FOR PRODUCTION ACCESS: DRAFT ANSWERS
+Board Game Library (com.ballewcifer.boardgamelibrary), mobile v2.8.0
+
+Items in [BRACKETS] are things only you know. Fill them in or delete them before
+submitting. Don't submit invented numbers.
+
+
+==============================================================================
+PART 1: ABOUT YOUR CLOSED TEST
+==============================================================================
+
+How easy was it to recruit testers?
+  [Your pick. Probably "Somewhat easy" or "Neutral": recruiting was informal,
+  from a small circle of friends and fellow board game players.]
+
+Did testers use all available app features?
+  Testers exercised the core lending-library flow: adding games (BoardGameGeek
+  sync, search, manual entry, barcode scan), checking games out to friends and
+  back in, logging plays, filtering, and backup/restore. [Add which features
+  testers did NOT cover, e.g. multiple collections, if true.]
+
+Did tester usage match expected production behavior?
+  Mostly yes. Testers used the app the way a real owner would: building a
+  library, lending games out, and logging plays. [Add any difference, e.g.
+  testers had smaller libraries (1-3 games) than a typical collector's 100+,
+  so we tested large libraries ourselves.]
+
+Feedback summary, and how it was collected:
+  Feedback came through direct messages, a group chat, and TestFlight
+  screenshot feedback from iPhone testers using the same build. Main themes:
+  (1) the on-screen keyboard covered forms and the friend picker on Android;
+  (2) barcode scan often failed to find the right game or ranked expansions
+  above the base game; (3) the Select Game list in Log a Play sometimes did
+  not open; (4) there was no way to remove a game from the library.
+
+
+==============================================================================
+PART 2: ABOUT YOUR APP
+==============================================================================
+
+Target audience:
+  Adults and teens who own board games and lend them to friends, family, or a
+  gaming group, and want to track who has what, what is overdue, and who won.
+  Board game hobbyists and collectors, especially BoardGameGeek users.
+  General-audience utility app; not directed at children.
+
+Value proposition:
+  Most board game apps only catalog what you own. Board Game Library tracks
+  lending: check games out to specific friends with due dates, see what is
+  overdue, log plays and winners, and sync a BoardGameGeek collection
+  (including wishlist and for-trade). It works fully offline, has no account or
+  ads, and keeps all data on the device, with read-only BGG sync and a full
+  backup/restore.
+
+Estimated installs, first year:
+  Pick the lowest range (0-100, or the next up if that is the smallest). It is
+  a paid, niche app with no marketing. This answer does not affect visibility.
+
+
+==============================================================================
+PART 3: PRODUCTION READINESS
+==============================================================================
+
+Changes made based on what you learned from the closed test:
+  - Rebuilt keyboard handling on every sheet, so forms lift above the keyboard
+    and buttons work on the first tap.
+  - Fixed modal flicker when the keyboard closed.
+  - Made Add Friend, Check Out, and Log Play use the same name form.
+  - Improved barcode matching: it strips retail noise like age ratings and
+    brand names before searching, and BGG results now rank base games first.
+    Barcode scanning is labeled beta.
+  - Fixed Log a Play so the game picker always opens.
+  - Added Remove from Library, one game at a time or in bulk.
+  - Added a way to mark games you haven't played yet, with a filter and a random-pick option.
+  - Made the collection filter default to All, and Sync with BGG identical
+    everywhere.
+  - Ran an accessibility pass.
+
+How you determined the app is ready for production:
+  Over multiple releases (v2.6.x to v2.8.0), each tester-reported problem was
+  reproduced, fixed, type-checked, and re-released for testers to confirm.
+  [Add: number of testers and days of testing, and any crash-free result you
+  can verify in Sentry or Play Console.] Store requirements are complete:
+  privacy policy hosted, Data safety and content rating filled in, no ads or
+  account system, and crash reporting via Sentry so issues after launch
+  surface quickly.
+
+
+==============================================================================
+CHECK BEFORE YOU SUBMIT
+==============================================================================
+  - Play Console > Closed testing: confirm the number of testers who opted in
+    and how many days the test has run.
+  - Android crash rate (Sentry or Play Console): adding it strengthens the
+    "production ready" answer.
+  - Click Apply at the end. If you Discard or quit, your changes are lost.

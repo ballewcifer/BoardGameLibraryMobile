@@ -25,6 +25,8 @@ export interface Game {
   last_synced?: string;
   is_favorite: number;
   has_insert: number;
+  /** 1 = user marked "not played yet"; auto-cleared when a play is logged. */
+  is_unplayed?: number;
   is_expansion: number;
   tags?: string;
   /** 1 = cooperative, 0 = competitive, null/undefined = unset. Auto-derived
