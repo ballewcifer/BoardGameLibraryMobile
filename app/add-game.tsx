@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { View, Text, TextInput, FlatList, TouchableOpacity, StyleSheet, ActivityIndicator, Alert, Platform, ScrollView, KeyboardAvoidingView, Keyboard } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -44,10 +44,17 @@ export default function AddGame() {
   const [status, setStatus]     = useState<BggStatus>('own');
   const [saving, setSaving]     = useState(false);
 
-  // Tries each variant in turn and stops at the first one BGG has matches for.
+  // The barcode-scan search retries several variants and can take a while
+  // (each BGG "still processing" response is a 3s retry). If the user edits
+  // the box and searches again before it finishes, the slow scan search was
+  // resolving later and stomping the newer, correct results with its own
+  // stale (often empty) ones. Only the most recently *started* call is
+  // allowed to write its results.
+  const searchSeqRef = useRef(0);
   const runSearch = async (variants: string[]) => {
     variants = variants.map(v => v.trim()).filter(Boolean);
     if (!variants.length) return;
+    const mySeq = ++searchSeqRef.current;
     Keyboard.dismiss();
     setLoading(true);
     setResults([]);
@@ -60,13 +67,16 @@ export default function AddGame() {
         used = v;
         if (found.length) break;
       }
+      if (searchSeqRef.current !== mySeq) return found; // superseded by a newer search
       setQuery(used);
       setSearched(used);
       setResults(found.slice(0, 30));
       return found;
     } catch (e: any) {
-      Alert.alert('Search failed', e.message);
-    } finally { setLoading(false); }
+      if (searchSeqRef.current === mySeq) Alert.alert('Search failed', e.message);
+    } finally {
+      if (searchSeqRef.current === mySeq) setLoading(false);
+    }
   };
 
   const search = () => runSearch([query]);

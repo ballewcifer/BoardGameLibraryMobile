@@ -15,7 +15,13 @@ export interface UpcLookupResult {
   brand?: string;
 }
 
-const NOISE = new Set(['game', 'games', 'board', 'card', 'edition', 'the', 'a', 'by', 'strategy', 'family']);
+// Filler words safe to drop from a retailer title: articles/connectors that
+// never carry the game's identity ("and", "for", "up", "to", "or" catch
+// leftover fragments like "and up" once the phrase around them is stripped).
+const NOISE = new Set([
+  'game', 'games', 'board', 'card', 'edition', 'the', 'a', 'an', 'by',
+  'strategy', 'family', 'and', 'for', 'up', 'to', 'or', 'with',
+]);
 
 // Marketing text that can appear anywhere in a retailer title, not just at
 // the start or end — stripping by position (e.g. "drop the first word")
@@ -26,9 +32,10 @@ const NOISE_PATTERNS: RegExp[] = [
   // \b fails right after "+" (neither side is a word character), so these
   // use a negative lookahead instead of a trailing \b to avoid leaving a
   // stray "+" behind — "Ages 7+" must fully disappear, not become "+".
-  /\bages?\s*\d+\+?(?![a-z0-9])/gi,          // "Ages 7+", "Age 8"
+  // Covers "Ages 7+", "Age 8", "Ages 10 and up", "Ages 10 or older".
+  /\bages?\s*\d+\s*(?:\+|and\s+up|and\s+older|or\s+up|or\s+older)?(?![a-z0-9])/gi,
   /\b\d+\+(?![a-z0-9])/gi,                   // stray "7+"
-  /\b\d+\s*(?:-|–|to)\s*\d+\s*players?\b/gi, // "2-5 players"
+  /\b\d+\s*(?:-|–|to)\s*\d+\s*players?\b/gi, // "2-5 players", "3 to 4 players"
   /\bfor\s+\d+\+?\s*players?\b/gi,
   /\bboard\s*game\b/gi,
   /\bcard\s*game\b/gi,
@@ -51,11 +58,17 @@ export function queryVariants(title: string, brand?: string): string[] {
   const add = (v: string) => { v = v.replace(/\s+/g, ' ').trim(); if (v && v.length > 1 && !out.includes(v)) out.push(v); };
   add(title);
 
-  let t = title.replace(/\([^)]*\)|\[[^\]]*\]/g, ' ').split(/\s[-–|:]\s/)[0];
+  // Only a *spaced* dash/pipe/colon ("Catan - 5th Edition") reliably marks a
+  // subtitle break. An unspaced colon ("Catan: 5th Edition") is common and
+  // was left dangling as its own token ("Catan:") by the word split below —
+  // stripped there instead, along with any other stray punctuation per word.
+  let t = title.replace(/\([^)]*\)|\[[^\]]*\]/g, ' ').split(/\s[-–|]\s/)[0];
   for (const p of NOISE_PATTERNS) t = t.replace(p, ' ');
   if (brand?.trim()) t = t.replace(new RegExp(`\\b${escapeRegExp(brand.trim())}\\b`, 'gi'), ' ');
 
-  const words = t.split(/\s+/).filter(w => w && !NOISE.has(w.toLowerCase()));
+  const words = t.split(/\s+/)
+    .map(w => w.replace(/^[^a-z0-9']+|[^a-z0-9']+$/gi, '')) // drop stray :,.;"' etc. at word edges
+    .filter(w => w && !NOISE.has(w.toLowerCase()));
   add(words.join(' '));
   if (words.length > 2) {
     add(words.slice(1).join(' '));

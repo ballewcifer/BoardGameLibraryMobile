@@ -206,6 +206,24 @@ export default function GameDetail() {
     load();
   };
 
+  const removeGame = () => {
+    if (!game) return;
+    Alert.alert(
+      'Remove from Library?',
+      `Remove "${game.name}" from Board Game Library?\n\n` +
+      'This will delete its check-out history and play logs from this app only.\n\n' +
+      "This does NOT delete the game from BGG. If it is still in your BGG collection, it will be added back the next time you sync.",
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Remove', style: 'destructive', onPress: () => {
+          db.deleteGame(bggId);
+          setEditOpen(false);
+          router.back();
+        } },
+      ],
+    );
+  };
+
   // Status badge data
   const statusBadge = loan
     ? overdue
@@ -512,6 +530,10 @@ export default function GameDetail() {
                 <Text style={s.saveBtnTxt}>Save</Text>
               </TouchableOpacity>
             </View>
+            <TouchableOpacity style={s.removeBtn} onPress={removeGame} accessibilityRole="button" accessibilityLabel="Remove from Library">
+              <Ionicons name="trash-outline" size={16} color={DS.dangerSolid} />
+              <Text style={s.removeBtnTxt}>Remove from Library</Text>
+            </TouchableOpacity>
           </ScrollView>
         </View>
         </KeyboardAvoidingView>
@@ -574,4 +596,6 @@ const makeStyles = (DS: Palette) => StyleSheet.create({
   cancelBtnTxt:     { color: DS.ink600, fontWeight: '600', fontSize: 14 },
   saveBtn:          { flex: 1, backgroundColor: DS.blue600, borderRadius: R.md, padding: SP.md, alignItems: 'center' },
   saveBtnTxt:       { color: '#FFFFFF', fontWeight: '700', fontSize: 14 },
+  removeBtn:        { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: SP.xs, padding: SP.md, marginTop: SP.xs },
+  removeBtnTxt:     { color: DS.dangerSolid, fontWeight: '600', fontSize: 14 },
 });

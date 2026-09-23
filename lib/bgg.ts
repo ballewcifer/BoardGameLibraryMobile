@@ -213,12 +213,20 @@ export async function searchGames(query: string, token?: string): Promise<Search
 
   // BGG's search API returns neither relevance nor popularity, so plain
   // newest-first buried base games under every expansion and reprint that
-  // shared a word with the query. Approximate BGG's own ranking instead:
-  // closer name matches first, then base games before expansions, then
-  // newest as a last tiebreaker.
-  const q = query.trim().toLowerCase();
+  // shared a word with the query — e.g. searching "Night Cage" left the
+  // base game ranked below its own expansions and a promo. `is_expansion`
+  // above (from the search result's bare "type" attribute) isn't reliable
+  // enough on its own to fix that: BGG's real expansion status comes from a
+  // link relationship (see fetchGameDetails below), and plenty of expansion
+  // products are typed "boardgame" in search results anyway. So rank mainly
+  // by name closeness instead, ignoring a leading article — "The Night
+  // Cage" is an exact match for "night cage", while "The Night Cage:
+  // Shrieking Hollow" is only a loose one — with is_expansion and year as
+  // tiebreakers when names are equally close.
+  const stripArticle = (s: string) => s.replace(/^(?:the|an?)\s+/i, '');
+  const q = stripArticle(query.trim().toLowerCase());
   const relevance = (name: string) => {
-    const n = name.toLowerCase();
+    const n = stripArticle(name.toLowerCase());
     if (n === q) return 0;
     if (n.startsWith(q)) return 1;
     if (n.includes(q)) return 2;

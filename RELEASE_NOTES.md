@@ -6,6 +6,17 @@ This file is duplicated in the companion [BoardGameLibrary](https://github.com/b
 
 ---
 
+## Remove a game from the library (Mobile v2.7.7)
+
+There was no way to delete a game from the library on mobile — the database function existed but nothing in the app called it. **Edit** on a game's detail screen now has a **Remove from Library** option, with the same warning desktop uses: it deletes that game's check-out history and play logs from the app, but doesn't touch BGG — a synced game reappears on the next sync if it's still in your BGG collection.
+
+## Barcode search still unreliable (Mobile v2.7.7)
+
+Three more fixes based on real tester feedback:
+- **"Catan : 5th for and up"** — an unspaced colon ("Catan: 5th Edition") wasn't recognized as a subtitle break, and "Ages 10 and up" wasn't recognized as filler, so both survived into the search box as junk. Both are now stripped, along with other stray punctuation.
+- **Editing the box after a failed scan match and re-searching still failed, but starting fresh always worked** — a real race condition: the slow barcode-triggered search (which retries for several seconds when BGG is busy) could finish *after* a newer manual search and overwrite its correct results with its own stale, empty ones. Only the most recently started search can now update the screen.
+- **"The Night Cage" ranked below its own expansions** — the base-game-vs-expansion signal from BGG's search results turned out to be unreliable, so ranking now treats a name match with a leading "The" ignored as exact, which reliably favors the base game without depending on that signal.
+
 ## Barcode scan → add game (Mobile v2.7.5, fixed further in v2.7.6)
 
 Scanning a barcode now finds the game reliably. Retailer titles like "Stonemaier Games Finspan Game" matched nothing on BoardGameGeek, and the screen gave no hint why, so Search looked broken. The search now retries with the brand and filler words stripped, jumps straight to the confirm step on a single match, shows an **Add** button on every result, and says so when nothing matched.
