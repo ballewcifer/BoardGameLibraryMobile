@@ -6,6 +6,10 @@ This file is duplicated in the companion [BoardGameLibrary](https://github.com/b
 
 ---
 
+## Cards or table, and card size (Mobile v2.8.3)
+
+The Games screen picked its layout from your screen width and gave you no way to change it. There's now a **View** button (grid icon, top right): switch between **Cards** and a compact **Table**, and pick **Small**, **Medium** or **Large** cards. Large cards are bigger and use the full-size cover art, so they stay sharp on a tablet; Small fits more on screen. On wide screens the table adds Rating and Plays columns. Your choice is remembered, and it works the same on Android and iOS.
+
 ## Play history for a game (Mobile v2.8.2, Desktop and Web v7.1.2)
 
 Look up any game and see how many times you've played it and when. On mobile, the Plays tab has a **Look up a game** field: pick a game (even one you've never played) to see "Played 6 times", the last and first play dates, and just that game's plays. A game's own page now has a **Plays** card with the count, last-played date, and recent play dates with the winner. Desktop and web get the same summary line and Plays section.

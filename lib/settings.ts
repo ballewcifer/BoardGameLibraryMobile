@@ -12,6 +12,8 @@ export interface Settings {
   onboarding_seen: boolean;   // first-launch splash shown
   seen_hints: string[];       // ids of one-time section explainer hints already shown
   last_bgg_sync: string | null; // ISO timestamp of last successful sync (for daily auto-sync)
+  games_view: 'cards' | 'table';           // Games screen layout
+  card_size: 'small' | 'medium' | 'large'; // Games screen card size (columns / image size)
 }
 
 const DEFAULTS: Settings = {
@@ -23,6 +25,8 @@ const DEFAULTS: Settings = {
   onboarding_seen: false,
   seen_hints: [],
   last_bgg_sync: null,
+  games_view: 'cards',
+  card_size: 'medium',
 };
 
 export async function loadSettings(): Promise<Settings> {

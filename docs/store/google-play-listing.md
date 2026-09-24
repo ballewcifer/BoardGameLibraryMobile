@@ -60,7 +60,7 @@ Log plays with the date, who played, and the winner — picked right from that g
 group's most-played games and top winners over time.
 
 ⭐ Favorites, tags, and filters
-Mark favorites, tag games however you like, and filter your library by player count, play time, complexity,
+Switch between cards and a compact table, and pick the card size — larger covers on tablets. Mark favorites, tag games however you like, and filter your library by player count, play time, complexity,
 best-at count, tags, cooperative vs. competitive, and more. Mark the games you haven't played yet — they get a
 corner ribbon until you log a play.
 
@@ -142,10 +142,11 @@ First release highlights:
 • Sync your BoardGameGeek collection or search and add games
 • Barcode scanning (beta), still being improved
 • Check games out to friends, track what's overdue, log plays and winners
+• Cards or table view, with adjustable card size
 • Look up any game to see how often and when you've played it
-• Mark games you haven't played yet; filter or randomly pick from them
+• Mark games you haven't played yet; filter or pick from them
 • Remove games one at a time or in bulk
-• Backup and restore, including manual games
+• Backup and restore
 • Works offline, no account, no ads
 ```
 

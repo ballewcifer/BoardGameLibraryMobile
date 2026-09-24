@@ -62,7 +62,8 @@ Log plays with the date, who played, and the winner — picked right from that g
 group's most-played games and top winners over time.
 
 Favorites, tags, and filters
-Mark favorites, tag games however you like, and filter your library by player count, play time, complexity,
+Switch between cards and a compact table, and pick the card size — larger covers on tablets. Mark favorites,
+tag games however you like, and filter your library by player count, play time, complexity,
 best-at count, tags, cooperative vs. competitive, and more. Mark the games you haven't played yet — they get a
 corner ribbon until you log a play.
 
@@ -100,12 +101,14 @@ board game,boardgame,bgg,tabletop,library,collection,lending,checkout,tracker,ba
 
 ---
 
-## What's New (release notes) — for v2.8.2
+## What's New (release notes) — for v2.8.3
 
 Apple only accepts this field on an update, not on the very first version; if App Store Connect greys it out,
 skip it (the description covers the same ground).
 
 ```
+- New View button on the Games screen: switch between cards and a compact table, and choose small, medium
+  or large cards (large uses the full-size cover art, so it stays sharp on iPad)
 - Look up any game on the Plays tab to see how many times you've played it and when; each game's page has a Plays card too
 - Mark the owned games you haven't played yet: they get a corner ribbon in your theme's colors, you can filter
   to them, and the Random game picker can choose only from them. Logging a play clears the mark

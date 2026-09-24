@@ -133,7 +133,27 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
   // the thumbnail visibly upscales and looks blocky. Add columns as the
   // screen widens instead, keeping each card close to its natural size.
   const { width: winWidth, height: winHeight } = useWindowDimensions();
-  const numColumns = useMemo(() => Math.max(2, Math.min(6, Math.round(winWidth / 170))), [winWidth]);
+  // Layout the user picked (View button in the header), remembered across launches.
+  const [viewMode, setViewMode] = useState<'cards' | 'table'>('cards');
+  const [cardSize, setCardSize] = useState<'small' | 'medium' | 'large'>('medium');
+  const [viewOpen, setViewOpen] = useState(false);
+  useEffect(() => {
+    loadSettings().then(st => { setViewMode(st.games_view ?? 'cards'); setCardSize(st.card_size ?? 'medium'); });
+  }, []);
+  const saveView = async (patch: { games_view?: 'cards' | 'table'; card_size?: 'small' | 'medium' | 'large' }) => {
+    if (patch.games_view) setViewMode(patch.games_view);
+    if (patch.card_size) setCardSize(patch.card_size);
+    try { const cur = await loadSettings(); await saveSettings({ ...cur, ...patch }); } catch { /* the layout still applies this session */ }
+  };
+  // Card size = how wide each card aims to be: smaller cards fit more columns,
+  // larger cards fewer (1 on a phone, ~3 on a tablet) with a bigger picture.
+  const CARD_TARGET = { small: 130, medium: 170, large: 260 } as const;
+  const numColumns = useMemo(() => {
+    if (viewMode === 'table') return 1;
+    const n = Math.round(winWidth / CARD_TARGET[cardSize]);
+    return cardSize === 'medium' ? Math.max(2, Math.min(6, n)) : Math.max(1, Math.min(8, n));
+  }, [winWidth, viewMode, cardSize]);
+  const wideTable = winWidth >= 700;
   // Exact pixel width per card — NOT a percentage, and NOT flex:1 on the card
   // itself. A percentage (or flex:1 on a partially-filled row) doesn't
   // subtract the gap the same way a full row does, so it either overflows a
@@ -613,6 +633,9 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
       <View style={s.header}>
         <Text style={s.headerTitle}>Games</Text>
         <View style={s.headerBtns}>
+          <TouchableOpacity onPress={() => setViewOpen(true)} style={s.headerBtn} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }} accessibilityRole="button" accessibilityLabel={`View options. Currently ${viewMode === 'table' ? 'table' : `cards, ${cardSize} size`}`}>
+            <Ionicons name={viewMode === 'table' ? 'list-outline' : 'grid-outline'} size={24} color="#fff" />
+          </TouchableOpacity>
           <TouchableOpacity onPress={openAdd} style={s.headerBtn} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }} accessibilityRole="button" accessibilityLabel="Add from BGG">
             <Ionicons name="add-circle-outline" size={26} color="#fff" />
           </TouchableOpacity>
@@ -731,10 +754,18 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
       <Text style={s.count}>{filtered.length} game{filtered.length !== 1 ? 's' : ''}</Text>
 
       <FlatList
-        key={numColumns}
+        key={`${viewMode}-${numColumns}`}
         keyboardShouldPersistTaps="handled"
         data={filtered}
         numColumns={numColumns}
+        ListHeaderComponent={viewMode === 'table' && wideTable ? (
+          <View style={s.tHeader} accessible={false} importantForAccessibility="no-hide-descendants">
+            <Text style={[s.tHeadTxt, { flex: 1 }]}>Game</Text>
+            <Text style={[s.tHeadTxt, s.tColNum]}>Rating</Text>
+            <Text style={[s.tHeadTxt, s.tColNum]}>Plays</Text>
+            <Text style={[s.tHeadTxt, s.tColStatus]}>Status</Text>
+          </View>
+        ) : null}
         keyExtractor={g => String(g.bgg_id)}
         initialNumToRender={10}
         maxToRenderPerBatch={8}
@@ -744,7 +775,8 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
         renderItem={({ item: g }) => {
           const loan = openLoans[g.bgg_id];
           const plays = playCounts[g.bgg_id] ?? 0;
-          const uri = thumbUri(g.thumbnail_url);
+          // Large cards use BGG's full-size cover: the thumbnail is small and looks blocky stretched.
+          const uri = thumbUri(cardSize === 'large' && g.image_url ? g.image_url : g.thumbnail_url);
           // Determine status badge style
           const isOverdue = loan && loan.overdue;
           const badgeContainerStyle = isOverdue ? s.badgeOverdue : loan ? s.badgeOut : s.badgeIn;
@@ -756,6 +788,52 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
             ? `Out · ${loan.first_name}`
             : 'Available';
           const isSelected = !!selectedIds[g.bgg_id];
+          const notPlayedYet = g.own === 1 && !!g.is_unplayed;
+          const a11yLabel = selectMode
+            ? `${g.name}, ${isSelected ? 'selected' : 'not selected'}`
+            : `${g.name}, ${loan ? 'checked out' : 'available'}${notPlayedYet ? ', not played yet' : ''}`;
+
+          // Table layout: one compact row per game — the same info and the
+          // same tap / long-press / select behaviour as a card.
+          if (viewMode === 'table') {
+            const rowUri = thumbUri(g.thumbnail_url);
+            const meta = [g.year, g.min_players && g.max_players ? `${g.min_players}–${g.max_players}p` : null, g.playing_time ? `${g.playing_time}m` : null].filter(Boolean).join(' · ');
+            const st = g.own === 1
+              ? { bg: isOverdue ? DS.dangerBg : loan ? DS.warnBg : DS.okBg, fg: isOverdue ? DS.dangerText : loan ? DS.warnText : DS.okText, label: badgeLabel }
+              : g.bgg_status
+              ? { bg: bgg.STATUS_COLORS[g.bgg_status as bgg.BggStatus].bg, fg: bgg.STATUS_COLORS[g.bgg_status as bgg.BggStatus].text, label: bgg.STATUS_LABELS[g.bgg_status as bgg.BggStatus] ?? g.bgg_status }
+              : null;
+            return (
+              <TouchableOpacity
+                style={[s.tRow, isSelected && s.cardSelected]}
+                onPress={() => selectMode ? toggleSelected(g.bgg_id) : router.push(`/game/${g.bgg_id}`)}
+                onLongPress={() => selectMode ? toggleSelected(g.bgg_id) : enterSelectMode(g.bgg_id)}
+                accessibilityRole="button"
+                accessibilityLabel={a11yLabel}
+              >
+                {selectMode ? (
+                  <Ionicons name={isSelected ? 'checkmark-circle' : 'ellipse-outline'} size={24} color={isSelected ? DS.blue600 : DS.ink500} accessible={false} />
+                ) : null}
+                <View style={s.tThumb}>
+                  {rowUri ? <GameThumb uri={rowUri} /> : <Text style={s.imgPlaceholder}>🎲</Text>}
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={s.tName} numberOfLines={1}>{g.is_favorite ? '★ ' : ''}{g.name}</Text>
+                  <Text style={s.tMeta} numberOfLines={1}>{meta}</Text>
+                  {notPlayedYet ? (
+                    <View style={s.tUnplayed} accessible={false}><Text style={s.tUnplayedTxt} allowFontScaling={false}>UNPLAYED</Text></View>
+                  ) : null}
+                </View>
+                {wideTable ? <Text style={[s.tMeta, s.tColNum]}>{g.avg_rating ? g.avg_rating.toFixed(1) : '—'}</Text> : null}
+                {wideTable ? <Text style={[s.tMeta, s.tColNum]}>{plays}</Text> : null}
+                {st ? (
+                  <View style={[s.tStatus, { backgroundColor: st.bg }, wideTable && s.tColStatus]}>
+                    <Text style={[s.badgeTxt, { color: st.fg }]} numberOfLines={1}>{st.label}</Text>
+                  </View>
+                ) : null}
+              </TouchableOpacity>
+            );
+          }
           return (
             <TouchableOpacity
               style={[s.card, { width: cardWidth }, isSelected && s.cardSelected]}
@@ -813,10 +891,10 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
             </TouchableOpacity>
           );
         }}
-        extraData={{ openLoans, playCounts, selectMode, selectedIds }}
+        extraData={{ openLoans, playCounts, selectMode, selectedIds, viewMode, cardSize }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); setRefreshing(false); }} />}
         contentContainerStyle={{ padding: SP.sm }}
-        columnWrapperStyle={{ gap: SP.sm }}
+        {...(numColumns > 1 ? { columnWrapperStyle: { gap: SP.sm } } : {})}
         ItemSeparatorComponent={() => <View style={{ height: SP.sm }} />}
       />
 
@@ -849,6 +927,39 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
           </View>
         </View>
       ) : null}
+
+      {/* View options: cards or table, and card size */}
+      <Modal visible={viewOpen} transparent animationType="fade" onRequestClose={() => setViewOpen(false)} accessibilityViewIsModal={true}>
+        <Pressable style={s.overlay} onPress={() => setViewOpen(false)} />
+        <View style={s.viewWrap} pointerEvents="box-none">
+        <View style={s.viewSheet}>
+          <Text style={s.viewTitle}>View</Text>
+          <View style={s.viewRow}>
+            {([['cards', 'Cards', 'grid-outline'], ['table', 'Table', 'list-outline']] as const).map(([val, lab, icon]) => (
+              <TouchableOpacity key={val} style={[s.viewOpt, viewMode === val && s.viewOptActive]} onPress={() => saveView({ games_view: val })} accessibilityRole="button" accessibilityLabel={`${lab} view`} accessibilityState={{ selected: viewMode === val }}>
+                <Ionicons name={icon} size={20} color={viewMode === val ? DS.blue700 : DS.ink600} />
+                <Text style={[s.viewOptTxt, viewMode === val && s.viewOptTxtActive]}>{lab}</Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+          {viewMode === 'cards' ? (
+            <>
+              <Text style={s.viewTitle}>Card size</Text>
+              <View style={s.viewRow}>
+                {([['small', 'Small'], ['medium', 'Medium'], ['large', 'Large']] as const).map(([val, lab]) => (
+                  <TouchableOpacity key={val} style={[s.viewOpt, cardSize === val && s.viewOptActive]} onPress={() => saveView({ card_size: val })} accessibilityRole="button" accessibilityLabel={`${lab} cards`} accessibilityState={{ selected: cardSize === val }}>
+                    <Text style={[s.viewOptTxt, cardSize === val && s.viewOptTxtActive]}>{lab}</Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+            </>
+          ) : null}
+          <TouchableOpacity style={s.viewDone} onPress={() => setViewOpen(false)} accessibilityRole="button" accessibilityLabel="Done">
+            <Text style={s.viewDoneTxt}>Done</Text>
+          </TouchableOpacity>
+        </View>
+        </View>
+      </Modal>
 
       {/* ⋯ menu */}
       <Modal visible={menuOpen} transparent animationType="fade" onRequestClose={() => setMenuOpen(false)} accessibilityViewIsModal={true}>
@@ -1392,6 +1503,29 @@ const makeStyles = (DS: Palette) => StyleSheet.create({
   // being one fixed amber.
   ribbonWrap: { position: 'absolute', left: 0, bottom: 0, width: 72, height: 72, overflow: 'hidden', zIndex: 1 },
   ribbon:     { position: 'absolute', left: -30, top: 39, width: 108, height: 18, backgroundColor: DS.card2, alignItems: 'center', justifyContent: 'center', transform: [{ rotate: '45deg' }] },
+  // View sheet
+  viewWrap:   { position: 'absolute', top: 96, left: 0, right: 0, alignItems: 'center' },
+  viewSheet:  { width: '92%', maxWidth: 420, backgroundColor: DS.surface, borderRadius: R.lg, padding: SP.lg, gap: SP.sm },
+  viewTitle:  { fontSize: 12, fontWeight: '700', letterSpacing: 0.4, textTransform: 'uppercase', color: DS.ink600 },
+  viewRow:    { flexDirection: 'row', gap: SP.sm, marginBottom: SP.sm },
+  viewOpt:    { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: SP.xs, minHeight: 44, borderRadius: R.md, borderWidth: 1, borderColor: DS.line200, backgroundColor: DS.surface },
+  viewOptActive: { backgroundColor: DS.blue050, borderColor: '#B9D3F2' },
+  viewOptTxt: { fontSize: 14, fontWeight: '600', color: DS.ink600 },
+  viewOptTxtActive: { color: DS.blue700 },
+  viewDone:   { minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: R.md, backgroundColor: DS.blue600, marginTop: SP.xs },
+  viewDoneTxt:{ color: '#fff', fontWeight: '700', fontSize: 15 },
+  // Table layout
+  tRow:       { flexDirection: 'row', alignItems: 'center', gap: SP.md, backgroundColor: DS.surface, borderRadius: R.md, borderWidth: 1, borderColor: DS.line200, paddingHorizontal: SP.md, paddingVertical: SP.sm, minHeight: 60 },
+  tThumb:     { width: 44, height: 44, borderRadius: R.sm, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', backgroundColor: DS.line100 },
+  tName:      { fontSize: 15, fontWeight: '700', color: DS.ink900 },
+  tMeta:      { fontSize: 13, color: DS.ink600 },
+  tColNum:    { width: 56, textAlign: 'center' },
+  tColStatus: { width: 130 },
+  tStatus:    { borderRadius: R.pill, paddingHorizontal: SP.sm + 1, paddingVertical: 3, alignItems: 'center', maxWidth: 130 },
+  tUnplayed:  { alignSelf: 'flex-start', backgroundColor: DS.card2, borderRadius: R.sm, paddingHorizontal: SP.xs + 2, paddingVertical: 1, marginTop: 2 },
+  tUnplayedTxt: { color: '#fff', fontSize: 10, fontWeight: '800', letterSpacing: 0.5 },
+  tHeader:    { flexDirection: 'row', alignItems: 'center', gap: SP.md, paddingHorizontal: SP.md + 1, paddingBottom: SP.xs },
+  tHeadTxt:   { fontSize: 12, fontWeight: '700', color: DS.ink600, textTransform: 'uppercase', letterSpacing: 0.4 },
   ribbonTxt:  { color: '#fff', fontSize: 9, fontWeight: '800', letterSpacing: 0.6 },
 
   // Bulk-edit action bar

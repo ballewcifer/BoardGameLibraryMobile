@@ -11,6 +11,7 @@ The Android/iOS app for **Board Game Library**, built with [Expo](https://expo.d
 - Mark owned games you haven't played yet: they get a themed corner ribbon, can be filtered on, and
   can be the only games the random picker chooses from. The mark clears itself when you log a play
 - Remove games from the library one at a time or in bulk
+- Cards or table view, with small, medium and large cards — bigger covers on a tablet
 - Cooperative / Competitive game type, auto-detected from BGG mechanics and editable per game
 - Expansions automatically link to their base game
 - Multi-collection — sync several BGG users and compare libraries: shared by all, unique to one, or

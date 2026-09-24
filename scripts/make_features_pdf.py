@@ -64,6 +64,7 @@ FEATURES = [
         "Custom cover photos and 3D-insert badges",
         "Best-at player count, editable per game",
         "Choose a color theme",
+        "Cards or table view, with small, medium and large cards",
     ]),
     ("Private and offline", "Your data stays yours", [
         "No account, no ads, no subscription",
@@ -90,18 +91,18 @@ STEPS = [
 ]
 
 RECENT = [
-    "Mark and filter games you have not played",
+    "Cards or table view, and card size",
+    "Look up any game's play history",
     "Remove games one at a time or in bulk",
     "Barcode scanning (beta) with smarter matching",
     "One Sync with BGG screen everywhere",
     "Edit friends, with an optional BGG username",
-    "Backups now include manually added games",
 ]
 
 
 def footer(c, page, total):
     c.setFillColor(INK500); c.setFont("Seg", 8)
-    c.drawString(M, 24, "Board Game Library  |  Mobile v2.8.2  |  Desktop and Web v7.1.2")
+    c.drawString(M, 24, "Board Game Library  |  Mobile v2.8.3  |  Desktop and Web v7.1.2")
     c.drawRightString(W - M, 24, f"{page} / {total}")
     c.setStrokeColor(LINE); c.setLineWidth(0.6); c.line(M, 36, W - M, 36)
 
