@@ -27,6 +27,13 @@ description of the desired behavior.
   a color/tint alone. Add the word "Overdue" as a visible label too, so it doesn't rely on the
   color scheme alone to communicate status (also an accessibility win — color-only signaling is
   a real barrier for colorblind users).
+- **Check out/in a game's expansions alongside it, via checkboxes.** Shipped on desktop
+  (v7.1.6): checking out a game that has owned, available expansions shows an "Also check out"
+  checklist (unchecked by default — opt in) so they can be checked out together, to the same
+  person, with the same due date. Checking a game back in shows an "Also check in" checklist of
+  its expansions that are checked out to that *same borrower* (checked by default, since
+  returning them together is the common case) — an expansion out to someone else isn't offered.
+  Port the same behavior here.
 
 ## Bug — confirmed, carried over from a desktop fix
 
