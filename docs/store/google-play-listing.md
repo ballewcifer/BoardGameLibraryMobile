@@ -38,9 +38,10 @@ Sync, search, or scan (beta) to build your board game lending library.
 Board Game Library turns your board game collection into a real lending library — track who has what,
 log every play, and sync your catalog straight from BoardGameGeek.
 
-UNLIKE A SIMPLE COLLECTION APP
-Most board game apps just catalog what you own. Board Game Library is built for actually lending games out:
-check games out to specific friends, see what's overdue, and check them back in — all from your phone.
+MORE THAN A COLLECTION APP
+Board Game Library does it all: sync your whole collection from BoardGameGeek, log every play and see who's
+winning, lend games out to friends and track what's overdue, and filter your shelf by player count, time, or
+complexity — all from your phone.
 
 KEY FEATURES
 
