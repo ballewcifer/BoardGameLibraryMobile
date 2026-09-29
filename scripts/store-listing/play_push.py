@@ -11,8 +11,24 @@ md = open(DOC, encoding="utf-8").read()
 def block(heading):
     m = re.search(r"## " + re.escape(heading) + r".*?```\n(.*?)\n```", md, re.S)
     return m.group(1).strip()
-short = block("Short description (max 80 characters)")
-full = block("Full description (max 4000 characters)")
+def unwrap(text):
+    # The .md source hard-wraps long paragraphs for editor readability; a lone newline in there is
+    # just a line-wrap, not an intentional break, and the stores render it as a literal line break.
+    # Collapse those, but keep blank-line paragraph breaks and a short header line above its paragraph.
+    paras = text.split("\n\n")
+    out = []
+    for para in paras:
+        lines = [l for l in para.split("\n") if l != ""]
+        if len(lines) <= 1:
+            out.append(para); continue
+        first = lines[0]
+        if len(first) <= 60 and not first.rstrip().endswith((".", ",", ":", ";")):
+            out.append(first + "\n" + " ".join(lines[1:]))
+        else:
+            out.append(" ".join(lines))
+    return "\n\n".join(out)
+short = unwrap(block("Short description (max 80 characters)"))
+full = unwrap(block("Full description (max 4000 characters)"))
 print("short:", len(short), "full:", len(full))
 assert len(short) <= 80 and len(full) <= 4000
 
