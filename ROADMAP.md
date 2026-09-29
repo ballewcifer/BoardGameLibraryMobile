@@ -27,3 +27,16 @@ description of the desired behavior.
   a color/tint alone. Add the word "Overdue" as a visible label too, so it doesn't rely on the
   color scheme alone to communicate status (also an accessibility win — color-only signaling is
   a real barrier for colorblind users).
+
+## Bug — confirmed, carried over from a desktop fix
+
+- **Expansions can attach to the wrong base game (e.g. an expansion for "Sail" was linking to
+  "Sail Legacy" instead).** Found and fixed on desktop: BGG can cross-link an expansion's page
+  to more than one base game (a game and its Legacy edition, for instance), and the parser was
+  only ever keeping the *first* one it found in BGG's XML — not necessarily the right one.
+  `lib/bgg.ts:135-139` (`baseGameLink()`) has the identical bug — it already even flags this
+  exact risk in its own comment ("If a game happens to have more than one, only the first is
+  used... double-check against a real synced expansion"). The desktop fix (in `bgg.py` /
+  `app.pyw`'s `_save_games_to_db`) collects every candidate BGG returns, then at save time
+  prefers whichever one is actually already in the user's library over just "whichever came
+  first" — the same approach should port over here.
