@@ -56,3 +56,9 @@ description of the desired behavior.
   in `lib/db.ts` and `lib/backupCore.ts` now match case-insensitively, and the clear-collections
   username comparisons in `app/(tabs)/games.tsx` do too. No merge migration was added, so a
   device that already has both spellings keeps both until one is cleared by hand.
+- **New "Stats" view on the Plays tab** (alongside Play Log and Leaderboard): the full most-played
+  games list with All time / This year / Last 30 days (tap a game to see its plays), win rate per
+  player (plays with a recorded winner, co-op "All" excluded, 3+ plays to be ranked), and plays
+  per month for the last 12 months. The logic is in `lib/playStats.ts`.
+- **New gold / silver / bronze medal icon** for 1st-3rd place (`components/RibbonBadge.tsx`),
+  replacing the navy/red/green rosette on the Leaderboard, Dashboard, and Stats.

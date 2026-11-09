@@ -13,6 +13,14 @@ import ScreenHeader from '../../components/ScreenHeader';
 import { formatDateUS } from '../../lib/format';
 import DateInput from '../../components/DateInput';
 import RibbonBadge from '../../components/RibbonBadge';
+import { mostPlayedGames, playerRecords, playsByMonth, playsInPeriod, playsThisYear, type Period } from '../../lib/playStats';
+
+const PERIODS: { key: Period; label: string }[] = [
+  { key: 'all',  label: 'All time' },
+  { key: 'year', label: 'This year' },
+  { key: '30d',  label: 'Last 30 days' },
+];
+const MIN_RANKED_PLAYS = 3;
 
 const DS = {
   navy900: '#0E2A47',
@@ -46,7 +54,8 @@ export default function Plays({ isActive = true }: { isActive?: boolean }) {
   const [games, setGames]           = useState<Game[]>([]);
   const [users, setUsers]           = useState<User[]>([]);
   const [winners, setWinners]       = useState<{ winner: string; win_count: number }[]>([]);
-  const [view, setView]             = useState<'log' | 'leaderboard'>('log');
+  const [view, setView]             = useState<'log' | 'leaderboard' | 'stats'>('log');
+  const [period, setPeriod]         = useState<Period>('all');
   const [refreshing, setRefreshing] = useState(false);
   const [modalOpen, setModalOpen]   = useState(false);
   const [editingPlay, setEditingPlay] = useState<Play | null>(null);
@@ -155,6 +164,20 @@ export default function Plays({ isActive = true }: { isActive?: boolean }) {
   }, [games, filterSearch, countsByGame]);
   const closeFilter = () => { setFilterOpen(false); setFilterSearch(''); };
 
+  const topGames   = useMemo(() => mostPlayedGames(playsInPeriod(plays, period)), [plays, period]);
+  const records    = useMemo(() => playerRecords(plays), [plays]);
+  const ranked     = useMemo(() => records.filter(r => r.plays >= MIN_RANKED_PLAYS), [records]);
+  const monthRows  = useMemo(() => playsByMonth(plays), [plays]);
+  const yearPlays  = useMemo(() => playsThisYear(plays), [plays]);
+  const medalColor = (i: number) => (i === 0 ? DS.starFill : i === 1 ? '#AAB8C2' : i === 2 ? '#CD7F32' : DS.blue600);
+  const rankMark   = (i: number) => (
+    <View style={s.statRank}>
+      {i < 3
+        ? <RibbonBadge rank={(i + 1) as 1 | 2 | 3} size={0.55} />
+        : <Text style={s.statRankNum} accessible={true} accessibilityLabel={`Rank ${i + 1}`}>{i + 1}</Text>}
+    </View>
+  );
+
   const closePicker = () => { setPickingGame(false); setBggResults([]); setGameSearch(''); };
 
   const addFromBGG = async (result: bgg.SearchResult) => {
@@ -206,9 +229,87 @@ export default function Plays({ isActive = true }: { isActive?: boolean }) {
         <TouchableOpacity style={[s.toggleBtn, view === 'leaderboard' && s.toggleActive]} onPress={() => setView('leaderboard')} accessibilityRole="button" accessibilityLabel="Leaderboard" accessibilityState={{ selected: view === 'leaderboard' }}>
           <Text style={[s.toggleTxt, view === 'leaderboard' && s.toggleTxtActive]}>🏆 Leaderboard</Text>
         </TouchableOpacity>
+        <TouchableOpacity style={[s.toggleBtn, view === 'stats' && s.toggleActive]} onPress={() => setView('stats')} accessibilityRole="button" accessibilityLabel="Stats" accessibilityState={{ selected: view === 'stats' }}>
+          <Text style={[s.toggleTxt, view === 'stats' && s.toggleTxtActive]}>📊 Stats</Text>
+        </TouchableOpacity>
       </View>
 
-      {view === 'leaderboard' ? (
+      {view === 'stats' ? (
+        <ScrollView
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); setRefreshing(false); }} />}
+          contentContainerStyle={{ padding: SP.lg, paddingBottom: 40 }}>
+          <Text style={s.lbHeader}>
+            {yearPlays} play{yearPlays !== 1 ? 's' : ''} this year · {plays.length} total
+          </Text>
+
+          <Text style={s.statTitle}>Most played games</Text>
+          <View style={s.chipRow}>
+            {PERIODS.map(p => (
+              <TouchableOpacity key={p.key} style={[s.chip, period === p.key && s.chipActive]} onPress={() => setPeriod(p.key)}
+                accessibilityRole="button" accessibilityLabel={p.label} accessibilityState={{ selected: period === p.key }}>
+                <Text style={[s.chipTxt, period === p.key && s.chipTxtActive]}>{p.label}</Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+          {topGames.length === 0 ? (
+            <Text style={s.statEmpty}>No plays in this period.</Text>
+          ) : topGames.map((g, i) => (
+            <TouchableOpacity key={g.game_id} style={s.statRow}
+              onPress={() => { setFilterGameId(g.game_id); setView('log'); }}
+              accessibilityRole="button"
+              accessibilityLabel={`${g.name}, ${g.count} play${g.count !== 1 ? 's' : ''}, rank ${i + 1}. Show these plays`}>
+              {rankMark(i)}
+              <View style={s.lbInfo}>
+                <View style={s.lbNameRow}>
+                  <Text style={[s.lbName, i < 3 && s.lbNameBold]} numberOfLines={1}>{g.name}</Text>
+                  <Text style={s.lbWins}>{g.count} play{g.count !== 1 ? 's' : ''}</Text>
+                </View>
+                <View style={s.lbBarBg}>
+                  <View style={[s.lbBarFill, { width: `${Math.round((g.count / topGames[0].count) * 100)}%` as any, backgroundColor: medalColor(i) }]} />
+                </View>
+                <Text style={s.statSub}>Last played {formatDateUS(g.lastPlayed)}</Text>
+              </View>
+            </TouchableOpacity>
+          ))}
+
+          <Text style={s.statTitle}>Win rate</Text>
+          {ranked.length === 0 ? (
+            <Text style={s.statEmpty}>Log a few plays with players and a winner to see win rates.</Text>
+          ) : ranked.map((r, i) => (
+            <View key={r.name.toLowerCase()} style={s.statRow} accessible={true}
+              accessibilityLabel={`${r.name}, ${Math.round(r.rate * 100)} percent win rate, ${r.wins} wins in ${r.plays} plays, rank ${i + 1}`}>
+              {rankMark(i)}
+              <View style={s.lbInfo}>
+                <View style={s.lbNameRow}>
+                  <Text style={[s.lbName, i < 3 && s.lbNameBold]} numberOfLines={1}>{r.name}</Text>
+                  <Text style={s.lbWins}>{Math.round(r.rate * 100)}%  ·  {r.wins} of {r.plays}</Text>
+                </View>
+                <View style={s.lbBarBg}>
+                  <View style={[s.lbBarFill, { width: `${Math.round(r.rate * 100)}%` as any, backgroundColor: medalColor(i) }]} />
+                </View>
+              </View>
+            </View>
+          ))}
+          <Text style={s.statNote}>
+            Counts plays with a recorded winner; co-op "All" results are left out. A player needs at least {MIN_RANKED_PLAYS} such plays to be ranked
+            {records.length > ranked.length ? ` (${records.length - ranked.length} not yet).` : '.'}
+          </Text>
+
+          <Text style={s.statTitle}>Plays by month</Text>
+          {monthRows.map(m => {
+            const max = Math.max(...monthRows.map(x => x.count), 1);
+            return (
+              <View key={m.key} style={s.monthRow} accessible={true} accessibilityLabel={`${m.label}: ${m.count} play${m.count !== 1 ? 's' : ''}`}>
+                <Text style={s.monthLabel}>{m.label}</Text>
+                <View style={[s.lbBarBg, { flex: 1 }]}>
+                  <View style={[s.lbBarFill, { width: `${Math.round((m.count / max) * 100)}%` as any, backgroundColor: DS.blue600 }]} />
+                </View>
+                <Text style={s.monthCount}>{m.count}</Text>
+              </View>
+            );
+          })}
+        </ScrollView>
+      ) : view === 'leaderboard' ? (
         <FlatList
           data={winners}
           keyExtractor={w => w.winner}
@@ -484,6 +585,22 @@ const makeStyles = (DS: Palette) => StyleSheet.create({
   lbWins:       { fontSize: 13, color: DS.ink600, fontWeight: '600' },
   lbBarBg:      { height: 6, backgroundColor: DS.line200, borderRadius: R.pill, overflow: 'hidden' },
   lbBarFill:    { height: 6, borderRadius: R.pill },
+  // Stats
+  statTitle:    { fontSize: 12, fontWeight: '700', letterSpacing: 0.4, textTransform: 'uppercase', color: DS.ink600, marginTop: SP.lg, marginBottom: SP.sm },
+  statRow:      { backgroundColor: DS.surface, borderRadius: R.lg, borderWidth: 1, borderColor: DS.line200, paddingVertical: SP.md, paddingHorizontal: SP.md, marginBottom: SP.sm, flexDirection: 'row', alignItems: 'center' },
+  statRank:     { width: 44, alignItems: 'center', justifyContent: 'center' },
+  statRankNum:  { fontSize: 16, textAlign: 'center', color: DS.ink500, fontWeight: '600' },
+  statSub:      { fontSize: 12, color: DS.ink500, marginTop: SP.xs },
+  statEmpty:    { color: DS.ink500, fontStyle: 'italic', marginVertical: SP.md },
+  statNote:     { fontSize: 12, color: DS.ink500, marginTop: SP.xs, lineHeight: 17 },
+  chipRow:      { flexDirection: 'row', gap: SP.sm, marginBottom: SP.md, flexWrap: 'wrap' },
+  chip:         { minHeight: 36, paddingHorizontal: SP.md, justifyContent: 'center', borderRadius: R.pill, borderWidth: 1, borderColor: DS.line200, backgroundColor: DS.surface },
+  chipActive:   { backgroundColor: DS.blue600, borderColor: DS.blue600 },
+  chipTxt:      { fontSize: 13, color: DS.ink600, fontWeight: '600' },
+  chipTxtActive:{ color: '#fff' },
+  monthRow:     { flexDirection: 'row', alignItems: 'center', gap: SP.md, paddingVertical: SP.xs },
+  monthLabel:   { width: 78, fontSize: 13, color: DS.ink600 },
+  monthCount:   { width: 28, textAlign: 'right', fontSize: 13, color: DS.ink900, fontWeight: '600' },
   // Modal/sheet
   modalRoot:    { flex: 1 },
   overlay:      { flex: 1, backgroundColor: 'rgba(11,26,42,0.35)' },
