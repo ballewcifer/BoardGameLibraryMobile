@@ -83,29 +83,16 @@ board game,boardgame,bgg,tabletop,library,collection,lending,checkout,tracker,ba
 
 ---
 
-## What's New (release notes) — for v2.8.3
+## What's New (release notes) — for v2.8.4
 
 Apple only accepts this field on an update, not on the very first version; if App Store Connect greys it out,
 skip it (the description covers the same ground).
 
 ```
-- New View button on the Games screen: switch between cards and a compact table, and choose small, medium
-  or large cards (large uses the full-size cover art, so it stays sharp on iPad)
-- Look up any game on the Plays tab to see how many times you've played it and when; each game's page has a Plays card too
-- Mark the owned games you haven't played yet: they get a corner ribbon in your theme's colors, you can filter
-  to them, and the Random game picker can choose only from them. Logging a play clears the mark
-- Remove games from your library one at a time (Edit → Remove from Library) or in bulk (long-press a game to
-  select several)
-- Barcode scanning is now labeled beta and matches more games: it cleans up retail product names before
-  searching, and BGG search results put the base game ahead of its expansions
-- Fixed Log a Play so the Select Game list always opens
-- Fixed editing the search box after a barcode scan sometimes showing stale or empty results
-- Backups include games you added manually, and the Dashboard explains the restore steps: sync with
-  BoardGameGeek first, then import your backup
-- Friends can be edited — tap a friend to change their name or add a BoardGameGeek username
-- "Sync with BGG" offers the same options everywhere, and the collection filter is multi-select and defaults
-  to everything you've synced
-- Keyboard and accessibility improvements throughout
+- New Stats view on the Plays tab: your most played games (all time, this year, or the last 30 days), each
+  player's win rate, and plays per month for the last year
+- First, second and third place now get gold, silver and bronze medals on the Leaderboard, Dashboard and Stats
+- Fixed syncing a BoardGameGeek username with different capitalization creating a duplicate copy of the same collection
 ```
 
 ---

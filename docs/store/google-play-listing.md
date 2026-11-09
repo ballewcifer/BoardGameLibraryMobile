@@ -133,6 +133,14 @@ First release highlights:
 • Works offline, no account, no ads
 ```
 
+### Update notes for v2.8.4 (use instead of the above on an update)
+
+```
+• New Stats view on the Plays tab: most played games (all time, this year, last 30 days), win rate per player, and plays per month
+• Gold, silver and bronze medals for 1st-3rd place
+• Fixed a duplicate collection when a BoardGameGeek username differed only by capitalization
+```
+
 ---
 
 ## Store graphics checklist

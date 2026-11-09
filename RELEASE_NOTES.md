@@ -6,6 +6,12 @@ This file is duplicated in the companion [BoardGameLibrary](https://github.com/b
 
 ---
 
+## Play stats and medals (Mobile v2.8.4)
+
+The Plays tab has a new **Stats** view next to Play Log and Leaderboard. **Most played games** ranks every game you've logged, with All time, This year and Last 30 days; tap a game to see its plays. **Win rate** shows each player's wins out of the plays that had a recorded winner (co-op "All" results are left out, and a player needs at least 3 such plays to be ranked, so one lucky game can't top the list). **Plays by month** shows the last 12 months. First, second and third place now get gold, silver and bronze medals instead of the old rosette, on the Leaderboard, the Dashboard and the new Stats lists.
+
+Also fixed: syncing a BoardGameGeek username with different capitalization ("ballewcifer" vs "Ballewcifer") no longer creates a second copy of the same collection. Collections that were already duplicated stay as they are until you clear one.
+
 ## Cards or table, and card size (Mobile v2.8.3)
 
 The Games screen picked its layout from your screen width and gave you no way to change it. There's now a **View** button (grid icon, top right): switch between **Cards** and a compact **Table**, and pick **Small**, **Medium** or **Large** cards. Large cards are bigger and use the full-size cover art, so they stay sharp on a tablet; Small fits more on screen. On wide screens the table adds Rating and Plays columns. Your choice is remembered, and it works the same on Android and iOS.
