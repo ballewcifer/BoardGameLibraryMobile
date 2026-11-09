@@ -1,5 +1,6 @@
 ﻿import { useRef, useState, useCallback, useMemo } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet, BackHandler } from 'react-native';
+import { useFocusEffect } from 'expo-router';
 import PagerView from 'react-native-pager-view';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -11,6 +12,7 @@ import MembersScreen   from './members';
 import HistoryScreen   from './history';
 import PlaysScreen     from './plays';
 import { useTheme, type Palette } from '../../lib/theme';
+import { runBackHandlers } from '../../lib/backStack';
 
 const DS = {
   navy900: '#0E2A47',
@@ -50,12 +52,38 @@ export default function TabLayout() {
   const s  = useMemo(() => makeStyles(DS), [DS]);
   const pagerRef               = useRef<PagerView>(null);
   const [activeIndex, setActive] = useState(0);
+  const activeRef              = useRef(0);
+  const historyRef             = useRef<number[]>([]);   // tabs visited before this one, for Back
   const insets                 = useSafeAreaInsets();
+
+  // Every tab change (tap, swipe, or a Dashboard shortcut) goes through here so Back can retrace it.
+  const changeTab = useCallback((i: number, record = true) => {
+    if (i === activeRef.current) return;
+    if (record) historyRef.current = [...historyRef.current.slice(-29), activeRef.current];
+    activeRef.current = i;
+    setActive(i);
+  }, []);
 
   const goTo = useCallback((i: number) => {
     pagerRef.current?.setPage(i);
-    setActive(i);
-  }, []);
+    changeTab(i);
+  }, [changeTab]);
+
+  // Android Back: a screen's own sub-view first, then the previous tab, then (on the first
+  // tab with nothing left to retrace) the normal behavior of leaving the app. Only live while
+  // the tabs are on top, so Back on a pushed screen (game details, add game) still pops it.
+  useFocusEffect(useCallback(() => {
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (runBackHandlers()) return true;
+      const prev = historyRef.current[historyRef.current.length - 1];
+      if (prev === undefined) return false;
+      historyRef.current = historyRef.current.slice(0, -1);
+      pagerRef.current?.setPage(prev);
+      changeTab(prev, false);
+      return true;
+    });
+    return () => sub.remove();
+  }, [changeTab]));
 
   return (
     <View style={s.root}>
@@ -68,7 +96,7 @@ export default function TabLayout() {
         ref={pagerRef}
         style={s.pager}
         initialPage={0}
-        onPageSelected={e => setActive(e.nativeEvent.position)}
+        onPageSelected={e => changeTab(e.nativeEvent.position)}
         overScrollMode="never"
       >
         {TABS.map(({ name, Component }, i) => (

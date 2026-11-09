@@ -18,6 +18,45 @@ export function playsInPeriod(plays: Play[], period: Period, today = new Date())
   return since ? plays.filter(p => playDay(p) >= since) : plays;
 }
 
+const splitNames = (s?: string) => (s ?? '').split(',').map(n => n.trim()).filter(Boolean);
+
+export interface PlayFilters {
+  period: Period;
+  gameId: number | null;
+  friend: string | null;
+  query: string;
+}
+
+export const NO_PLAY_FILTERS: PlayFilters = { period: 'all', gameId: null, friend: null, query: '' };
+
+export function hasPlayFilters(f: PlayFilters): boolean {
+  return f.period !== 'all' || f.gameId != null || !!f.friend || !!f.query.trim();
+}
+
+/** Plays inside the period that also match the picked game and friend (who must be a listed
+ * player) and the search text (matched against game name, players and winner). */
+export function filterPlays(plays: Play[], f: PlayFilters, today = new Date()): Play[] {
+  const q = f.query.trim().toLowerCase();
+  const friend = f.friend?.trim().toLowerCase() || null;
+  return playsInPeriod(plays, f.period, today).filter(p => {
+    if (f.gameId != null && p.game_id !== f.gameId) return false;
+    if (friend && !splitNames(p.player_names).some(n => n.toLowerCase() === friend)) return false;
+    if (q && !`${p.game_name ?? ''} ${p.player_names ?? ''} ${p.winner ?? ''}`.toLowerCase().includes(q)) return false;
+    return true;
+  });
+}
+
+/** Distinct player names across the plays (first-seen capitalization), A-Z. */
+export function playerNamesIn(plays: Play[]): string[] {
+  const seen = new Map<string, string>();
+  for (const p of plays) {
+    for (const n of splitNames(p.player_names)) {
+      if (!seen.has(n.toLowerCase())) seen.set(n.toLowerCase(), n);
+    }
+  }
+  return [...seen.values()].sort((a, b) => a.localeCompare(b));
+}
+
 export interface GamePlayCount { game_id: number; name: string; count: number; lastPlayed: string; }
 
 /** Every game with at least one play, most played first (ties: most recent, then name). */

@@ -12,6 +12,7 @@ import { loadSettings, saveSettings } from '../../lib/settings';
 import { exportBackup, importBackup, summarizeImport } from '../../lib/backup';
 import type { Game, Loan } from '../../lib/types';
 import { useTheme, type Palette } from '../../lib/theme';
+import { registerBackHandler } from '../../lib/backStack';
 import StatusPicker from '../../components/StatusPicker';
 import SyncWithBggModal from '../../components/SyncWithBggModal';
 
@@ -511,6 +512,12 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
     setSelectMode(false);
     setSelectedIds({});
   };
+
+  // Android Back cancels a multi-selection instead of leaving the screen.
+  useEffect(() => {
+    if (!isActive || !selectMode) return;
+    return registerBackHandler(() => { exitSelectMode(); return true; });
+  }, [isActive, selectMode]);
 
   const selectedCount = Object.keys(selectedIds).length;
 

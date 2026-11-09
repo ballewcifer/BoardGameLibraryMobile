@@ -62,3 +62,16 @@ description of the desired behavior.
   per month for the last 12 months. The logic is in `lib/playStats.ts`.
 - **New gold / silver / bronze medal icon** for 1st-3rd place (`components/RibbonBadge.tsx`),
   replacing the navy/red/green rosette on the Leaderboard, Dashboard, and Stats.
+
+### After v2.8.4 (needs the next build)
+
+- **Plays tab buttons no longer wrap.** "Leaderboard" broke onto two lines next to its emoji; the
+  Play Log / Leaderboard / Stats buttons now use icons with one-line labels.
+- **Android Back no longer exits the app from a tab.** It retraces tabs (Plays back to the tab you
+  came from), and a screen can claim it first: Leaderboard/Stats go back to the Play Log and a
+  multi-selection on Games is cancelled. On the first tab with nothing to retrace it still leaves
+  the app. The registry is `lib/backStack.ts`; the tab history is in `app/(tabs)/_layout.tsx`.
+- **Search and filters on Stats:** a search box (game, player, or winner) plus All time / This year /
+  Last 30 days, a Game picker and a Friend picker. They apply to all three sections (most played,
+  win rate, plays by month), show "N of M plays match", and have a Clear button. With filters on,
+  win rate shows every player with a counted play instead of requiring 3.
