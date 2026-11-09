@@ -143,7 +143,7 @@ export function restoreTables(
   const collIdMap: Record<number, number> = {};
   for (const c of (data.collections ?? [])) {
     const existing = c.bgg_username
-      ? db.getFirstSync<{ id: number }>('SELECT id FROM collections WHERE bgg_username = ?', [c.bgg_username])
+      ? db.getFirstSync<{ id: number }>('SELECT id FROM collections WHERE bgg_username = ? COLLATE NOCASE ORDER BY id LIMIT 1', [c.bgg_username])
       : db.getFirstSync<{ id: number }>('SELECT id FROM collections WHERE name = ? AND bgg_username IS NULL', [c.name]);
     if (existing) {
       collIdMap[c.id] = existing.id;

@@ -457,18 +457,18 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
             // automatic daily one, silently bring it right back.
             const clearedUsernames = collections
               .filter(c => ids.includes(c.id) && c.bgg_username)
-              .map(c => c.bgg_username);
+              .map(c => (c.bgg_username as string).toLowerCase());
             const deleted = db.clearCollections(ids);
             const s = await loadSettings();
             const next = { ...s };
             let changed = false;
             // If the device's claimed collection was just cleared, drop the
             // claim so a new collection can be claimed.
-            if (s.claimed_bgg_username && clearedUsernames.includes(s.claimed_bgg_username)) {
+            if (s.claimed_bgg_username && clearedUsernames.includes(s.claimed_bgg_username.toLowerCase())) {
               next.claimed_bgg_username = null;
               changed = true;
             }
-            if (s.bgg_username && clearedUsernames.includes(s.bgg_username)) {
+            if (s.bgg_username && clearedUsernames.includes(s.bgg_username.toLowerCase())) {
               next.bgg_username = '';
               next.last_bgg_sync = null;
               changed = true;

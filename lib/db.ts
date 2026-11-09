@@ -341,7 +341,7 @@ export function membersAllowedToCheckout(gameId: number, users: User[]): number[
  * for claiming a collection on behalf of someone else. */
 export function gameInUsernameCollection(bggUsername: string, gameId: number): boolean {
   const row = getDb().getFirstSync<{ id: number }>(
-    'SELECT id FROM collections WHERE bgg_username = ?', [bggUsername]);
+    'SELECT id FROM collections WHERE bgg_username = ? COLLATE NOCASE ORDER BY id LIMIT 1', [bggUsername]);
   if (!row) return true; // collection no longer exists — nothing to restrict against
   const hit = getDb().getFirstSync<{ one: number }>(
     'SELECT 1 AS one FROM game_collections WHERE game_id = ? AND collection_id = ? LIMIT 1',
@@ -353,8 +353,9 @@ export function gameInUsernameCollection(bggUsername: string, gameId: number): b
 export function getOrCreateCollection(bggUsername: string | null, name?: string): number {
   const db = getDb();
   if (bggUsername) {
+    // BGG usernames are case-insensitive; the column's UNIQUE index is not.
     const row = db.getFirstSync<{ id: number }>(
-      'SELECT id FROM collections WHERE bgg_username = ?', [bggUsername]);
+      'SELECT id FROM collections WHERE bgg_username = ? COLLATE NOCASE ORDER BY id LIMIT 1', [bggUsername]);
     if (row) {
       if (name) db.runSync('UPDATE collections SET name = ? WHERE id = ?', [name, row.id]);
       return row.id;

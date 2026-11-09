@@ -47,3 +47,12 @@ description of the desired behavior.
   `app.pyw`'s `_save_games_to_db`) collects every candidate BGG returns, then at save time
   prefers whichever one is actually already in the user's library over just "whichever came
   first" — the same approach should port over here.
+
+## Fixed in the repo, not yet shipped to the stores
+
+- **Collections could be added twice when the BGG username differed only by capitalization**
+  (e.g. "ballewcifer" and "Ballewcifer"). BGG usernames are case-insensitive but the
+  `collections.bgg_username` UNIQUE index isn't, so each spelling got its own collection. Lookups
+  in `lib/db.ts` and `lib/backupCore.ts` now match case-insensitively, and the clear-collections
+  username comparisons in `app/(tabs)/games.tsx` do too. No merge migration was added, so a
+  device that already has both spellings keeps both until one is cleared by hand.
