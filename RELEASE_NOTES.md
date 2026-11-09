@@ -6,7 +6,13 @@ This file is duplicated in the companion [BoardGameLibrary](https://github.com/b
 
 ---
 
-## Play stats and medals (Mobile v2.8.4)
+## Play stats, medals and Back button (Mobile v2.8.4 and v2.8.5)
+
+v2.8.4 was built but never uploaded to the stores, so v2.8.5 is the first release with everything below.
+
+**Android Back button.** Back used to exit the app from any tab. It now retraces your steps: Leaderboard and Stats go back to the Play Log, a multi-selection on Games is cancelled, and a tab goes back to the tab you came from. On the first tab with nothing left to go back to, it still leaves the app. The Play Log / Leaderboard / Stats buttons also no longer wrap onto two lines.
+
+**Search and filters on Stats.** A search box (game, player or winner), the All time / This year / Last 30 days chips, and Game and Friend pickers narrow all three sections at once, with a "N of M plays match" count and a Clear button. With filters on, win rate shows every player with a counted play instead of requiring 3.
 
 The Plays tab has a new **Stats** view next to Play Log and Leaderboard. **Most played games** ranks every game you've logged, with All time, This year and Last 30 days; tap a game to see its plays. **Win rate** shows each player's wins out of the plays that had a recorded winner (co-op "All" results are left out, and a player needs at least 3 such plays to be ranked, so one lucky game can't top the list). **Plays by month** shows the last 12 months. First, second and third place now get gold, silver and bronze medals instead of the old rosette, on the Leaderboard, the Dashboard and the new Stats lists.
 

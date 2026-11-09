@@ -83,14 +83,15 @@ board game,boardgame,bgg,tabletop,library,collection,lending,checkout,tracker,ba
 
 ---
 
-## What's New (release notes) — for v2.8.4
+## What's New (release notes) — for v2.8.5
 
 Apple only accepts this field on an update, not on the very first version; if App Store Connect greys it out,
 skip it (the description covers the same ground).
 
 ```
 - New Stats view on the Plays tab: your most played games (all time, this year, or the last 30 days), each
-  player's win rate, and plays per month for the last year
+  player's win rate, and plays per month for the last year. Search it or filter by game and friend
+- The Back button now goes back a screen or tab instead of closing the app
 - First, second and third place now get gold, silver and bronze medals on the Leaderboard, Dashboard and Stats
 - Fixed syncing a BoardGameGeek username with different capitalization creating a duplicate copy of the same collection
 ```
