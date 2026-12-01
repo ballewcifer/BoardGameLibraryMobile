@@ -6,7 +6,9 @@ This file is duplicated in the companion [BoardGameLibrary](https://github.com/b
 
 ---
 
-## Share a recap card (Mobile v2.9.0)
+## Share a recap card (Mobile v2.9.0 and v2.9.1)
+
+**Tap a number to see what it means (v2.9.1).** In the recap preview, tap any number tile for a plain-English definition, and for the lists behind it: **Players** shows each person with their play count, **Games** lists every game played, **New** lists the games first played that period, and **H-index** explains the measure (the most games you played at least that many times each) and shows the games that make up yours. This is in the preview only; the shared picture stays clean.
 
 On the Plays tab, **Stats** now has a **Share a recap card** button. Pick a month or a year and it draws a picture of your plays: totals (plays, games, players, new games, H-index, and hours), your most played games as cover art with a play count on each, plays per day or per month, and your top categories. Share it from the phone's share sheet. The cover art is shown whole, the card follows your color theme, and it carries the "Powered by BGG" logo and a credit to BoardGameGeek, which BGG's terms require on anything shared publicly.
 

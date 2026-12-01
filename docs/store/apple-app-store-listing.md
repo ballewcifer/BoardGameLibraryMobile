@@ -83,14 +83,14 @@ board game,boardgame,bgg,tabletop,library,collection,lending,checkout,tracker,ba
 
 ---
 
-## What's New (release notes) — for v2.9.0
+## What's New (release notes) — for v2.9.1
 
 Apple only accepts this field on an update, not on the very first version; if App Store Connect greys it out,
 skip it (the description covers the same ground).
 
 ```
 - New: share a recap card. On Plays > Stats, pick a month or year and share a picture of your most played games,
-  totals, plays per day and top categories
+  totals, plays per day and top categories. Tap any number (like H-index) to see what it means and who or what is counted
 - New Stats view on the Plays tab: your most played games (all time, this year, or the last 30 days), each
   player's win rate, and plays per month for the last year. Search it or filter by game and friend
 - The Back button now goes back a screen or tab instead of closing the app

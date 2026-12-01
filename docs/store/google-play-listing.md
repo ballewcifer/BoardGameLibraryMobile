@@ -133,10 +133,10 @@ First release highlights:
 • Works offline, no account, no ads
 ```
 
-### Update notes for v2.9.0 (use instead of the above on an update)
+### Update notes for v2.9.1 (use instead of the above on an update)
 
 ```
-• New: share a recap card of a month or year of plays (Plays > Stats)
+• New: share a recap card of a month or year of plays (Plays > Stats); tap a number to see what it means and what is counted
 • New Stats view on the Plays tab: most played games, win rate per player, and plays by month, with search and game/friend filters
 • Back now goes to the previous screen or tab instead of closing the app
 • Gold, silver and bronze medals for 1st-3rd place

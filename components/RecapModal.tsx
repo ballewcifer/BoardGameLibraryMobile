@@ -1,13 +1,13 @@
 /** RecapModal: pick a month or year, preview the recap card, and share it as a picture. */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { View, Text, TouchableOpacity, Modal, ScrollView, StyleSheet, Alert, ActivityIndicator } from 'react-native';
+import { View, Text, TouchableOpacity, Modal, ScrollView, FlatList, Pressable, StyleSheet, Alert, ActivityIndicator } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { captureRef } from 'react-native-view-shot';
 import * as Sharing from 'expo-sharing';
 import type { Game, Play } from '../lib/types';
 import { useTheme, type Palette } from '../lib/theme';
 import {
-  buildRecap, defaultRecapPeriod, periodTitle, shiftPeriod, type RecapPeriod,
+  buildRecap, defaultRecapPeriod, periodTitle, shiftPeriod, tileHelp, type RecapPeriod, type TileRow,
 } from '../lib/recapStats';
 import RecapCard from './RecapCard';
 
@@ -20,6 +20,7 @@ export default function RecapModal({ visible, onClose, plays, games }: Props) {
   const [period, setPeriod] = useState<RecapPeriod>(() => defaultRecapPeriod(plays));
   const [ready, setReady]   = useState(false);
   const [busy, setBusy]     = useState(false);
+  const [detail, setDetail] = useState<{ title: string; message: string; rows?: TileRow[] } | null>(null);
 
   useEffect(() => { if (visible) setPeriod(defaultRecapPeriod(plays)); }, [visible]);   // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -47,6 +48,9 @@ export default function RecapModal({ visible, onClose, plays, games }: Props) {
       : defaultRecapPeriod(plays));
   };
 
+  const explain = useCallback((label: string) => setDetail(tileHelp(label, recap)), [recap]);
+  useEffect(() => { setDetail(null); }, [key, visible]);
+
   const share = async () => {
     if (!ready || busy || recap.plays === 0) return;
     setBusy(true);
@@ -62,7 +66,7 @@ export default function RecapModal({ visible, onClose, plays, games }: Props) {
   };
 
   return (
-    <Modal visible={visible} animationType="slide" onRequestClose={onClose} accessibilityViewIsModal={true}>
+    <Modal visible={visible} animationType="slide" onRequestClose={() => (detail ? setDetail(null) : onClose())} accessibilityViewIsModal={true}>
       <View style={s.root}>
         <View style={s.top}>
           <TouchableOpacity onPress={onClose} style={s.topBtn} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }} accessibilityRole="button" accessibilityLabel="Close recap">
@@ -95,8 +99,9 @@ export default function RecapModal({ visible, onClose, plays, games }: Props) {
 
         <ScrollView contentContainerStyle={s.previewWrap}>
           <View ref={shotRef} collapsable={false} style={s.shot}>
-            <RecapCard key={key} recap={recap} onImagesSettled={onSettled} />
+            <RecapCard key={key} recap={recap} onImagesSettled={onSettled} onTilePress={explain} />
           </View>
+          <Text style={s.hint}>Tap a number to see what it means.</Text>
         </ScrollView>
 
         <View style={s.bottom}>
@@ -109,6 +114,38 @@ export default function RecapModal({ visible, onClose, plays, games }: Props) {
             <Text style={s.shareTxt}>{recap.plays === 0 ? 'No plays in this period' : !ready ? 'Loading covers...' : 'Share'}</Text>
           </TouchableOpacity>
         </View>
+
+        {detail ? (
+          <View style={StyleSheet.absoluteFill} accessibilityViewIsModal={true}>
+            <Pressable style={s.scrim} onPress={() => setDetail(null)} accessibilityRole="button" accessibilityLabel="Close" />
+            <View style={s.sheet}>
+              <Text style={s.sheetTitle} accessibilityRole="header">{detail.title}</Text>
+              <Text style={s.sheetMsg}>{detail.message}</Text>
+              {detail.rows ? (
+                <>
+                  <Text style={s.sheetCount}>
+                    {detail.rows.length === 0 ? 'None this period.' : `${detail.rows.length} in ${recap.title}`}
+                  </Text>
+                  <FlatList
+                    data={detail.rows}
+                    keyExtractor={(r, i) => `${i}-${r.name}`}
+                    style={s.sheetList}
+                    renderItem={({ item }) => (
+                      <View style={s.sheetRow} accessible={true} accessibilityLabel={`${item.name}, ${item.note}`}>
+                        <Text style={s.sheetRowName} numberOfLines={2}>{item.name}</Text>
+                        <Text style={s.sheetRowNote}>{item.note}</Text>
+                      </View>
+                    )}
+                    ItemSeparatorComponent={() => <View style={{ height: 1, backgroundColor: DS.line100 }} />}
+                  />
+                </>
+              ) : null}
+              <TouchableOpacity style={s.sheetClose} onPress={() => setDetail(null)} accessibilityRole="button" accessibilityLabel="Done">
+                <Text style={s.sheetCloseTxt}>Done</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        ) : null}
       </View>
     </Modal>
   );
@@ -130,6 +167,18 @@ const makeStyles = (DS: Palette) => StyleSheet.create({
   navLabel:    { minWidth: 92, textAlign: 'center', fontSize: 16, fontWeight: '700', color: DS.ink900 },
   previewWrap: { alignItems: 'center', paddingVertical: 12, paddingBottom: 24 },
   shot:        { borderRadius: 14, overflow: 'hidden', shadowColor: '#000', shadowOpacity: 0.15, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 4 },
+  hint:        { marginTop: 10, fontSize: 13, color: DS.ink500 },
+  scrim:       { flex: 1, backgroundColor: 'rgba(11,26,42,0.45)' },
+  sheet:       { position: 'absolute', left: 0, right: 0, bottom: 0, maxHeight: '75%', backgroundColor: DS.surface, borderTopLeftRadius: 18, borderTopRightRadius: 18, padding: 20, paddingBottom: 28 },
+  sheetTitle:  { fontSize: 18, fontWeight: '800', color: DS.ink900, marginBottom: 8 },
+  sheetMsg:    { fontSize: 14, lineHeight: 20, color: DS.ink600 },
+  sheetCount:  { fontSize: 12, fontWeight: '700', letterSpacing: 0.4, textTransform: 'uppercase', color: DS.ink600, marginTop: 14, marginBottom: 6 },
+  sheetList:   { flexGrow: 0, borderTopWidth: 1, borderTopColor: DS.line100 },
+  sheetRow:    { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12, paddingVertical: 10 },
+  sheetRowName:{ flex: 1, fontSize: 15, color: DS.ink900 },
+  sheetRowNote:{ fontSize: 13, color: DS.ink600, fontWeight: '600' },
+  sheetClose:  { minHeight: 46, borderRadius: 12, backgroundColor: DS.blue600, alignItems: 'center', justifyContent: 'center', marginTop: 14 },
+  sheetCloseTxt:{ color: '#fff', fontSize: 15, fontWeight: '700' },
   bottom:      { padding: 14, paddingBottom: 24, backgroundColor: DS.surface, borderTopWidth: 1, borderTopColor: DS.line200 },
   shareBtn:    { minHeight: 50, borderRadius: 12, backgroundColor: DS.blue600, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   shareTxt:    { color: '#fff', fontSize: 16, fontWeight: '700' },

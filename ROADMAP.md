@@ -63,8 +63,10 @@ description of the desired behavior.
 - **New gold / silver / bronze medal icon** for 1st-3rd place (`components/RibbonBadge.tsx`),
   replacing the navy/red/green rosette on the Leaderboard, Dashboard, and Stats.
 
-### Shipped in v2.8.5 / v2.9.0
+### Shipped in v2.8.5 / v2.9.x
 
+- **Tap a recap number for its definition and list (v2.9.1):** Players, Games, New and H-index show
+  what is counted; `tileHelp()` in `lib/recapStats.ts`, sheet in `components/RecapModal.tsx`.
 - **Share a recap card (v2.9.0):** Plays > Stats > "Share a recap card". Month or year; tiles, top
   games as covers, plays per day/month, top categories; "Powered by BGG" logo and credit on the image.
   Logic in `lib/recapStats.ts`, drawing in `components/RecapCard.tsx`, picker and sharing in

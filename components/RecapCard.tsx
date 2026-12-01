@@ -7,7 +7,7 @@
  * in the footer. Cover art is shown whole (resizeMode "contain"), never cropped.
  */
 import { useEffect, useMemo, useRef } from 'react';
-import { View, Text, Image, StyleSheet } from 'react-native';
+import { View, Text, Image, StyleSheet, TouchableOpacity } from 'react-native';
 import { useTheme, type Palette } from '../lib/theme';
 import type { Recap, RecapGame } from '../lib/recapStats';
 
@@ -22,6 +22,8 @@ interface Props {
   recap: Recap;
   /** Called once every cover has loaded or failed, so the caller knows it is safe to capture. */
   onImagesSettled?: () => void;
+  /** When given, the number tiles are tappable (used in the preview only; the shared picture looks identical). */
+  onTilePress?: (label: string) => void;
 }
 
 function Cover({ game, size, rank, onDone, s }: { game: RecapGame; size: number | { w: number; h: number }; rank: number; onDone: () => void; s: ReturnType<typeof makeStyles> }) {
@@ -43,7 +45,7 @@ function Cover({ game, size, rank, onDone, s }: { game: RecapGame; size: number 
   );
 }
 
-export default function RecapCard({ recap, onImagesSettled }: Props) {
+export default function RecapCard({ recap, onImagesSettled, onTilePress }: Props) {
   const DS = useTheme();
   const s = useMemo(() => makeStyles(DS), [DS]);
 
@@ -91,7 +93,13 @@ export default function RecapCard({ recap, onImagesSettled }: Props) {
         <View style={s.tiles}>
           {tileRows.map((row, ri) => (
             <View key={ri} style={s.tileRow}>
-              {row.map(([v, l]) => (
+              {row.map(([v, l]) => onTilePress ? (
+                <TouchableOpacity key={l} style={s.tile} activeOpacity={0.7} onPress={() => onTilePress(l)}
+                  accessibilityRole="button" accessibilityLabel={`${v} ${l.toLowerCase()}. Tap to learn what this means`}>
+                  <Text style={s.tileNum}>{v}</Text>
+                  <Text style={s.tileLbl}>{l}</Text>
+                </TouchableOpacity>
+              ) : (
                 <View key={l} style={s.tile} accessible={true} accessibilityLabel={`${v} ${l.toLowerCase()}`}>
                   <Text style={s.tileNum}>{v}</Text>
                   <Text style={s.tileLbl}>{l}</Text>
