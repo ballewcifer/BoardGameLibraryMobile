@@ -18,6 +18,7 @@ import {
   type Period, type PlayFilters,
 } from '../../lib/playStats';
 import { registerBackHandler } from '../../lib/backStack';
+import RecapModal from '../../components/RecapModal';
 
 const PERIODS: { key: Period; label: string }[] = [
   { key: 'all',  label: 'All time' },
@@ -65,6 +66,7 @@ export default function Plays({ isActive = true }: { isActive?: boolean }) {
   const [statFriend, setStatFriend] = useState<string | null>(null);
   const [statPicker, setStatPicker] = useState<'game' | 'friend' | null>(null);
   const [statPickerSearch, setStatPickerSearch] = useState('');
+  const [recapOpen, setRecapOpen]   = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [modalOpen, setModalOpen]   = useState(false);
   const [editingPlay, setEditingPlay] = useState<Play | null>(null);
@@ -281,6 +283,11 @@ export default function Plays({ isActive = true }: { isActive?: boolean }) {
           keyboardShouldPersistTaps="handled"
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); setRefreshing(false); }} />}
           contentContainerStyle={{ padding: SP.lg, paddingBottom: 40 }}>
+          <TouchableOpacity style={s.recapBtn} onPress={() => setRecapOpen(true)} accessibilityRole="button"
+            accessibilityLabel="Share a recap card of your plays for a month or year">
+            <Ionicons name="share-outline" size={20} color="#fff" />
+            <Text style={s.recapBtnTxt}>Share a recap card</Text>
+          </TouchableOpacity>
           <View style={s.statSearch}>
             <Ionicons name="search" size={18} color={DS.ink500} />
             <TextInput style={s.statSearchInput} value={statQuery} onChangeText={setStatQuery}
@@ -520,6 +527,8 @@ export default function Plays({ isActive = true }: { isActive?: boolean }) {
         </KeyboardAvoidingView>
       </Modal>
 
+      <RecapModal visible={recapOpen} onClose={() => setRecapOpen(false)} plays={plays} games={games} />
+
       {/* ── Stats filter picker (game or friend) ─────────────────────────── */}
       <Modal visible={statPicker !== null} transparent animationType="slide" onRequestClose={closeStatPicker} accessibilityViewIsModal={true}>
         <KeyboardAvoidingView style={s.modalRoot} behavior="padding">
@@ -707,6 +716,8 @@ const makeStyles = (DS: Palette) => StyleSheet.create({
   chipRow:      { flexDirection: 'row', gap: SP.sm, marginBottom: SP.md, flexWrap: 'wrap' },
   chip:         { minHeight: 36, paddingHorizontal: SP.md, justifyContent: 'center', borderRadius: R.pill, borderWidth: 1, borderColor: DS.line200, backgroundColor: DS.surface },
   chipWithIcon: { flexDirection: 'row', alignItems: 'center', gap: 4, maxWidth: 190 },
+  recapBtn:        { minHeight: 46, borderRadius: R.md, backgroundColor: DS.blue600, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: SP.sm, marginBottom: SP.md },
+  recapBtnTxt:     { color: '#fff', fontSize: 15, fontWeight: '700' },
   statSearch:      { flexDirection: 'row', alignItems: 'center', gap: SP.sm, backgroundColor: DS.surface, borderWidth: 1, borderColor: DS.line200, borderRadius: R.md, paddingHorizontal: SP.md, minHeight: 44, marginBottom: SP.md },
   statSearchInput: { flex: 1, fontSize: 15, color: DS.ink900, paddingVertical: SP.sm },
   chipActive:   { backgroundColor: DS.blue600, borderColor: DS.blue600 },

@@ -49,6 +49,12 @@ Legend: `[x]` done in-repo · `[ ]` needs you · 🔑 needs a secret/account · 
 - [ ] Content rating questionnaire (expect Everyone / PEGI 3)
 - [ ] Pricing $3.99 bulk-applied to all countries
 
+## Before ANY release: user data must survive the update
+- [ ] `npm run test:migration` passes (upgrades an older-layout library and checks every row is unchanged)
+- [ ] Nothing in the diff drops, renames or rewrites existing tables or columns; schema changes are
+      additive only (`CREATE TABLE IF NOT EXISTS`, `ALTER TABLE ... ADD COLUMN`)
+- [ ] Any new delete path is user-initiated and confirmed, and says plainly what it removes
+
 ## Build & submit
 This flow has been run successfully through v2.6.7 (2026-09-17) — Android submitted to the `alpha` track,
 iOS build uploaded to App Store Connect. Repeat per release:

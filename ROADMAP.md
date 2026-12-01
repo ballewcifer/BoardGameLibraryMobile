@@ -63,7 +63,15 @@ description of the desired behavior.
 - **New gold / silver / bronze medal icon** for 1st-3rd place (`components/RibbonBadge.tsx`),
   replacing the navy/red/green rosette on the Leaderboard, Dashboard, and Stats.
 
-### After v2.8.4 (needs the next build)
+### Shipped in v2.8.5 / v2.9.0
+
+- **Share a recap card (v2.9.0):** Plays > Stats > "Share a recap card". Month or year; tiles, top
+  games as covers, plays per day/month, top categories; "Powered by BGG" logo and credit on the image.
+  Logic in `lib/recapStats.ts`, drawing in `components/RecapCard.tsx`, picker and sharing in
+  `components/RecapModal.tsx`. Not built yet: a **Locations** tile (plays have no location field).
+- **Upgrade-safety test:** `npm run test:migration` proves `initDb()` keeps every existing row.
+
+### v2.8.5 details
 
 - **Plays tab buttons no longer wrap.** "Leaderboard" broke onto two lines next to its emoji; the
   Play Log / Leaderboard / Stats buttons now use icons with one-line labels.

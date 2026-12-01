@@ -6,6 +6,16 @@ This file is duplicated in the companion [BoardGameLibrary](https://github.com/b
 
 ---
 
+## Share a recap card (Mobile v2.9.0)
+
+On the Plays tab, **Stats** now has a **Share a recap card** button. Pick a month or a year and it draws a picture of your plays: totals (plays, games, players, new games, H-index, and hours), your most played games as cover art with a play count on each, plays per day or per month, and your top categories. Share it from the phone's share sheet. The cover art is shown whole, the card follows your color theme, and it carries the "Powered by BGG" logo and a credit to BoardGameGeek, which BGG's terms require on anything shared publicly.
+
+Tiles with no data are left out instead of shown empty. In particular, **Hours** only appears when at least half of that month's plays have a duration, because a total from a few logged plays would badly undercount.
+
+**Your data is safe across updates.** Nothing in this version changes how plays, loans, friends or collections are stored. An automated test (`npm run test:migration`) loads a library laid out the way an older version left it, fills it with plays, loans, friends and collections, runs the app's upgrade code twice, and confirms every value is unchanged.
+
+Also: the "Clear collections" warning now says what actually happens (games with logged plays stay, so play history is kept).
+
 ## Play stats, medals and Back button (Mobile v2.8.4 and v2.8.5)
 
 v2.8.4 was built but never uploaded to the stores, so v2.8.5 is the first release with everything below.

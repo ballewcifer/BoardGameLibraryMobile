@@ -446,8 +446,8 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
     Alert.alert(
       'Clear collections',
       `Clear ${ids.length} collection${ids.length !== 1 ? 's' : ''}?\n\n${names}\n\n`
-      + 'Games kept only by these collections will be permanently deleted, '
-      + 'along with their play and loan history. This cannot be undone.',
+      + 'Games that are only in these collections will be deleted, along with their loan history. '
+      + 'Any game with logged plays stays, so your play history is kept. This cannot be undone.',
       [
         { text: 'Cancel', style: 'cancel' },
         {
