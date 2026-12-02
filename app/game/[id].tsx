@@ -166,6 +166,7 @@ export default function GameDetail() {
       playScores.trim() || undefined);
     setLogPlayOpen(false);
     setPlayers(''); setWinner(''); setDuration(''); setPlayScores(''); setPlayNotes('');
+    load();   // refresh this page: drops the "not played yet" banner and shows the new play
   };
 
   const pickImage = async () => {

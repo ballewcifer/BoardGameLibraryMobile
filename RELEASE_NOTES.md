@@ -6,6 +6,13 @@ This file is duplicated in the companion [BoardGameLibrary](https://github.com/b
 
 ---
 
+## Fixes (Mobile v2.9.2)
+
+- Logging a play from a game's page now updates the page right away, so the "Not played yet" banner goes away.
+- In **Share a recap**, the **Share** and **Done** buttons no longer sit under the Android navigation bar.
+
+---
+
 ## Share a recap card (Mobile v2.9.0 and v2.9.1)
 
 **Tap a number to see what it means (v2.9.1).** In the recap preview, tap any number tile for a plain-English definition, and for the lists behind it: **Players** shows each person with their play count, **Games** lists every game played, **New** lists the games first played that period, and **H-index** explains the measure (the most games you played at least that many times each) and shows the games that make up yours. This is in the preview only; the shared picture stays clean.

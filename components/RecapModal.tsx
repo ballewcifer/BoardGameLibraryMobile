@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, TouchableOpacity, Modal, ScrollView, FlatList, Pressable, StyleSheet, Alert, ActivityIndicator } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { captureRef } from 'react-native-view-shot';
 import * as Sharing from 'expo-sharing';
 import type { Game, Play } from '../lib/types';
@@ -16,6 +17,7 @@ interface Props { visible: boolean; onClose: () => void; plays: Play[]; games: G
 export default function RecapModal({ visible, onClose, plays, games }: Props) {
   const DS = useTheme();
   const s  = useMemo(() => makeStyles(DS), [DS]);
+  const insets = useSafeAreaInsets();   // the modal draws under the system bars, so pad clear of them
   const shotRef = useRef<View>(null);
   const [period, setPeriod] = useState<RecapPeriod>(() => defaultRecapPeriod(plays));
   const [ready, setReady]   = useState(false);
@@ -68,7 +70,7 @@ export default function RecapModal({ visible, onClose, plays, games }: Props) {
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={() => (detail ? setDetail(null) : onClose())} accessibilityViewIsModal={true}>
       <View style={s.root}>
-        <View style={s.top}>
+        <View style={[s.top, { paddingTop: Math.max(36, insets.top + 8) }]}>
           <TouchableOpacity onPress={onClose} style={s.topBtn} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }} accessibilityRole="button" accessibilityLabel="Close recap">
             <Ionicons name="close" size={24} color="#fff" />
           </TouchableOpacity>
@@ -104,7 +106,7 @@ export default function RecapModal({ visible, onClose, plays, games }: Props) {
           <Text style={s.hint}>Tap a number to see what it means.</Text>
         </ScrollView>
 
-        <View style={s.bottom}>
+        <View style={[s.bottom, { paddingBottom: Math.max(24, insets.bottom + 12) }]}>
           <TouchableOpacity style={[s.shareBtn, (!ready || busy || recap.plays === 0) && { opacity: 0.5 }]} onPress={share}
             disabled={!ready || busy || recap.plays === 0} accessibilityRole="button"
             accessibilityLabel={recap.plays === 0 ? 'Share, unavailable: no plays in this period' : ready ? 'Share this recap as a picture' : 'Loading cover art'}>
@@ -118,7 +120,7 @@ export default function RecapModal({ visible, onClose, plays, games }: Props) {
         {detail ? (
           <View style={StyleSheet.absoluteFill} accessibilityViewIsModal={true}>
             <Pressable style={s.scrim} onPress={() => setDetail(null)} accessibilityRole="button" accessibilityLabel="Close" />
-            <View style={s.sheet}>
+            <View style={[s.sheet, { paddingBottom: Math.max(28, insets.bottom + 16) }]}>
               <Text style={s.sheetTitle} accessibilityRole="header">{detail.title}</Text>
               <Text style={s.sheetMsg}>{detail.message}</Text>
               {detail.rows ? (

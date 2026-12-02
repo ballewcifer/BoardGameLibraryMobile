@@ -83,19 +83,14 @@ board game,boardgame,bgg,tabletop,library,collection,lending,checkout,tracker,ba
 
 ---
 
-## What's New (release notes) — for v2.9.1
+## What's New (release notes) — for v2.9.2
 
 Apple only accepts this field on an update, not on the very first version; if App Store Connect greys it out,
 skip it (the description covers the same ground).
 
 ```
-- New: share a recap card. On Plays > Stats, pick a month or year and share a picture of your most played games,
-  totals, plays per day and top categories. Tap any number (like H-index) to see what it means and who or what is counted
-- New Stats view on the Plays tab: your most played games (all time, this year, or the last 30 days), each
-  player's win rate, and plays per month for the last year. Search it or filter by game and friend
-- The Back button now goes back a screen or tab instead of closing the app
-- First, second and third place now get gold, silver and bronze medals on the Leaderboard, Dashboard and Stats
-- Fixed syncing a BoardGameGeek username with different capitalization creating a duplicate copy of the same collection
+- Logging a play from a game's page now updates the page right away, so the "Not played yet" banner goes away
+- Better spacing in Share a recap, so the Share and Done buttons are clear of the bottom edge of the screen
 ```
 
 ---

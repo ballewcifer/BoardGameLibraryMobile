@@ -65,6 +65,8 @@ description of the desired behavior.
 
 ### Shipped in v2.8.5 / v2.9.x
 
+- **Fixes (v2.9.2):** the game page reloads after logging a play; the recap screen's buttons clear the
+  system bars (safe-area insets in `components/RecapModal.tsx`).
 - **Tap a recap number for its definition and list (v2.9.1):** Players, Games, New and H-index show
   what is counted; `tileHelp()` in `lib/recapStats.ts`, sheet in `components/RecapModal.tsx`.
 - **Share a recap card (v2.9.0):** Plays > Stats > "Share a recap card". Month or year; tiles, top
