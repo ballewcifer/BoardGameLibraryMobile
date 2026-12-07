@@ -174,11 +174,9 @@ export default function Dashboard({ isActive = true, navigate }: { isActive?: bo
                 ['checkOut', 'Check out',    'arrow-forward-circle-outline', 1],
                 ...(stats.checked_out > 0 ? [['checkIn', 'Check in', 'return-down-back-outline', 1]] : []),
                 ['findGame', 'Do I own it?', 'search-outline',           1],
-                ['scan',     'Scan a box',   'barcode-outline',          -1],
-              ] as [QuickAction | 'scan', string, any, number][]).map(([key, label, icon, tab]) => (
+              ] as [QuickAction, string, any, number][]).map(([key, label, icon, tab]) => (
                 <TouchableOpacity key={key} style={s.quickBtn}
                   onPress={() => {
-                    if (key === 'scan') { router.push('/scan-barcode'); return; }
                     navigate?.(tab);
                     requestQuickAction(key);
                   }}
