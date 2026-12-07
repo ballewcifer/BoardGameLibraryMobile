@@ -73,6 +73,7 @@ export default function Plays({ isActive = true }: { isActive?: boolean }) {
   const [refreshing, setRefreshing] = useState(false);
   const [modalOpen, setModalOpen]   = useState(false);
   const [editingPlay, setEditingPlay] = useState<Play | null>(null);
+  const [duplicating, setDuplicating] = useState(false);
 
   const [selGame, setSelGame]   = useState<Game | null>(null);
   const [date, setDate]         = useState('');
@@ -108,12 +109,16 @@ export default function Plays({ isActive = true }: { isActive?: boolean }) {
     return registerBackHandler(() => { setOpenId(null); return true; });
   }, [isActive, split, openId]);
 
-  const openLog = (p?: Play) => {
+  // openLog(play) edits that play; openLog(play, true) starts a new play pre-filled from it
+  // (same game, players, winner, length, scores and notes, dated today), for a rematch or a
+  // game played again with the same group.
+  const openLog = (p?: Play, duplicate = false) => {
     if (p) {
-      setEditingPlay(p);
+      setEditingPlay(duplicate ? null : p);
+      setDuplicating(duplicate);
       const g = games.find(g => g.bgg_id === p.game_id) ?? null;
       setSelGame(g);
-      setDate(p.played_at?.slice(0, 10) ?? new Date().toISOString().slice(0, 10));
+      setDate(duplicate ? new Date().toISOString().slice(0, 10) : p.played_at?.slice(0, 10) ?? new Date().toISOString().slice(0, 10));
       setPlayers(p.player_names ?? '');
       setWinner(p.winner ?? '');
       setDuration(p.duration_minutes ? String(p.duration_minutes) : '');
@@ -121,6 +126,7 @@ export default function Plays({ isActive = true }: { isActive?: boolean }) {
       setNotes(p.notes ?? '');
     } else {
       setEditingPlay(null);
+      setDuplicating(false);
       setSelGame(null);
       setDate(new Date().toISOString().slice(0, 10));
       setPlayers(''); setWinner(''); setDuration(''); setScores(''); setNotes('');
@@ -513,6 +519,9 @@ export default function Plays({ isActive = true }: { isActive?: boolean }) {
                     <TouchableOpacity onPress={() => openLog(p)} style={s.iconBtn} accessibilityRole="button" accessibilityLabel={`Edit play of ${p.game_name}`} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
                       <Ionicons name="pencil-outline" size={17} color={DS.blue600} />
                     </TouchableOpacity>
+                    <TouchableOpacity onPress={() => openLog(p, true)} style={s.iconBtn} accessibilityRole="button" accessibilityLabel={`Duplicate play of ${p.game_name}`} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+                      <Ionicons name="copy-outline" size={17} color={DS.blue600} />
+                    </TouchableOpacity>
                     <TouchableOpacity onPress={() => deletePlay(p)} style={s.iconBtn} accessibilityRole="button" accessibilityLabel={`Delete play of ${p.game_name}`} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
                       <Ionicons name="trash-outline" size={17} color={DS.dangerSolid} />
                     </TouchableOpacity>
@@ -683,7 +692,7 @@ export default function Plays({ isActive = true }: { isActive?: boolean }) {
           </View>
         ) : (
           <View style={s.sheet}>
-            <Text style={s.sheetTitle}>{editingPlay ? 'Edit Play' : 'Log a Play'}</Text>
+            <Text style={s.sheetTitle}>{editingPlay ? 'Edit Play' : duplicating ? 'Log a Play (copy)' : 'Log a Play'}</Text>
             <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
               <Text style={s.label}>Game *</Text>
               <TouchableOpacity style={s.gamePicker} onPress={() => setPickingGame(true)} accessibilityRole="button" accessibilityLabel={selGame ? `Game: ${selGame.name}` : 'Select game'}>
