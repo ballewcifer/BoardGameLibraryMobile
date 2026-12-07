@@ -27,7 +27,7 @@ const DS = {
   blue050: '#E7F0FB',
   ink900:  '#16202B',
   ink600:  '#51606E',
-  ink500:  '#6B7785',
+  ink500:  '#5A6674',
   line200: '#D9E0E7',
   line100: '#EAEEF2',
   surface: '#FFFFFF',
@@ -36,7 +36,7 @@ const DS = {
   warnText:   '#8A5300', warnBg: '#FFF3E0', warnSolid: '#B26A00',
   dangerText: '#B3261E', dangerBg:'#FCEBEA', dangerSolid:'#C62828',
   infoText:   '#0F52A3', infoBg: '#E7F0FB',
-  starText:   '#B07A00', starFill:'#F2A900',
+  starText:   '#835D00', starFill:'#F2A900',
 };
 
 const SP = { xs: 4, sm: 8, md: 12, lg: 16, xl: 20, xxl: 24, xxxl: 32 };
@@ -288,7 +288,7 @@ export default function GameDetailView({ bggId, embedded = false, onOpenGame, on
     <View style={s.container}>
       {/* Back button (the two-pane layout has the list beside it instead) */}
       {embedded ? null : <TouchableOpacity style={s.back} onPress={() => router.back()} accessibilityRole="button" accessibilityLabel="Back to games list">
-        <Ionicons name="arrow-back" size={22} color={DS.blue600} />
+        <Ionicons name="arrow-back" size={22} color="#FFFFFF" />
         <Text style={s.backTxt}>Games</Text>
       </TouchableOpacity>}
 

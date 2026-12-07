@@ -24,7 +24,7 @@ const DS = {
   blue050: '#E7F0FB',
   ink900:  '#16202B',
   ink600:  '#51606E',
-  ink500:  '#6B7785',
+  ink500:  '#5A6674',
   line200: '#D9E0E7',
   line100: '#EAEEF2',
   surface: '#FFFFFF',
@@ -33,7 +33,7 @@ const DS = {
   warnText:   '#8A5300', warnBg: '#FFF3E0', warnSolid: '#B26A00',
   dangerText: '#B3261E', dangerBg:'#FCEBEA',dangerSolid:'#C62828',
   infoText:   '#0F52A3', infoBg: '#E7F0FB',
-  starText:   '#B07A00', starFill:'#F2A900',
+  starText:   '#835D00', starFill:'#F2A900',
 };
 
 const SP = { xs: 4, sm: 8, md: 12, lg: 16, xl: 20, xxl: 24, xxxl: 32 };
@@ -125,7 +125,7 @@ export default function TabLayout() {
               <Ionicons
                 name={active ? icon : `${icon}-outline` as any}
                 size={24}
-                color={active ? DS.surface : 'rgba(255,255,255,0.62)'}
+                color={active ? DS.surface : 'rgba(255,255,255,0.82)'}
               />
               <Text style={[s.tabLabel, active && s.tabLabelActive]}>{name}</Text>
             </TouchableOpacity>
@@ -155,7 +155,7 @@ const makeStyles = (DS: Palette) => StyleSheet.create({
   },
   tabLabel: {
     fontSize:   10,
-    color:      'rgba(255,255,255,0.62)',
+    color:      'rgba(255,255,255,0.82)',
     marginTop:  SP.xs / 2,
     fontWeight: '400',
   },

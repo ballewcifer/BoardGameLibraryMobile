@@ -24,7 +24,7 @@ const DS = {
   blue050: '#E7F0FB',
   ink900:  '#16202B',
   ink600:  '#51606E',
-  ink500:  '#6B7785',
+  ink500:  '#5A6674',
   line200: '#D9E0E7',
   line100: '#EAEEF2',
   surface: '#FFFFFF',

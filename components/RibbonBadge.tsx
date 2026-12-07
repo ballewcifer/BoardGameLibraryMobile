@@ -9,8 +9,8 @@ import React from 'react';
 import Svg, { Defs, LinearGradient, Stop, Circle, Path, Text as SvgText } from 'react-native-svg';
 
 const CONFIGS = {
-  1: { top: '#FFE9A3', bottom: '#E3A700', rim: '#B07A00', ink: '#5C3D00', a11y: 'First place' },
-  2: { top: '#F7F9FB', bottom: '#AAB5C0', rim: '#6B7785', ink: '#2F3A46', a11y: 'Second place' },
+  1: { top: '#FFE9A3', bottom: '#E3A700', rim: '#835D00', ink: '#5C3D00', a11y: 'First place' },
+  2: { top: '#F7F9FB', bottom: '#AAB5C0', rim: '#5A6674', ink: '#2F3A46', a11y: 'Second place' },
   3: { top: '#F3B98A', bottom: '#B8692B', rim: '#7A4519', ink: '#4A2808', a11y: 'Third place' },
 } as const;
 

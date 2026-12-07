@@ -11,7 +11,7 @@ import { useTheme, type Palette } from '../lib/theme';
 const DS = {
   blue600: '#1366C9',
   ink900:  '#16202B',
-  ink500:  '#6B7785',
+  ink500:  '#5A6674',
   line200: '#D9E0E7',
   line100: '#EAEEF2',
   surface: '#FFFFFF',
