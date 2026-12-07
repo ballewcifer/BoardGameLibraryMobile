@@ -3,6 +3,8 @@ import { useTheme, type Palette } from '../lib/theme';
 import { View, Text, ScrollView, Image, TouchableOpacity, StyleSheet, Alert, Modal, TextInput, Pressable, KeyboardAvoidingView, Platform } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { getDraft, setDraft, clearDraft } from '../lib/drafts';
+import { useSplit } from '../lib/layout';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import * as db from '../lib/db';
@@ -70,6 +72,14 @@ interface CheckoutDraft { friend: string; due: string; notes: string; }
  * lib/drafts, so folding or unfolding the phone (which can rebuild this view) never loses it.
  * Give each game its own instance (key={bggId}). */
 export default function GameDetailView({ bggId, embedded = false, onOpenGame, onChanged, onRemoved }: Props) {
+  // In the two-pane view the forms (Check Out, Log Play, Edit) open over the list on the left,
+  // so the game's details stay in view on the right while you fill them in.
+  const { split, listWidth } = useSplit();
+  const insets = useSafeAreaInsets();
+  const docked = embedded && split;
+  const dockedSheet = docked
+    ? { width: listWidth, height: '100%' as const, maxHeight: '100%' as const, borderTopLeftRadius: 0, borderTopRightRadius: 18, borderBottomRightRadius: 18, paddingTop: insets.top + 16, paddingBottom: Math.max(24, insets.bottom + 16) }
+    : null;
   const DS = useTheme();
   const s  = useMemo(() => makeStyles(DS), [DS]);
   const openGame = (id: number) => (onOpenGame ? onOpenGame(id) : router.push(`/game/${id}`));
@@ -462,10 +472,10 @@ export default function GameDetailView({ bggId, embedded = false, onOpenGame, on
 
       {/* Check-out sheet */}
       <Modal visible={checkoutOpen} transparent animationType="slide" onRequestClose={closeCheckout} accessibilityViewIsModal={true}>
-        <KeyboardAvoidingView style={s.modalRoot} behavior="padding">
-        <Pressable style={s.overlay} onPress={closeCheckout} />
-        <View style={s.sheet}>
-          <View style={s.sheetGrab} />
+        <KeyboardAvoidingView style={[s.modalRoot, docked && s.modalRootDocked]} behavior="padding">
+        <Pressable style={docked ? s.overlayDocked : s.overlay} disabled={docked} accessible={!docked} onPress={closeCheckout} />
+        <View style={[s.sheet, dockedSheet]}>
+          {docked ? null : <View style={s.sheetGrab} />}
           <Text style={s.sheetTitle}>Check Out — {game.name}</Text>
           <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
           <Text style={s.label}>Friend *</Text>
@@ -500,10 +510,10 @@ export default function GameDetailView({ bggId, embedded = false, onOpenGame, on
 
       {/* Log play sheet */}
       <Modal visible={logPlayOpen} transparent animationType="slide" onRequestClose={closeLogPlay} accessibilityViewIsModal={true}>
-        <KeyboardAvoidingView style={s.modalRoot} behavior="padding">
-        <Pressable style={s.overlay} onPress={closeLogPlay} />
-        <View style={s.sheet}>
-          <View style={s.sheetGrab} />
+        <KeyboardAvoidingView style={[s.modalRoot, docked && s.modalRootDocked]} behavior="padding">
+        <Pressable style={docked ? s.overlayDocked : s.overlay} disabled={docked} accessible={!docked} onPress={closeLogPlay} />
+        <View style={[s.sheet, dockedSheet]}>
+          {docked ? null : <View style={s.sheetGrab} />}
           <Text style={s.sheetTitle}>Log Play — {game.name}</Text>
           <ScrollView keyboardShouldPersistTaps="handled">
             <Text style={s.label}>Date *</Text>
@@ -528,10 +538,10 @@ export default function GameDetailView({ bggId, embedded = false, onOpenGame, on
 
       {/* Edit Game personal data modal */}
       <Modal visible={editOpen} transparent animationType="slide" onRequestClose={() => setEditOpen(false)} accessibilityViewIsModal={true}>
-        <KeyboardAvoidingView style={s.modalRoot} behavior="padding">
-        <Pressable style={s.overlay} onPress={() => setEditOpen(false)} />
-        <View style={s.sheet}>
-          <View style={s.sheetGrab} />
+        <KeyboardAvoidingView style={[s.modalRoot, docked && s.modalRootDocked]} behavior="padding">
+        <Pressable style={docked ? s.overlayDocked : s.overlay} disabled={docked} accessible={!docked} onPress={() => setEditOpen(false)} />
+        <View style={[s.sheet, dockedSheet]}>
+          {docked ? null : <View style={s.sheetGrab} />}
           <Text style={s.sheetTitle}>Edit — {game.name}</Text>
           <ScrollView keyboardShouldPersistTaps="handled">
             <Text style={s.label}>My Rating (1–10)</Text>
@@ -662,6 +672,8 @@ const makeStyles = (DS: Palette) => StyleSheet.create({
   empty:            { textAlign: 'center', color: DS.ink500, marginTop: 80, fontSize: 15 },
   modalRoot:        { flex: 1 },
   overlay:          { flex: 1, backgroundColor: 'rgba(11,26,42,0.35)' },
+  modalRootDocked:  { flexDirection: 'row-reverse' },
+  overlayDocked:    { flex: 1, backgroundColor: 'rgba(11,26,42,0.06)' },
   sheet:            { backgroundColor: DS.surface, borderTopLeftRadius: 18, borderTopRightRadius: 18, padding: SP.lg, paddingBottom: 44, maxHeight: '85%' },
   sheetGrab:        { width: 40, height: 5, backgroundColor: DS.line200, borderRadius: R.pill, alignSelf: 'center', marginBottom: SP.md },
   sheetTitle:       { fontSize: 17, fontWeight: '700', marginBottom: SP.lg, color: DS.ink900 },

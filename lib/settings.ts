@@ -12,7 +12,7 @@ export interface Settings {
   onboarding_seen: boolean;   // first-launch splash shown
   seen_hints: string[];       // ids of one-time section explainer hints already shown
   last_bgg_sync: string | null; // ISO timestamp of last successful sync (for daily auto-sync)
-  games_view: 'cards' | 'table';           // Games screen layout
+  games_view: 'cards' | 'shelf' | 'table';           // Games screen layout
   card_size: 'small' | 'medium' | 'large'; // Games screen card size (columns / image size)
 }
 

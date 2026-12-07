@@ -10,13 +10,15 @@ import { useTheme, type Palette } from '../lib/theme';
 import {
   buildRecap, defaultRecapPeriod, periodTitle, shiftPeriod, tileHelp, type RecapPeriod, type TileRow,
 } from '../lib/recapStats';
-import RecapCard from './RecapCard';
+import RecapCard, { RECAP_CARD_WIDTH } from './RecapCard';
+import { useSplit } from '../lib/layout';
 
 interface Props { visible: boolean; onClose: () => void; plays: Play[]; games: Game[]; }
 
 export default function RecapModal({ visible, onClose, plays, games }: Props) {
   const DS = useTheme();
   const s  = useMemo(() => makeStyles(DS), [DS]);
+  const { split } = useSplit();
   const insets = useSafeAreaInsets();   // the modal draws under the system bars, so pad clear of them
   const shotRef = useRef<ComponentRef<typeof View>>(null);
   const [period, setPeriod] = useState<RecapPeriod>(() => defaultRecapPeriod(plays));
@@ -67,6 +69,36 @@ export default function RecapModal({ visible, onClose, plays, games }: Props) {
     }
   };
 
+  /** The explanation of one number: in a sheet over the card on a phone, beside it when wide. */
+  const detailBody = (inSheet: boolean) => detail && (
+    <View style={inSheet ? undefined : s.flex1}>
+      <Text style={s.sheetTitle} accessibilityRole="header">{detail.title}</Text>
+      <Text style={s.sheetMsg}>{detail.message}</Text>
+      {detail.rows ? (
+        <>
+          <Text style={s.sheetCount}>
+            {detail.rows.length === 0 ? 'None this period.' : `${detail.rows.length} in ${recap.title}`}
+          </Text>
+          <FlatList
+            data={detail.rows}
+            keyExtractor={(r, i) => `${i}-${r.name}`}
+            style={s.sheetList}
+            renderItem={({ item }) => (
+              <View style={s.sheetRow} accessible={true} accessibilityLabel={`${item.name}, ${item.note}`}>
+                <Text style={s.sheetRowName} numberOfLines={2}>{item.name}</Text>
+                <Text style={s.sheetRowNote}>{item.note}</Text>
+              </View>
+            )}
+            ItemSeparatorComponent={() => <View style={{ height: 1, backgroundColor: DS.line100 }} />}
+          />
+        </>
+      ) : null}
+      <TouchableOpacity style={s.sheetClose} onPress={() => setDetail(null)} accessibilityRole="button" accessibilityLabel="Done">
+        <Text style={s.sheetCloseTxt}>Done</Text>
+      </TouchableOpacity>
+    </View>
+  );
+
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={() => (detail ? setDetail(null) : onClose())} accessibilityViewIsModal={true}>
       <View style={s.root}>
@@ -99,12 +131,26 @@ export default function RecapModal({ visible, onClose, plays, games }: Props) {
           </View>
         </View>
 
-        <ScrollView contentContainerStyle={s.previewWrap}>
-          <View ref={shotRef} collapsable={false} style={s.shot}>
-            <RecapCard key={key} recap={recap} onImagesSettled={onSettled} onTilePress={explain} />
-          </View>
-          <Text style={s.hint}>Tap a number to see what it means.</Text>
-        </ScrollView>
+        {/* On a wide screen (a foldable's inner screen or a tablet) the explanation of a tapped
+            number sits beside the card instead of sliding up over it. */}
+        <View style={split ? s.splitRow : s.flex1}>
+          <ScrollView style={split ? s.splitCard : s.flex1} contentContainerStyle={s.previewWrap}>
+            <View ref={shotRef} collapsable={false} style={s.shot}>
+              <RecapCard key={key} recap={recap} onImagesSettled={onSettled} onTilePress={explain} />
+            </View>
+            <Text style={s.hint}>Tap a number to see what it means.</Text>
+          </ScrollView>
+          {split ? (
+            <View style={s.sidePane}>
+              {detail ? detailBody(false) : (
+                <View style={s.sideEmpty}>
+                  <Ionicons name="information-circle-outline" size={36} color={DS.ink500} />
+                  <Text style={s.sideEmptyTxt}>Tap any number on the card to see what it means and which games or players it counts.</Text>
+                </View>
+              )}
+            </View>
+          ) : null}
+        </View>
 
         <View style={[s.bottom, { paddingBottom: Math.max(24, insets.bottom + 12) }]}>
           <TouchableOpacity style={[s.shareBtn, (!ready || busy || recap.plays === 0) && { opacity: 0.5 }]} onPress={share}
@@ -117,34 +163,11 @@ export default function RecapModal({ visible, onClose, plays, games }: Props) {
           </TouchableOpacity>
         </View>
 
-        {detail ? (
+        {detail && !split ? (
           <View style={StyleSheet.absoluteFill} accessibilityViewIsModal={true}>
             <Pressable style={s.scrim} onPress={() => setDetail(null)} accessibilityRole="button" accessibilityLabel="Close" />
             <View style={[s.sheet, { paddingBottom: Math.max(28, insets.bottom + 16) }]}>
-              <Text style={s.sheetTitle} accessibilityRole="header">{detail.title}</Text>
-              <Text style={s.sheetMsg}>{detail.message}</Text>
-              {detail.rows ? (
-                <>
-                  <Text style={s.sheetCount}>
-                    {detail.rows.length === 0 ? 'None this period.' : `${detail.rows.length} in ${recap.title}`}
-                  </Text>
-                  <FlatList
-                    data={detail.rows}
-                    keyExtractor={(r, i) => `${i}-${r.name}`}
-                    style={s.sheetList}
-                    renderItem={({ item }) => (
-                      <View style={s.sheetRow} accessible={true} accessibilityLabel={`${item.name}, ${item.note}`}>
-                        <Text style={s.sheetRowName} numberOfLines={2}>{item.name}</Text>
-                        <Text style={s.sheetRowNote}>{item.note}</Text>
-                      </View>
-                    )}
-                    ItemSeparatorComponent={() => <View style={{ height: 1, backgroundColor: DS.line100 }} />}
-                  />
-                </>
-              ) : null}
-              <TouchableOpacity style={s.sheetClose} onPress={() => setDetail(null)} accessibilityRole="button" accessibilityLabel="Done">
-                <Text style={s.sheetCloseTxt}>Done</Text>
-              </TouchableOpacity>
+              {detailBody(true)}
             </View>
           </View>
         ) : null}
@@ -167,6 +190,12 @@ const makeStyles = (DS: Palette) => StyleSheet.create({
   nav:         { flexDirection: 'row', alignItems: 'center' },
   navBtn:      { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   navLabel:    { minWidth: 92, textAlign: 'center', fontSize: 16, fontWeight: '700', color: DS.ink900 },
+  flex1:       { flex: 1 },
+  splitRow:    { flex: 1, flexDirection: 'row' },
+  splitCard:   { flexGrow: 0, width: RECAP_CARD_WIDTH + 32 },
+  sidePane:    { flex: 1, backgroundColor: DS.surface, borderLeftWidth: 1, borderLeftColor: DS.line200, padding: 20 },
+  sideEmpty:   { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 10, paddingHorizontal: 12 },
+  sideEmptyTxt:{ fontSize: 15, lineHeight: 21, color: DS.ink500, textAlign: 'center' },
   previewWrap: { alignItems: 'center', paddingVertical: 12, paddingBottom: 24 },
   shot:        { borderRadius: 14, overflow: 'hidden', shadowColor: '#000', shadowOpacity: 0.15, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 4 },
   hint:        { marginTop: 10, fontSize: 13, color: DS.ink500 },
@@ -175,7 +204,7 @@ const makeStyles = (DS: Palette) => StyleSheet.create({
   sheetTitle:  { fontSize: 18, fontWeight: '800', color: DS.ink900, marginBottom: 8 },
   sheetMsg:    { fontSize: 14, lineHeight: 20, color: DS.ink600 },
   sheetCount:  { fontSize: 12, fontWeight: '700', letterSpacing: 0.4, textTransform: 'uppercase', color: DS.ink600, marginTop: 14, marginBottom: 6 },
-  sheetList:   { flexGrow: 0, borderTopWidth: 1, borderTopColor: DS.line100 },
+  sheetList:   { flexGrow: 0, flexShrink: 1, borderTopWidth: 1, borderTopColor: DS.line100 },
   sheetRow:    { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12, paddingVertical: 10 },
   sheetRowName:{ flex: 1, fontSize: 15, color: DS.ink900 },
   sheetRowNote:{ fontSize: 13, color: DS.ink600, fontWeight: '600' },

@@ -145,13 +145,13 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
   useFoldHandoff(split, openId, isActive);
   const searchRef = useRef<ComponentRef<typeof TextInput>>(null);
   // Layout the user picked (View button in the header), remembered across launches.
-  const [viewMode, setViewMode] = useState<'cards' | 'table'>('cards');
+  const [viewMode, setViewMode] = useState<'cards' | 'shelf' | 'table'>('cards');
   const [cardSize, setCardSize] = useState<'small' | 'medium' | 'large'>('medium');
   const [viewOpen, setViewOpen] = useState(false);
   useEffect(() => {
     loadSettings().then(st => { setViewMode(st.games_view ?? 'cards'); setCardSize(st.card_size ?? 'medium'); });
   }, []);
-  const saveView = async (patch: { games_view?: 'cards' | 'table'; card_size?: 'small' | 'medium' | 'large' }) => {
+  const saveView = async (patch: { games_view?: 'cards' | 'shelf' | 'table'; card_size?: 'small' | 'medium' | 'large' }) => {
     if (patch.games_view) setViewMode(patch.games_view);
     if (patch.card_size) setCardSize(patch.card_size);
     try { const cur = await loadSettings(); await saveSettings({ ...cur, ...patch }); } catch { /* the layout still applies this session */ }
@@ -159,8 +159,11 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
   // Card size = how wide each card aims to be: smaller cards fit more columns,
   // larger cards fewer (1 on a phone, ~3 on a tablet) with a bigger picture.
   const CARD_TARGET = { small: 130, medium: 170, large: 260 } as const;
+  // Shelf view: covers only, packed closer, for flipping through the boxes.
+  const SHELF_TARGET = { small: 80, medium: 110, large: 160 } as const;
   const numColumns = useMemo(() => {
     if (viewMode === 'table') return 1;
+    if (viewMode === 'shelf') return Math.max(2, Math.min(10, Math.round(winWidth / SHELF_TARGET[cardSize])));
     const n = Math.round(winWidth / CARD_TARGET[cardSize]);
     return cardSize === 'medium' ? Math.max(2, Math.min(6, n)) : Math.max(1, Math.min(8, n));
   }, [winWidth, viewMode, cardSize]);
@@ -671,8 +674,8 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
       <View style={s.header}>
         <Text style={s.headerTitle}>Games</Text>
         <View style={s.headerBtns}>
-          <TouchableOpacity onPress={() => setViewOpen(true)} style={s.headerBtn} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }} accessibilityRole="button" accessibilityLabel={`View options. Currently ${viewMode === 'table' ? 'table' : `cards, ${cardSize} size`}`}>
-            <Ionicons name={viewMode === 'table' ? 'list-outline' : 'grid-outline'} size={24} color="#fff" />
+          <TouchableOpacity onPress={() => setViewOpen(true)} style={s.headerBtn} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }} accessibilityRole="button" accessibilityLabel={`View options. Currently ${viewMode === 'table' ? 'table' : `${viewMode}, ${cardSize} size`}`}>
+            <Ionicons name={viewMode === 'table' ? 'list-outline' : viewMode === 'shelf' ? 'apps-outline' : 'grid-outline'} size={24} color="#fff" />
           </TouchableOpacity>
           <TouchableOpacity onPress={openAdd} style={s.headerBtn} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }} accessibilityRole="button" accessibilityLabel="Add from BGG">
             <Ionicons name="add-circle-outline" size={26} color="#fff" />
@@ -771,6 +774,14 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
                 <Text style={[s.cmpChipTxt, compareMode === m && s.cmpChipTxtActive]}>{label}</Text>
               </TouchableOpacity>
             ))}
+            <TouchableOpacity
+              style={[s.cmpChip, { flexDirection: 'row', alignItems: 'center', gap: 4 }]}
+              onPress={() => router.push({ pathname: '/compare', params: activeCollection != null ? { a: String(activeCollection) } : {} })}
+              accessibilityRole="button"
+              accessibilityLabel="Compare two collections side by side">
+              <Ionicons name="git-compare-outline" size={14} color={DS.blue600} />
+              <Text style={s.cmpChipTxt}>Side by side</Text>
+            </TouchableOpacity>
           </ScrollView>
           {compareMode === 'diff' && (
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.cmpScroll}>
@@ -834,6 +845,33 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
 
           // Table layout: one compact row per game — the same info and the
           // same tap / long-press / select behaviour as a card.
+          // Shelf layout: just the box art, with a coloured strip for checked out / overdue.
+          if (viewMode === 'shelf') {
+            const coverUri = thumbUri(g.image_url || g.thumbnail_url);
+            const isOpen = split && !selectMode && openId === g.bgg_id;
+            return (
+              <TouchableOpacity
+                style={[s.shelfTile, { width: cardWidth }, (isSelected || isOpen) && s.cardSelected]}
+                onPress={() => selectMode ? toggleSelected(g.bgg_id) : openGame(g.bgg_id)}
+                onLongPress={() => selectMode ? toggleSelected(g.bgg_id) : enterSelectMode(g.bgg_id)}
+                accessibilityRole="button"
+                accessibilityLabel={a11yLabel}
+              >
+                <View style={s.shelfImg}>
+                  {coverUri ? <GameThumb uri={coverUri} /> : <Text style={s.imgPlaceholder}>🎲</Text>}
+                </View>
+                {selectMode ? (
+                  <View style={s.selectCheck} accessible={false}>
+                    <Ionicons name={isSelected ? 'checkmark-circle' : 'ellipse-outline'} size={22} color={isSelected ? DS.blue600 : '#fff'} />
+                  </View>
+                ) : null}
+                {g.is_favorite ? (
+                  <View style={s.favBadge} accessible={false}><Text style={s.favBadgeTxt}>★</Text></View>
+                ) : null}
+                {loan ? <View style={[s.shelfStrip, { backgroundColor: isOverdue ? DS.dangerSolid : DS.warnSolid }]} accessible={false} /> : null}
+              </TouchableOpacity>
+            );
+          }
           if (viewMode === 'table') {
             const rowUri = thumbUri(g.thumbnail_url);
             const meta = [g.year, g.min_players && g.max_players ? `${g.min_players}–${g.max_players}p` : null, g.playing_time ? `${g.playing_time}m` : null].filter(Boolean).join(' · ');
@@ -990,16 +1028,16 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
         <View style={s.viewSheet}>
           <Text style={s.viewTitle}>View</Text>
           <View style={s.viewRow}>
-            {([['cards', 'Cards', 'grid-outline'], ['table', 'Table', 'list-outline']] as const).map(([val, lab, icon]) => (
+            {([['cards', 'Cards', 'grid-outline'], ['shelf', 'Shelf', 'apps-outline'], ['table', 'Table', 'list-outline']] as const).map(([val, lab, icon]) => (
               <TouchableOpacity key={val} style={[s.viewOpt, viewMode === val && s.viewOptActive]} onPress={() => saveView({ games_view: val })} accessibilityRole="button" accessibilityLabel={`${lab} view`} accessibilityState={{ selected: viewMode === val }}>
                 <Ionicons name={icon} size={20} color={viewMode === val ? DS.blue700 : DS.ink600} />
                 <Text style={[s.viewOptTxt, viewMode === val && s.viewOptTxtActive]}>{lab}</Text>
               </TouchableOpacity>
             ))}
           </View>
-          {viewMode === 'cards' ? (
+          {viewMode !== 'table' ? (
             <>
-              <Text style={s.viewTitle}>Card size</Text>
+              <Text style={s.viewTitle}>{viewMode === 'shelf' ? 'Cover size' : 'Card size'}</Text>
               <View style={s.viewRow}>
                 {([['small', 'Small'], ['medium', 'Medium'], ['large', 'Large']] as const).map(([val, lab]) => (
                   <TouchableOpacity key={val} style={[s.viewOpt, cardSize === val && s.viewOptActive]} onPress={() => saveView({ card_size: val })} accessibilityRole="button" accessibilityLabel={`${lab} cards`} accessibilityState={{ selected: cardSize === val }}>
@@ -1530,6 +1568,9 @@ const makeStyles = (DS: Palette) => StyleSheet.create({
   card:    { backgroundColor: DS.surface, borderRadius: R.lg, borderWidth: 1, borderColor: DS.line200, overflow: 'hidden', shadowColor: 'rgba(16,32,47,0.08)', shadowOpacity: 1, shadowOffset: { width: 0, height: 1 }, shadowRadius: 3, elevation: 2 },
   cardSelected: { borderColor: DS.blue600, borderWidth: 2 },
   selectCheck: { position: 'absolute', top: SP.xs, left: SP.xs, zIndex: 2, backgroundColor: 'rgba(11,26,42,0.35)', borderRadius: R.pill },
+  shelfTile:   { borderRadius: R.md, overflow: 'hidden', backgroundColor: DS.line100, borderWidth: 1, borderColor: DS.line200 },
+  shelfImg:    { aspectRatio: 0.8, justifyContent: 'center', alignItems: 'center' },
+  shelfStrip:  { position: 'absolute', left: 0, right: 0, bottom: 0, height: 5 },
   imgBox:  { aspectRatio: 1, backgroundColor: DS.line100, justifyContent: 'center', alignItems: 'center' },
   imgPlaceholder: { fontSize: 36 },
   cardBody: { padding: SP.sm },

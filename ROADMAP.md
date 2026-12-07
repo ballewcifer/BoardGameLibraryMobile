@@ -74,6 +74,15 @@ description of the desired behavior.
 - **Fold and unfold without losing your place:** the list column never remounts, an open Log Play
   or Check Out form is kept in `lib/drafts.ts`, and folding with a game open moves it to its own
   page (and back on unfolding).
+- **Game-night Dashboard on wide screens:** stats in one row, cards in two columns (three at
+  900 pt and wider).
+- **Recap explanations beside the card** on wide screens instead of a sheet over it.
+- **Shelf view** in Games (covers only, size adjustable) and **Compare collections side by side**
+  (`app/compare.tsx`: only in A / in both / only in B, three columns when wide, tabs on a phone).
+- **Forms beside the game:** in the two-pane view, Check Out, Log Play and Edit open over the list
+  on the left so the game stays visible on the right.
+- Expo SDK 58 (React Native 0.88); iOS builds on the `sdk-58` image (Xcode 27.1, needed to fill
+  the iPhone Duo screens).
 - Not tested on a device yet.
 
 ### Shipped in v2.8.5 / v2.9.x

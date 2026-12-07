@@ -13,6 +13,7 @@ import ScreenHeader from '../../components/ScreenHeader';
 import RibbonBadge from '../../components/RibbonBadge';
 import SyncWithBggModal from '../../components/SyncWithBggModal';
 import { requestQuickAction, type QuickAction } from '../../lib/quickActions';
+import { useSplit } from '../../lib/layout';
 
 const DS = {
   navy900: '#0E2A47',
@@ -42,6 +43,8 @@ const R  = { sm: 6, md: 10, lg: 14, pill: 999 };
 export default function Dashboard({ isActive = true, navigate }: { isActive?: boolean; navigate?: (i: number) => void }) {
   const DS = useTheme();
   const s  = useMemo(() => makeStyles(DS), [DS]);
+  const { width, split } = useSplit();
+  const threeCol = width >= 900;
   const { name: themeName, setTheme } = useThemeControls();
   const [stats, setStats]           = useState<Stats>({ total_games: 0, total_plays: 0, total_members: 0, checked_out: 0 });
   const [checkedOut, setCheckedOut] = useState<Loan[]>([]);
@@ -133,37 +136,33 @@ export default function Dashboard({ isActive = true, navigate }: { isActive?: bo
     router.push('/scan-barcode');
   };
 
-  return (
-    <View style={{ flex: 1, backgroundColor: DS.bg }}>
-      <ScreenHeader
-        title="🎲 Board Game Library"
-        right={<Text style={{ color: 'rgba(255,255,255,0.55)', fontSize: 12 }}>v{Constants.expoConfig?.version}</Text>}
-      />
-
-      <ScrollView
-        style={s.scroll}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); setRefreshing(false); }} />}
-      >
+  // Each card is built once, then laid out as one column on a phone or as columns side by side
+  // on a wide screen (a foldable's inner screen or a tablet: a game-night board at a glance).
+  const statsCard = (
+      <>
         {/* Stat cards */}
         <View style={s.statGrid}>
-          <TouchableOpacity style={[s.statCard, { backgroundColor: DS.card1 }]} onPress={() => navigate?.(1)} accessibilityRole="button" accessibilityLabel={`Games: ${stats.total_games}, navigate to games list`}>
+          <TouchableOpacity style={[s.statCard, split && s.statCardWide, { backgroundColor: DS.card1 }]} onPress={() => navigate?.(1)} accessibilityRole="button" accessibilityLabel={`Games: ${stats.total_games}, navigate to games list`}>
             <Text style={s.statNum}>{stats.total_games}</Text>
             <Text style={s.statLbl}>Games</Text>
           </TouchableOpacity>
-          <TouchableOpacity style={[s.statCard, { backgroundColor: DS.card2 }]} onPress={() => navigate?.(3)} accessibilityRole="button" accessibilityLabel={`Total Plays: ${stats.total_plays}, navigate to plays`}>
+          <TouchableOpacity style={[s.statCard, split && s.statCardWide, { backgroundColor: DS.card2 }]} onPress={() => navigate?.(3)} accessibilityRole="button" accessibilityLabel={`Total Plays: ${stats.total_plays}, navigate to plays`}>
             <Text style={s.statNum}>{stats.total_plays}</Text>
             <Text style={s.statLbl}>Total Plays</Text>
           </TouchableOpacity>
-          <TouchableOpacity style={[s.statCard, { backgroundColor: DS.card3 }]} onPress={() => navigate?.(2)} accessibilityRole="button" accessibilityLabel={`Friends: ${stats.total_members}, navigate to friends`}>
+          <TouchableOpacity style={[s.statCard, split && s.statCardWide, { backgroundColor: DS.card3 }]} onPress={() => navigate?.(2)} accessibilityRole="button" accessibilityLabel={`Friends: ${stats.total_members}, navigate to friends`}>
             <Text style={s.statNum}>{stats.total_members}</Text>
             <Text style={s.statLbl}>Friends</Text>
           </TouchableOpacity>
-          <TouchableOpacity style={[s.statCard, { backgroundColor: DS.card4 }]} onPress={() => navigate?.(4)} accessibilityRole="button" accessibilityLabel={`Checked Out: ${stats.checked_out}, navigate to history`}>
+          <TouchableOpacity style={[s.statCard, split && s.statCardWide, { backgroundColor: DS.card4 }]} onPress={() => navigate?.(4)} accessibilityRole="button" accessibilityLabel={`Checked Out: ${stats.checked_out}, navigate to history`}>
             <Text style={s.statNum}>{stats.checked_out}</Text>
             <Text style={s.statLbl}>Checked Out</Text>
           </TouchableOpacity>
         </View>
-
+      </>
+    );
+  const quickCard = (
+      <>
         {/* Quick actions: the everyday jobs, one tap each and reachable with one hand (made for
             small screens such as a foldable's outer display, handy on any phone). */}
         {stats.total_games > 0 && (
@@ -191,7 +190,10 @@ export default function Dashboard({ isActive = true, navigate }: { isActive?: bo
             </View>
           </View>
         )}
-
+      </>
+    );
+  const getStartedCard = (
+      <>
         {stats.total_games === 0 && (
           <View style={[s.card, s.getStartedCard]}>
             <Text style={s.getStartedTitle}>Let's build your library</Text>
@@ -202,7 +204,10 @@ export default function Dashboard({ isActive = true, navigate }: { isActive?: bo
             </TouchableOpacity>
           </View>
         )}
-
+      </>
+    );
+  const checkedOutCard = (
+      <>
         {checkedOut.length > 0 && (
           <View style={s.card}>
             <Text style={s.sectionTitle}>Currently Checked Out</Text>
@@ -218,9 +223,11 @@ export default function Dashboard({ isActive = true, navigate }: { isActive?: bo
             })}
           </View>
         )}
-
-        <View style={s.twoCol}>
-          <View style={[s.card, { flex: 1 }]}>
+      </>
+    );
+  const recentCard = (
+      <>
+          <View style={s.card}>
             <Text style={s.sectionTitle}>Recent Plays</Text>
             {recent.length === 0
               ? <Text style={s.empty}>No plays yet.</Text>
@@ -233,7 +240,10 @@ export default function Dashboard({ isActive = true, navigate }: { isActive?: bo
                 </View>
               ))}
           </View>
-          <View style={{ flex: 1, gap: SP.sm }}>
+      </>
+    );
+  const mostPlayedCard = (
+      <>
             <View style={s.card}>
               <Text style={s.sectionTitle}>Most Played</Text>
               {topGames.length === 0
@@ -246,6 +256,10 @@ export default function Dashboard({ isActive = true, navigate }: { isActive?: bo
                   </View>
                 ))}
             </View>
+      </>
+    );
+  const topWinnersCard = (
+      <>
             <View style={s.card}>
               <Text style={s.sectionTitle}>Top Winners</Text>
               {topWins.length === 0
@@ -260,9 +274,10 @@ export default function Dashboard({ isActive = true, navigate }: { isActive?: bo
                   </View>
                 ))}
             </View>
-          </View>
-        </View>
-
+      </>
+    );
+  const backupCard = (
+      <>
         {/* Backup */}
         <View style={s.card}>
           <Text style={s.sectionTitle}>Backup & Restore</Text>
@@ -289,7 +304,10 @@ export default function Dashboard({ isActive = true, navigate }: { isActive?: bo
             All data is stored locally on this device. No analytics or tracking. BGG username is sent to BoardGameGeek only when you sync.
           </Text>
         </View>
-
+      </>
+    );
+  const themeCard = (
+      <>
         {/* Colour theme */}
         <View style={s.card}>
           <Text style={s.sectionTitle}>Colour Theme</Text>
@@ -300,6 +318,53 @@ export default function Dashboard({ isActive = true, navigate }: { isActive?: bo
             <Ionicons name="chevron-down" size={18} color={DS.ink500} />
           </TouchableOpacity>
         </View>
+      </>
+    );
+
+  return (
+    <View style={{ flex: 1, backgroundColor: DS.bg }}>
+      <ScreenHeader
+        title="🎲 Board Game Library"
+        right={<Text style={{ color: 'rgba(255,255,255,0.55)', fontSize: 12 }}>v{Constants.expoConfig?.version}</Text>}
+      />
+
+      <ScrollView
+        style={s.scroll}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); setRefreshing(false); }} />}
+      >
+        {statsCard}
+        {!split ? (
+          <>
+            {quickCard}
+            {getStartedCard}
+            {checkedOutCard}
+            {recentCard}
+            {mostPlayedCard}
+            {topWinnersCard}
+            {backupCard}
+            {themeCard}
+          </>
+        ) : threeCol ? (
+          <>
+            <View style={s.cols}>
+              <View style={s.col}>{quickCard}{getStartedCard}{checkedOutCard}</View>
+              <View style={s.col}>{recentCard}</View>
+              <View style={s.col}>{topWinnersCard}{mostPlayedCard}</View>
+            </View>
+            <View style={s.cols}>
+              <View style={s.col}>{backupCard}</View>
+              <View style={s.col}>{themeCard}</View>
+            </View>
+          </>
+        ) : (
+          <>
+            <View style={s.cols}>
+              <View style={s.col}>{quickCard}{getStartedCard}{checkedOutCard}{recentCard}</View>
+              <View style={s.col}>{topWinnersCard}{mostPlayedCard}{themeCard}</View>
+            </View>
+            {backupCard}
+          </>
+        )}
       </ScrollView>
 
       <Modal visible={themePickerOpen} transparent animationType="slide" onRequestClose={() => setThemePickerOpen(false)} accessibilityViewIsModal={true}>
@@ -369,6 +434,7 @@ const makeStyles = (DS: Palette) => StyleSheet.create({
   scroll:       { flex: 1, backgroundColor: DS.bg },
   statGrid:     { flexDirection: 'row', flexWrap: 'wrap', gap: SP.sm, padding: SP.lg },
   statCard:     { flex: 1, minWidth: '45%', borderRadius: R.md, padding: SP.lg, alignItems: 'center' },
+  statCardWide: { minWidth: '22%' },
   statNum:      { color: DS.surface, fontSize: 28, fontWeight: '700' },
   statLbl:      { color: 'rgba(255,255,255,0.85)', fontSize: 12, marginTop: SP.xs },
   card:         { backgroundColor: DS.surface, borderRadius: R.lg, padding: SP.lg, margin: SP.sm, marginTop: 0, borderWidth: 1, borderColor: DS.line200, shadowColor: 'rgba(16,32,47,0.08)', shadowOffset: { width: 0, height: 1 }, shadowOpacity: 1, shadowRadius: 3, elevation: 2 },
@@ -376,7 +442,8 @@ const makeStyles = (DS: Palette) => StyleSheet.create({
   quickGrid:    { flexDirection: 'row', flexWrap: 'wrap', gap: SP.sm },
   quickBtn:     { flexGrow: 1, flexBasis: '30%', minHeight: 64, borderRadius: R.md, borderWidth: 1, borderColor: DS.line200, backgroundColor: DS.blue050, alignItems: 'center', justifyContent: 'center', gap: 4, paddingHorizontal: SP.xs },
   quickTxt:     { fontSize: 13, fontWeight: '600', color: DS.ink900 },
-  twoCol:       { flexDirection: 'column' },
+  cols:         { flexDirection: 'row', alignItems: 'flex-start', paddingHorizontal: SP.xs },
+  col:          { flex: 1, minWidth: 0 },
   row:          { paddingVertical: SP.sm, borderBottomWidth: 1, borderBottomColor: DS.line100, borderRadius: R.sm, paddingHorizontal: SP.sm, marginBottom: SP.xs },
   rowTitle:     { fontSize: 14, fontWeight: '600', color: DS.ink900 },
   rowSub:       { fontSize: 12, color: DS.ink600, marginTop: 2 },
