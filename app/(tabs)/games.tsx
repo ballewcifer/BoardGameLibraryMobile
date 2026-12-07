@@ -218,7 +218,7 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
   const [addResults, setAddResults]     = useState<bgg.SearchResult[]>([]);
   const [addSelected, setAddSelected]   = useState<bgg.SearchResult | null>(null);
   const [addDetails, setAddDetails]     = useState<bgg.GameDetails | null>(null);
-  const [addStatus, setAddStatus]       = useState<bgg.BggStatus>('own');
+  const [addStatus, setAddStatus]       = useState<bgg.BggStatus | null>(null);
   const [addSaving, setAddSaving]       = useState(false);
 
   // Settings (behind ⋯)
@@ -355,7 +355,7 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
         designers: addDetails.designers?.join(', '), publishers: addDetails.publishers?.join(', '),
         is_cooperative: bgg.deriveCooperative(addDetails.mechanics),
         base_game_id: addDetails.base_game_id, base_game_name: addDetails.base_game_name,
-        own: addStatus === 'own' ? 1 : 0, bgg_status: addStatus,
+        own: db.ownFlagFor(addDetails.bgg_id, addStatus), bgg_status: addStatus,
         is_expansion: addDetails.is_expansion ? 1 : 0,
       });
       load();

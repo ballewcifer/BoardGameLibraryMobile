@@ -41,7 +41,7 @@ export default function AddGame() {
   const [loading, setLoading] = useState(false);
   const [selected, setSelected] = useState<SearchResult | null>(null);
   const [details, setDetails]   = useState<GameDetails | null>(null);
-  const [status, setStatus]     = useState<BggStatus>('own');
+  const [status, setStatus]     = useState<BggStatus | null>(null);
   const [saving, setSaving]     = useState(false);
 
   // The barcode-scan search retries several variants and can take a while
@@ -125,7 +125,7 @@ export default function AddGame() {
         is_cooperative: deriveCooperative(details.mechanics),
         base_game_id: details.base_game_id, base_game_name: details.base_game_name,
         is_expansion: details.is_expansion ? 1 : 0,
-        own: status === 'own' ? 1 : 0,
+        own: db.ownFlagFor(details.bgg_id, status),
         bgg_status: status,
       });
       Alert.alert('Added!', `"${details.name}" added to your library.`, [

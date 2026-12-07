@@ -131,7 +131,7 @@ export default function GameDetailView({ bggId, embedded = false, onOpenGame, on
   const [editUnplayed, setEditUnplayed] = useState(false);
   const [editHasPlays, setEditHasPlays] = useState(false);
   const [editCoop, setEditCoop]       = useState<0 | 1 | null>(null);
-  const [editStatus, setEditStatus]   = useState<string>('own');
+  const [editStatus, setEditStatus]   = useState<string | null>('own');
   const [expansions, setExpansions]   = useState<Game[]>([]);
   const [gamePlays, setGamePlays]     = useState<{ id: number; played_at: string; winner?: string | null }[]>([]);
 
@@ -242,7 +242,7 @@ export default function GameDetailView({ bggId, embedded = false, onOpenGame, on
     setEditUnplayed(!!game.is_unplayed);
     setEditHasPlays(db.listPlays(bggId).length > 0);
     setEditCoop(game.is_cooperative === 1 ? 1 : game.is_cooperative === 0 ? 0 : null);
-    setEditStatus(game.bgg_status ?? 'own');
+    setEditStatus(game.bgg_status ?? (game.own === 1 ? 'own' : null));
     setEditOpen(true);
   };
 
@@ -598,6 +598,15 @@ export default function GameDetailView({ bggId, embedded = false, onOpenGame, on
             </View>
             <Text style={s.label}>Collection</Text>
             <View style={s.coopRow}>
+              <TouchableOpacity
+                style={[s.coopChip, { backgroundColor: DS.line100, borderColor: editStatus === null ? DS.ink600 : 'transparent' }]}
+                onPress={() => setEditStatus(null)}
+                accessibilityRole="button"
+                accessibilityState={{ selected: editStatus === null }}
+                accessibilityLabel="No status"
+              >
+                <Text style={[s.coopChipTxt, { color: DS.ink600 }, editStatus === null && s.coopChipTxtActive]}>No status</Text>
+              </TouchableOpacity>
               {/* Every status gets its own color here too, matching the
                   read-only badges and the add-game StatusPicker. */}
               {(['own', ...STATUS_FLAGS.filter(f => f !== 'own')] as const).map(val => {

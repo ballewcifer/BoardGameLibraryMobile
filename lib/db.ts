@@ -245,6 +245,14 @@ export function listGames(search = '', ownedOnly = true, status?: string | strin
   return db.getAllSync<Game>(`SELECT * FROM games WHERE ${where} ORDER BY ${NAME_SORT_KEY}`, params);
 }
 
+/** The `own` flag to save when adding a game with the chosen status. With no status chosen, a
+ * game that's already in the library keeps its ownership (re-adding never un-owns it); a new
+ * one is simply not marked as owned. */
+export function ownFlagFor(bggId: number, status: string | null): number {
+  if (status) return status === 'own' ? 1 : 0;
+  return getGame(bggId)?.own ?? 0;
+}
+
 export function getGame(bggId: number): Game | null {
   return getDb().getFirstSync<Game>('SELECT * FROM games WHERE bgg_id = ?', [bggId]);
 }

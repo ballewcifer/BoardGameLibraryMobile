@@ -59,7 +59,7 @@ export default function AddGameManual() {
   const [bestPlayers, setBestPlayers]   = useState('');
   const [coop, setCoop]                 = useState<'unset' | 'coop' | 'competitive'>('unset');
   const [isExpansion, setIsExpansion]   = useState(false);
-  const [status, setStatus]             = useState<BggStatus>('own');
+  const [status, setStatus]             = useState<BggStatus | null>(null);
   const [saving, setSaving]             = useState(false);
 
   const save = () => {
