@@ -1,4 +1,4 @@
-import { useCallback, useState, memo, useEffect, useMemo } from 'react';
+import { useCallback, useState, memo, useEffect, useMemo, useRef, type ComponentRef } from 'react';
 import {
   View, Text, TextInput, FlatList, TouchableOpacity, StyleSheet,
   Image, RefreshControl, Modal, Pressable, Alert, ActivityIndicator, ScrollView,
@@ -13,6 +13,9 @@ import { exportBackup, importBackup, summarizeImport } from '../../lib/backup';
 import type { Game, Loan } from '../../lib/types';
 import { useTheme, type Palette } from '../../lib/theme';
 import { registerBackHandler } from '../../lib/backStack';
+import { useSplit, useFoldHandoff } from '../../lib/layout';
+import { onQuickAction } from '../../lib/quickActions';
+import GameDetailView from '../../components/GameDetailView';
 import StatusPicker from '../../components/StatusPicker';
 import SyncWithBggModal from '../../components/SyncWithBggModal';
 
@@ -133,7 +136,14 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
   // large phone), a fixed 2-column grid stretches each card wide enough that
   // the thumbnail visibly upscales and looks blocky. Add columns as the
   // screen widens instead, keeping each card close to its natural size.
-  const { width: winWidth, height: winHeight } = useWindowDimensions();
+  const { height: winHeight } = useWindowDimensions();
+  // On a wide screen the list takes the left side and the open game the right; the grid
+  // sizes itself to the list's width, not the whole window.
+  const { split, listWidth: winWidth, paneWidth } = useSplit();
+  const [openId, setOpenId] = useState<number | null>(null);
+  const openGame = (id: number) => (split ? setOpenId(id) : router.push(`/game/${id}`));
+  useFoldHandoff(split, openId, isActive);
+  const searchRef = useRef<ComponentRef<typeof TextInput>>(null);
   // Layout the user picked (View button in the header), remembered across launches.
   const [viewMode, setViewMode] = useState<'cards' | 'table'>('cards');
   const [cardSize, setCardSize] = useState<'small' | 'medium' | 'large'>('medium');
@@ -519,6 +529,24 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
     return registerBackHandler(() => { exitSelectMode(); return true; });
   }, [isActive, selectMode]);
 
+  // Two-pane view: Android Back closes the open game before leaving the tab.
+  useEffect(() => {
+    if (!isActive || !split || openId == null) return;
+    return registerBackHandler(() => { setOpenId(null); return true; });
+  }, [isActive, split, openId]);
+
+  // Dashboard quick actions that land here.
+  useEffect(() => onQuickAction(a => {
+    if (a !== 'checkOut' && a !== 'checkIn' && a !== 'findGame') return false;
+    exitSelectMode();
+    setFilter(a === 'checkOut' ? 'available' : a === 'checkIn' ? 'out' : 'all');
+    if (a === 'findGame') {
+      setSearch(''); load('');
+      setTimeout(() => searchRef.current?.focus(), 350);   // after the page has slid into view
+    }
+    return true;
+  }), [load]);   // eslint-disable-line react-hooks/exhaustive-deps
+
   const selectedCount = Object.keys(selectedIds).length;
 
   // "Unplayed" is opt-in: the user picks which owned games they haven't played.
@@ -635,7 +663,10 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
   };
 
   return (
-    <View style={s.container}>
+    <View style={[s.container, s.splitRow]}>
+      {/* Left: the list. This column stays in the same place whether or not the right pane is
+          shown, so unfolding or folding the phone never resets search, filters or scrolling. */}
+      <View style={[s.listCol, split && { width: winWidth, flex: 0 }]}>
       {/* Header */}
       <View style={s.header}>
         <Text style={s.headerTitle}>Games</Text>
@@ -656,6 +687,7 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
       <View style={s.searchBar}>
         <Ionicons name="search" size={16} color={DS.ink500} style={{ marginRight: SP.sm - 2 }} />
         <TextInput
+          ref={searchRef}
           style={[s.searchInput, totalGames === 0 && s.searchInputDisabled]}
           placeholder={totalGames === 0 ? 'Add a game to search' : 'Search games…'}
           placeholderTextColor={DS.ink500}
@@ -772,7 +804,7 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
             <Text style={[s.tHeadTxt, s.tColNum]}>Plays</Text>
             <Text style={[s.tHeadTxt, s.tColStatus]}>Status</Text>
           </View>
-        ) : null}
+        ) : undefined}
         keyExtractor={g => String(g.bgg_id)}
         initialNumToRender={10}
         maxToRenderPerBatch={8}
@@ -812,8 +844,8 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
               : null;
             return (
               <TouchableOpacity
-                style={[s.tRow, isSelected && s.cardSelected]}
-                onPress={() => selectMode ? toggleSelected(g.bgg_id) : router.push(`/game/${g.bgg_id}`)}
+                style={[s.tRow, (isSelected || (split && !selectMode && openId === g.bgg_id)) && s.cardSelected]}
+                onPress={() => selectMode ? toggleSelected(g.bgg_id) : openGame(g.bgg_id)}
                 onLongPress={() => selectMode ? toggleSelected(g.bgg_id) : enterSelectMode(g.bgg_id)}
                 accessibilityRole="button"
                 accessibilityLabel={a11yLabel}
@@ -843,8 +875,8 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
           }
           return (
             <TouchableOpacity
-              style={[s.card, { width: cardWidth }, isSelected && s.cardSelected]}
-              onPress={() => selectMode ? toggleSelected(g.bgg_id) : router.push(`/game/${g.bgg_id}`)}
+              style={[s.card, { width: cardWidth }, (isSelected || (split && !selectMode && openId === g.bgg_id)) && s.cardSelected]}
+              onPress={() => selectMode ? toggleSelected(g.bgg_id) : openGame(g.bgg_id)}
               onLongPress={() => selectMode ? toggleSelected(g.bgg_id) : enterSelectMode(g.bgg_id)}
               accessibilityRole="button"
               accessibilityLabel={selectMode
@@ -932,6 +964,22 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
               <Text style={s.bulkBarCancelTxt}>Cancel</Text>
             </TouchableOpacity>
           </View>
+        </View>
+      ) : null}
+      </View>
+
+      {/* Right: the open game, on wide screens only */}
+      {split ? (
+        <View style={[s.pane, { width: paneWidth }]}>
+          {openId != null ? (
+            <GameDetailView key={openId} bggId={openId} embedded onOpenGame={setOpenId}
+              onChanged={() => load()} onRemoved={() => { setOpenId(null); load(); }} />
+          ) : (
+            <View style={s.paneEmpty}>
+              <Ionicons name="dice-outline" size={40} color={DS.ink500} />
+              <Text style={s.paneEmptyTxt}>Pick a game to see its details here.</Text>
+            </View>
+          )}
         </View>
       ) : null}
 
@@ -1059,7 +1107,7 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
                 ListEmptyComponent={
                   !addSearching && addQuery.length > 0
                     ? <Text style={s.emptyTxt}>No results — try a different title.</Text>
-                    : null
+                    : undefined
                 }
                 renderItem={({ item: r }) => (
                   <TouchableOpacity style={s.resultRow} onPress={() => selectResult(r)} accessibilityRole="button" accessibilityLabel={r.year ? `${r.name}, ${r.year}` : r.name}>
@@ -1181,7 +1229,7 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
                     openLoans[rndResult.bgg_id] ? 'checked out' : null,
                   ].filter(Boolean).join(' · ')}
                 </Text>
-                <TouchableOpacity style={s.rndOpenBtn} onPress={() => { const id = (rndResult as Game).bgg_id; setRandomOpen(false); router.push(`/game/${id}`); }}>
+                <TouchableOpacity style={s.rndOpenBtn} onPress={() => { const id = (rndResult as Game).bgg_id; setRandomOpen(false); openGame(id); }}>
                   <Text style={s.rndOpenBtnTxt}>Open</Text>
                 </TouchableOpacity>
               </View>
@@ -1411,6 +1459,11 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
 
 const makeStyles = (DS: Palette) => StyleSheet.create({
   container:  { flex: 1, backgroundColor: DS.bg },
+  splitRow:   { flexDirection: 'row' },
+  listCol:    { flex: 1 },
+  pane:       { borderLeftWidth: 1, borderLeftColor: DS.line200, backgroundColor: DS.bg },
+  paneEmpty:  { flex: 1, alignItems: 'center', justifyContent: 'center', gap: SP.md, padding: SP.xxl },
+  paneEmptyTxt: { fontSize: 15, color: DS.ink500, textAlign: 'center' },
 
   // Header
   header:      { backgroundColor: DS.hdr, borderBottomWidth: 4, borderBottomColor: DS.stripe, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: SP.lg, paddingVertical: SP.md },

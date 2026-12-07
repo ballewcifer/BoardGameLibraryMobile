@@ -8,6 +8,10 @@ import ScreenHeader from '../../components/ScreenHeader';
 import FirstVisitHint from '../../components/FirstVisitHint';
 import FriendFormModal from '../../components/FriendFormModal';
 import { formatDateUS } from '../../lib/format';
+import { router } from 'expo-router';
+import FriendDetailView from '../../components/FriendDetailView';
+import { useSplit } from '../../lib/layout';
+import { registerBackHandler } from '../../lib/backStack';
 
 const DS = {
   navy900: '#0E2A47',
@@ -42,8 +46,17 @@ export default function Members({ isActive = true }: { isActive?: boolean }) {
   const [editing, setEditing]       = useState<User | null>(null);
   const [refreshing, setRefreshing] = useState(false);
 
-  const load = useCallback(() => setUsers(db.listUsers()), []);
+  // Wide screens: the list on the left, the picked friend's plays and loans on the right.
+  const { split, listWidth, paneWidth } = useSplit();
+  const [openId, setOpenId]   = useState<number | null>(null);
+  const [version, setVersion] = useState(0);
+  const load = useCallback(() => { setUsers(db.listUsers()); setVersion(v => v + 1); }, []);
   useEffect(() => { if (isActive) load(); }, [isActive]);
+  useEffect(() => {
+    if (!isActive || !split || openId == null) return;
+    return registerBackHandler(() => { setOpenId(null); return true; });
+  }, [isActive, split, openId]);
+  const openFriend = users.find(u => u.id === openId) ?? null;
 
   const openAdd  = () => { setEditing(null); setModalOpen(true); };
   const openEdit = (u: User) => { setEditing(u); setModalOpen(true); };
@@ -51,12 +64,13 @@ export default function Members({ isActive = true }: { isActive?: boolean }) {
   const remove = (u: User) => {
     Alert.alert('Remove friend?', `Remove ${u.first_name} ${u.last_name}? Their checkout history will also be deleted.`, [
       { text: 'Cancel', style: 'cancel' },
-      { text: 'Remove', style: 'destructive', onPress: () => { db.deleteUser(u.id); load(); } },
+      { text: 'Remove', style: 'destructive', onPress: () => { db.deleteUser(u.id); if (openId === u.id) setOpenId(null); load(); } },
     ]);
   };
 
   return (
-    <View style={s.container}>
+    <View style={[s.container, s.splitRow]}>
+      <View style={[s.listCol, split && { width: listWidth, flex: 0 }]}>
       <FirstVisitHint
         id="friends"
         active={isActive}
@@ -80,12 +94,12 @@ export default function Members({ isActive = true }: { isActive?: boolean }) {
         ItemSeparatorComponent={() => <View style={{ height: SP.sm }} />}
         ListEmptyComponent={<Text style={s.empty}>No friends yet. Add one to enable check-outs.</Text>}
         renderItem={({ item: u }) => (
-          <View style={s.card}>
+          <View style={[s.card, split && openId === u.id && s.cardOpen]}>
             <View style={s.avatar}>
               <Text style={s.avatarTxt} accessible={false}>{u.first_name[0]}{u.last_name[0]}</Text>
             </View>
-            <TouchableOpacity style={s.info} onPress={() => openEdit(u)} accessibilityRole="button"
-              accessibilityLabel={`Edit ${u.first_name} ${u.last_name}`}>
+            <TouchableOpacity style={s.info} onPress={() => (split ? setOpenId(u.id) : openEdit(u))} accessibilityRole="button"
+              accessibilityLabel={split ? `Show ${u.first_name} ${u.last_name}'s plays and loans` : `Edit ${u.first_name} ${u.last_name}`}>
               <Text style={s.name}>{u.first_name} {u.last_name}</Text>
               {u.bgg_username ? <Text style={s.since}>BGG: {u.bgg_username}</Text> : null}
               <Text style={s.since}>Friend since {formatDateUS(u.created_at)}</Text>
@@ -96,6 +110,21 @@ export default function Members({ isActive = true }: { isActive?: boolean }) {
           </View>
         )}
       />
+      </View>
+
+      {split ? (
+        <View style={[s.pane, { width: paneWidth }]}>
+          {openFriend ? (
+            <FriendDetailView key={openFriend.id} friend={openFriend} version={version}
+              onEdit={() => openEdit(openFriend)} onOpenGame={id => router.push(`/game/${id}`)} />
+          ) : (
+            <View style={s.paneEmpty}>
+              <Ionicons name="people-outline" size={40} color={DS.ink500} />
+              <Text style={s.paneEmptyTxt}>Pick a friend to see their plays and what they've borrowed.</Text>
+            </View>
+          )}
+        </View>
+      ) : null}
 
       <FriendFormModal
         visible={modalOpen}
@@ -110,6 +139,12 @@ export default function Members({ isActive = true }: { isActive?: boolean }) {
 
 const makeStyles = (DS: Palette) => StyleSheet.create({
   container:    { flex: 1, backgroundColor: DS.bg },
+  splitRow:     { flexDirection: 'row' },
+  listCol:      { flex: 1 },
+  pane:         { borderLeftWidth: 1, borderLeftColor: DS.line200, backgroundColor: DS.bg },
+  paneEmpty:    { flex: 1, alignItems: 'center', justifyContent: 'center', gap: SP.md, padding: SP.xxl },
+  paneEmptyTxt: { fontSize: 15, color: DS.ink500, textAlign: 'center' },
+  cardOpen:     { borderColor: DS.blue600, borderWidth: 2 },
   card:         { backgroundColor: DS.surface, borderRadius: R.lg, padding: SP.lg, flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: DS.line200, shadowColor: 'rgba(16,32,47,0.08)', shadowOpacity: 1, shadowOffset: { width: 0, height: 1 }, shadowRadius: 3, elevation: 2 },
   avatar:       { width: 44, height: 44, borderRadius: 22, backgroundColor: DS.navy900, alignItems: 'center', justifyContent: 'center', marginRight: SP.md },
   avatarTxt:    { color: '#fff', fontWeight: '700', fontSize: 15 },

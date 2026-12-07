@@ -3,13 +3,13 @@
   "build": {
     "preview": {
       "android": { "buildType": "apk" },
-      "ios": { "simulator": false },
+      "ios": { "simulator": false, "image": "sdk-58" },
       "env": { "SENTRY_DISABLE_AUTO_UPLOAD": "true" }
     },
     "production": {
       "distribution": "store",
       "android": { "buildType": "app-bundle" },
-      "ios": { "simulator": false },
+      "ios": { "simulator": false, "image": "sdk-58" },
       "env": { "SENTRY_DISABLE_AUTO_UPLOAD": "true" }
     }
   },

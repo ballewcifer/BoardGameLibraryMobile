@@ -12,6 +12,7 @@ import { formatDateUS } from '../../lib/format';
 import ScreenHeader from '../../components/ScreenHeader';
 import RibbonBadge from '../../components/RibbonBadge';
 import SyncWithBggModal from '../../components/SyncWithBggModal';
+import { requestQuickAction, type QuickAction } from '../../lib/quickActions';
 
 const DS = {
   navy900: '#0E2A47',
@@ -162,6 +163,34 @@ export default function Dashboard({ isActive = true, navigate }: { isActive?: bo
             <Text style={s.statLbl}>Checked Out</Text>
           </TouchableOpacity>
         </View>
+
+        {/* Quick actions: the everyday jobs, one tap each and reachable with one hand (made for
+            small screens such as a foldable's outer display, handy on any phone). */}
+        {stats.total_games > 0 && (
+          <View style={s.card}>
+            <Text style={s.sectionTitle}>Quick actions</Text>
+            <View style={s.quickGrid}>
+              {([
+                ['logPlay',  'Log a play',   'trophy-outline',           3],
+                ['checkOut', 'Check out',    'arrow-forward-circle-outline', 1],
+                ...(stats.checked_out > 0 ? [['checkIn', 'Check in', 'return-down-back-outline', 1]] : []),
+                ['findGame', 'Do I own it?', 'search-outline',           1],
+                ['scan',     'Scan a box',   'barcode-outline',          -1],
+              ] as [QuickAction | 'scan', string, any, number][]).map(([key, label, icon, tab]) => (
+                <TouchableOpacity key={key} style={s.quickBtn}
+                  onPress={() => {
+                    if (key === 'scan') { router.push('/scan-barcode'); return; }
+                    navigate?.(tab);
+                    requestQuickAction(key);
+                  }}
+                  accessibilityRole="button" accessibilityLabel={label}>
+                  <Ionicons name={icon} size={22} color={DS.blue600} />
+                  <Text style={s.quickTxt} numberOfLines={1}>{label}</Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+          </View>
+        )}
 
         {stats.total_games === 0 && (
           <View style={[s.card, s.getStartedCard]}>
@@ -344,6 +373,9 @@ const makeStyles = (DS: Palette) => StyleSheet.create({
   statLbl:      { color: 'rgba(255,255,255,0.85)', fontSize: 12, marginTop: SP.xs },
   card:         { backgroundColor: DS.surface, borderRadius: R.lg, padding: SP.lg, margin: SP.sm, marginTop: 0, borderWidth: 1, borderColor: DS.line200, shadowColor: 'rgba(16,32,47,0.08)', shadowOffset: { width: 0, height: 1 }, shadowOpacity: 1, shadowRadius: 3, elevation: 2 },
   sectionTitle: { fontSize: 17, fontWeight: '700', color: DS.navy900, marginBottom: SP.sm },
+  quickGrid:    { flexDirection: 'row', flexWrap: 'wrap', gap: SP.sm },
+  quickBtn:     { flexGrow: 1, flexBasis: '30%', minHeight: 64, borderRadius: R.md, borderWidth: 1, borderColor: DS.line200, backgroundColor: DS.blue050, alignItems: 'center', justifyContent: 'center', gap: 4, paddingHorizontal: SP.xs },
+  quickTxt:     { fontSize: 13, fontWeight: '600', color: DS.ink900 },
   twoCol:       { flexDirection: 'column' },
   row:          { paddingVertical: SP.sm, borderBottomWidth: 1, borderBottomColor: DS.line100, borderRadius: R.sm, paddingHorizontal: SP.sm, marginBottom: SP.xs },
   rowTitle:     { fontSize: 14, fontWeight: '600', color: DS.ink900 },

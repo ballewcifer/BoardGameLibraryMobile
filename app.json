@@ -29,7 +29,8 @@
         {
           "photosPermission": "Board Game Library uses your photo library to let you set a custom cover image for a game."
         }
-      ]
+      ],
+      "expo-status-bar"
     ],
     "ios": {
       "supportsTablet": true,

@@ -63,6 +63,19 @@ description of the desired behavior.
 - **New gold / silver / bronze medal icon** for 1st-3rd place (`components/RibbonBadge.tsx`),
   replacing the navy/red/green rosette on the Leaderboard, Dashboard, and Stats.
 
+### Built, not released yet (foldables and wide screens)
+
+- **Two panes on wide screens** (600 pt and wider: iPad, a foldable's inner screen): Games,
+  Play Log and Friends show the list on the left and the picked game or friend on the right.
+  `lib/layout.ts` (`useSplit`), `components/GameDetailView.tsx` (the game page, also used by
+  `app/game/[id].tsx`), `components/FriendDetailView.tsx`.
+- **Quick actions on the Dashboard:** Log a play, Check out, Check in, Do I own it?, Scan a box
+  (`lib/quickActions.ts`).
+- **Fold and unfold without losing your place:** the list column never remounts, an open Log Play
+  or Check Out form is kept in `lib/drafts.ts`, and folding with a game open moves it to its own
+  page (and back on unfolding).
+- Not tested on a device yet.
+
 ### Shipped in v2.8.5 / v2.9.x
 
 - **Fixes (v2.9.2):** the game page reloads after logging a play; the recap screen's buttons clear the

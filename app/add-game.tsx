@@ -189,7 +189,7 @@ export default function AddGame() {
               <Text style={s.empty}>
                 {searched ? `No BGG matches for "${searched}". Try fewer words or just the game's title.` : 'Search BGG to add a game to your library.'}
               </Text>
-            ) : null}
+            ) : undefined}
           />
         </>
       ) : (

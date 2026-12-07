@@ -1,5 +1,5 @@
 /** RecapModal: pick a month or year, preview the recap card, and share it as a picture. */
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { View, Text, TouchableOpacity, Modal, ScrollView, FlatList, Pressable, StyleSheet, Alert, ActivityIndicator } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -18,7 +18,7 @@ export default function RecapModal({ visible, onClose, plays, games }: Props) {
   const DS = useTheme();
   const s  = useMemo(() => makeStyles(DS), [DS]);
   const insets = useSafeAreaInsets();   // the modal draws under the system bars, so pad clear of them
-  const shotRef = useRef<View>(null);
+  const shotRef = useRef<ComponentRef<typeof View>>(null);
   const [period, setPeriod] = useState<RecapPeriod>(() => defaultRecapPeriod(plays));
   const [ready, setReady]   = useState(false);
   const [busy, setBusy]     = useState(false);

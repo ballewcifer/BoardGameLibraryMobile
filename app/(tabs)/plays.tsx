@@ -1,4 +1,4 @@
-import { useCallback, useState, useEffect, useMemo } from 'react';
+import { useCallback, useState, useEffect, useMemo, useRef } from 'react';
 import { useTheme, type Palette } from '../../lib/theme';
 import { View, Text, FlatList, TouchableOpacity, StyleSheet, Alert, Modal, TextInput, Pressable, RefreshControl, ScrollView, ActivityIndicator, KeyboardAvoidingView, Platform } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -19,6 +19,9 @@ import {
 } from '../../lib/playStats';
 import { registerBackHandler } from '../../lib/backStack';
 import RecapModal from '../../components/RecapModal';
+import GameDetailView from '../../components/GameDetailView';
+import { useSplit, useFoldHandoff } from '../../lib/layout';
+import { onQuickAction } from '../../lib/quickActions';
 
 const PERIODS: { key: Period; label: string }[] = [
   { key: 'all',  label: 'All time' },
@@ -96,6 +99,15 @@ export default function Plays({ isActive = true }: { isActive?: boolean }) {
   }, []);
   useFocusEffect(useCallback(() => { if (isActive) load(); }, [isActive, load]));
 
+  // Wide screens: tap a play to open its game on the right.
+  const { split, listWidth, paneWidth } = useSplit();
+  const [openId, setOpenId] = useState<number | null>(null);
+  useFoldHandoff(split, openId, isActive);
+  useEffect(() => {
+    if (!isActive || !split || openId == null) return;
+    return registerBackHandler(() => { setOpenId(null); return true; });
+  }, [isActive, split, openId]);
+
   const openLog = (p?: Play) => {
     if (p) {
       setEditingPlay(p);
@@ -115,6 +127,16 @@ export default function Plays({ isActive = true }: { isActive?: boolean }) {
     }
     setModalOpen(true);
   };
+
+  // Dashboard quick action "Log a play".
+  const openLogRef = useRef(openLog);
+  openLogRef.current = openLog;
+  useEffect(() => onQuickAction(a => {
+    if (a !== 'logPlay') return false;
+    setView('log');
+    setTimeout(() => openLogRef.current(), 300);   // after the page has slid into view
+    return true;
+  }), []);
 
   const savePlay = () => {
     if (!selGame) { Alert.alert('Select a game'); return; }
@@ -250,7 +272,9 @@ export default function Plays({ isActive = true }: { isActive?: boolean }) {
   };
 
   return (
-    <View style={s.container}>
+    <View style={[s.container, s.splitRow]}>
+      {/* The list column stays put whether or not the right pane shows (see games.tsx). */}
+      <View style={[s.listCol, split && { width: listWidth, flex: 0 }]}>
       <ScreenHeader
         title="Play Log"
         right={
@@ -474,8 +498,15 @@ export default function Plays({ isActive = true }: { isActive?: boolean }) {
             contentContainerStyle={{ padding: SP.md, backgroundColor: DS.bg }}
             ItemSeparatorComponent={() => <View style={{ height: SP.sm }} />}
             ListEmptyComponent={<Text style={s.empty}>{filterGame ? 'No plays of this game yet.' : 'No plays logged yet.'}</Text>}
-            renderItem={({ item: p }) => (
-              <View style={s.card}>
+            renderItem={({ item: p }) => {
+              // On a wide screen the whole card opens the game on the right.
+              const Wrap: any = split ? TouchableOpacity : View;
+              const wrapProps = split ? {
+                onPress: () => setOpenId(p.game_id), accessibilityRole: 'button',
+                accessibilityLabel: `${p.game_name}, ${formatDateUS(p.played_at)}. Show the game`,
+              } : {};
+              return (
+              <Wrap style={[s.card, split && openId === p.game_id && s.cardOpen]} {...wrapProps}>
                 <View style={s.cardTop}>
                   <Text style={s.gameName} numberOfLines={1}>{p.game_name}</Text>
                   <View style={s.cardActions}>
@@ -493,11 +524,27 @@ export default function Plays({ isActive = true }: { isActive?: boolean }) {
                 {p.duration_minutes ? <Text style={s.detail}>⏱ {p.duration_minutes} min</Text>  : null}
                 {p.scores           ? <Text style={s.detail}>📊 {p.scores}</Text>               : null}
                 {p.notes            ? <Text style={s.detail}>📝 {p.notes}</Text>                : null}
-              </View>
-            )}
+              </Wrap>
+              );
+            }}
           />
         </>
       )}
+      </View>
+
+      {split ? (
+        <View style={[s.pane, { width: paneWidth }]}>
+          {openId != null ? (
+            <GameDetailView key={openId} bggId={openId} embedded onOpenGame={setOpenId}
+              onChanged={load} onRemoved={() => { setOpenId(null); load(); }} />
+          ) : (
+            <View style={s.paneEmpty}>
+              <Ionicons name="trophy-outline" size={40} color={DS.ink500} />
+              <Text style={s.paneEmptyTxt}>Tap a play to see its game here.</Text>
+            </View>
+          )}
+        </View>
+      ) : null}
 
       {/* ── Look-up-a-game sheet ─────────────────────────────────────────── */}
       <Modal visible={filterOpen} transparent animationType="slide" onRequestClose={closeFilter} accessibilityViewIsModal={true}>
@@ -600,7 +647,7 @@ export default function Plays({ isActive = true }: { isActive?: boolean }) {
                 keyExtractor={g => String(g.bgg_id)}
                 keyboardShouldPersistTaps="handled"
                 style={{ maxHeight: 240, flexShrink: 1 }}
-                ListEmptyComponent={gameSearch ? <Text style={s.pickerHint}>Not in library — tap BGG to search</Text> : null}
+                ListEmptyComponent={gameSearch ? <Text style={s.pickerHint}>Not in library — tap BGG to search</Text> : undefined}
                 renderItem={({ item: g }) => (
                   <TouchableOpacity style={s.gameItem} onPress={() => { setSelGame(g); setPickingGame(false); setGameSearch(''); }} accessibilityRole="button" accessibilityLabel={g.year ? `${g.name}, ${g.year}` : g.name}>
                     <Text style={s.gameItemTxt}>{g.name}</Text>
@@ -678,6 +725,12 @@ export default function Plays({ isActive = true }: { isActive?: boolean }) {
 
 const makeStyles = (DS: Palette) => StyleSheet.create({
   container:    { flex: 1, backgroundColor: DS.bg },
+  splitRow:     { flexDirection: 'row' },
+  listCol:      { flex: 1 },
+  pane:         { borderLeftWidth: 1, borderLeftColor: DS.line200, backgroundColor: DS.bg },
+  paneEmpty:    { flex: 1, alignItems: 'center', justifyContent: 'center', gap: SP.md, padding: SP.xxl },
+  paneEmptyTxt: { fontSize: 15, color: DS.ink500, textAlign: 'center' },
+  cardOpen:     { borderColor: DS.blue600, borderWidth: 2 },
   count:        { paddingHorizontal: SP.lg, paddingVertical: SP.sm, color: DS.ink500, fontSize: 12 },
   card:         { backgroundColor: DS.surface, borderRadius: R.lg, borderWidth: 1, borderColor: DS.line200, padding: SP.lg, shadowColor: 'rgba(16,32,47,0.08)', shadowOpacity: 1, shadowOffset: { width: 0, height: 1 }, shadowRadius: 3, elevation: 2 },
   cardTop:      { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: SP.xs },
