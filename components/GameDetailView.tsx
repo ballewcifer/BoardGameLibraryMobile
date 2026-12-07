@@ -598,15 +598,6 @@ export default function GameDetailView({ bggId, embedded = false, onOpenGame, on
             </View>
             <Text style={s.label}>Collection</Text>
             <View style={s.coopRow}>
-              <TouchableOpacity
-                style={[s.coopChip, { backgroundColor: DS.line100, borderColor: editStatus === null ? DS.ink600 : 'transparent' }]}
-                onPress={() => setEditStatus(null)}
-                accessibilityRole="button"
-                accessibilityState={{ selected: editStatus === null }}
-                accessibilityLabel="No status"
-              >
-                <Text style={[s.coopChipTxt, { color: DS.ink600 }, editStatus === null && s.coopChipTxtActive]}>No status</Text>
-              </TouchableOpacity>
               {/* Every status gets its own color here too, matching the
                   read-only badges and the add-game StatusPicker. */}
               {(['own', ...STATUS_FLAGS.filter(f => f !== 'own')] as const).map(val => {
@@ -616,7 +607,7 @@ export default function GameDetailView({ bggId, embedded = false, onOpenGame, on
                   <TouchableOpacity
                     key={val}
                     style={[s.coopChip, { backgroundColor: c.bg, borderColor: active ? c.text : 'transparent' }]}
-                    onPress={() => setEditStatus(val)}
+                    onPress={() => setEditStatus(active ? null : val)}
                     accessibilityRole="button"
                     accessibilityState={{ selected: active }}
                     accessibilityLabel={STATUS_LABELS[val]}

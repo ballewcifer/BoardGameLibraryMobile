@@ -95,7 +95,7 @@ export default function AddGame() {
   const selectResult = async (item: SearchResult) => {
     setSelected(item);
     setDetails(null);
-    setStatus('own');
+    setStatus(null);
     try {
       const d = await fetchGameDetails(item.bgg_id);
       if (!d) { Alert.alert('Not found'); setSelected(null); return; }
@@ -215,7 +215,7 @@ export default function AddGame() {
                 {details.description
                   ? <Text style={s.confirmDesc} numberOfLines={4}>{details.description}</Text>
                   : null}
-                <Text style={[s.label, { marginTop: SP.md }]}>Status</Text>
+                <Text style={[s.label, { marginTop: SP.md }]}>Status (optional)</Text>
                 <StatusPicker value={status} onChange={setStatus} />
                 <TouchableOpacity style={[s.sheetBtn, { marginTop: SP.lg }]} onPress={confirmAdd} disabled={saving} accessibilityRole="button" accessibilityLabel="Add to Library" accessibilityState={{ disabled: saving }}>
                   {saving

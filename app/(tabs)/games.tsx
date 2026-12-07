@@ -308,7 +308,7 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
 
   const openAdd = () => {
     setAddQuery(''); setAddResults([]); setAddSelected(null); setAddDetails(null);
-    setAddStatus('own');
+    setAddStatus(null);
     setAddOpen(true);
   };
 
@@ -1182,7 +1182,7 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
                     {addDetails.description
                       ? <Text style={s.confirmDesc} numberOfLines={4}>{addDetails.description}</Text>
                       : null}
-                    <Text style={[s.label, { marginTop: SP.md }]}>Status</Text>
+                    <Text style={[s.label, { marginTop: SP.md }]}>Status (optional)</Text>
                     <StatusPicker value={addStatus} onChange={setAddStatus} />
                     <TouchableOpacity style={[s.sheetBtn, { marginTop: SP.lg }]} onPress={confirmAdd} disabled={addSaving} accessibilityRole="button" accessibilityLabel="Add to Library" accessibilityState={{ disabled: addSaving }}>
                       {addSaving

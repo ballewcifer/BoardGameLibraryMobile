@@ -14,7 +14,7 @@ const SP = { xs: 4, sm: 8, md: 12, lg: 16, xl: 20, xxl: 24, xxxl: 32 };
 const R  = { sm: 6, md: 10, lg: 14, pill: 999 };
 
 interface Props {
-  value: BggStatus | null;              // null = no status: just in the library, not Owned/Wishlist/etc.
+  value: BggStatus | null;              // null = nothing picked (optional): tap a picked chip again to clear it
   onChange: (v: BggStatus | null) => void;
 }
 
@@ -23,15 +23,6 @@ export default function StatusPicker({ value, onChange }: Props) {
   const s  = useMemo(() => makeStyles(DS), [DS]);
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.scroll}>
-      <TouchableOpacity
-        style={[s.chip, { backgroundColor: DS.line100, borderColor: value === null ? DS.ink600 : 'transparent' }]}
-        onPress={() => onChange(null)}
-        accessibilityRole="button"
-        accessibilityLabel="No status"
-        accessibilityState={{ selected: value === null }}
-      >
-        <Text style={[s.chipTxt, { color: DS.ink600 }, value === null && s.chipTxtActive]}>No status</Text>
-      </TouchableOpacity>
       {STATUS_FLAGS.map(flag => {
         const c = STATUS_COLORS[flag];
         const active = value === flag;
@@ -42,7 +33,7 @@ export default function StatusPicker({ value, onChange }: Props) {
             // selected/unselected look, so the options are as easy to tell
             // apart here as the read-only badges elsewhere in the app.
             style={[s.chip, { backgroundColor: c.bg, borderColor: active ? c.text : 'transparent' }]}
-            onPress={() => onChange(flag)}
+            onPress={() => onChange(active ? null : flag)}
             accessibilityRole="button"
             accessibilityLabel={STATUS_LABELS[flag]}
             accessibilityState={{ selected: active }}

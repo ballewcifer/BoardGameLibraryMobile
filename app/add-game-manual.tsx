@@ -168,7 +168,7 @@ export default function AddGameManual() {
             <Text style={s.checkTxt}>This is an expansion</Text>
           </TouchableOpacity>
 
-          <Text style={s.label}>Status</Text>
+          <Text style={s.label}>Status (optional)</Text>
           <StatusPicker value={status} onChange={setStatus} />
 
           <TouchableOpacity style={[s.sheetBtn, { marginTop: SP.lg }]} onPress={save} disabled={saving} accessibilityRole="button" accessibilityLabel={saving ? 'Saving' : 'Add to Library'} accessibilityState={{ disabled: saving }}>
