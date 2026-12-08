@@ -2,7 +2,7 @@
  * Play form, show only games that can be checked out, ...). The Dashboard switches tabs and
  * sends the request; the tab that handles it listens with onQuickAction. A request sent before
  * its listener exists is kept until one appears. */
-export type QuickAction = 'logPlay' | 'checkOut' | 'checkIn' | 'findGame';
+export type QuickAction = 'logPlay' | 'checkOut' | 'checkIn';
 
 type Listener = (a: QuickAction) => boolean;
 const listeners: Listener[] = [];

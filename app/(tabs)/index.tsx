@@ -14,6 +14,10 @@ import RibbonBadge from '../../components/RibbonBadge';
 import SyncWithBggModal from '../../components/SyncWithBggModal';
 import { requestQuickAction, type QuickAction } from '../../lib/quickActions';
 import { useSplit } from '../../lib/layout';
+import FindGameModal from '../../components/FindGameModal';
+import FriendFormModal from '../../components/FriendFormModal';
+import RecapModal from '../../components/RecapModal';
+import type { Game } from '../../lib/types';
 
 const DS = {
   navy900: '#0E2A47',
@@ -57,6 +61,9 @@ export default function Dashboard({ isActive = true, navigate }: { isActive?: bo
   // Empty-state "get started" flow
   const [getStartedOpen, setGetStartedOpen] = useState(false);
   const [syncSheetOpen, setSyncSheetOpen]   = useState(false);
+  const [findOpen, setFindOpen]             = useState(false);
+  const [friendOpen, setFriendOpen]         = useState(false);
+  const [recapData, setRecapData]           = useState<{ plays: Play[]; games: Game[] } | null>(null);
 
   const load = useCallback(() => {
     setStats(db.statsSummary());
@@ -170,15 +177,22 @@ export default function Dashboard({ isActive = true, navigate }: { isActive?: bo
             <Text style={s.sectionTitle}>Quick actions</Text>
             <View style={s.quickGrid}>
               {([
-                ['logPlay',  'Log a play',   'trophy-outline',           3],
-                ['checkOut', 'Check out',    'arrow-forward-circle-outline', 1],
-                ...(stats.checked_out > 0 ? [['checkIn', 'Check in', 'return-down-back-outline', 1]] : []),
-                ['findGame', 'Do I own it?', 'search-outline',           1],
-              ] as [QuickAction, string, any, number][]).map(([key, label, icon, tab]) => (
+                ['logPlay',  'Log a play',    'trophy-outline'],
+                ['checkOut', 'Check out',     'arrow-forward-circle-outline'],
+                ...(stats.checked_out > 0 ? [['checkIn', 'Check in', 'return-down-back-outline']] : []),
+                ['addGame',  'Add a game',    'add-circle-outline'],
+                ['findGame', 'Find a game',   'search-outline'],
+                ['addFriend','Add a friend',  'person-add-outline'],
+                ...(stats.total_plays > 0 ? [['recap', 'Monthly recap', 'calendar-outline']] : []),
+              ] as [string, string, any][]).map(([key, label, icon]) => (
                 <TouchableOpacity key={key} style={s.quickBtn}
                   onPress={() => {
-                    navigate?.(tab);
-                    requestQuickAction(key);
+                    if (key === 'addGame')   { setGetStartedOpen(true); return; }
+                    if (key === 'findGame')  { setFindOpen(true); return; }
+                    if (key === 'addFriend') { setFriendOpen(true); return; }
+                    if (key === 'recap')     { setRecapData({ plays: db.listPlays(), games: db.listGames('', false) }); return; }
+                    navigate?.(key === 'logPlay' ? 3 : 1);
+                    requestQuickAction(key as QuickAction);
                   }}
                   accessibilityRole="button" accessibilityLabel={label}>
                   <Ionicons name={icon} size={22} color={DS.blue600} />
@@ -423,6 +437,9 @@ export default function Dashboard({ isActive = true, navigate }: { isActive?: bo
         </View>
       </Modal>
 
+      <FindGameModal visible={findOpen} onClose={() => setFindOpen(false)} />
+      <FriendFormModal visible={friendOpen} onClose={() => setFriendOpen(false)} onSaved={() => load()} showBggUsername />
+      {recapData ? <RecapModal visible onClose={() => setRecapData(null)} plays={recapData.plays} games={recapData.games} /> : null}
       <SyncWithBggModal visible={syncSheetOpen} onClose={() => setSyncSheetOpen(false)} onSynced={() => load()} />
     </View>
   );

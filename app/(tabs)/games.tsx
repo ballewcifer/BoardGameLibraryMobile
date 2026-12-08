@@ -540,13 +540,9 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
 
   // Dashboard quick actions that land here.
   useEffect(() => onQuickAction(a => {
-    if (a !== 'checkOut' && a !== 'checkIn' && a !== 'findGame') return false;
+    if (a !== 'checkOut' && a !== 'checkIn') return false;
     exitSelectMode();
-    setFilter(a === 'checkOut' ? 'available' : a === 'checkIn' ? 'out' : 'all');
-    if (a === 'findGame') {
-      setSearch(''); load('');
-      setTimeout(() => searchRef.current?.focus(), 350);   // after the page has slid into view
-    }
+    setFilter(a === 'checkOut' ? 'available' : 'out');
     return true;
   }), [load]);   // eslint-disable-line react-hooks/exhaustive-deps
 
