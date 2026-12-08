@@ -177,13 +177,14 @@ export default function Dashboard({ isActive = true, navigate }: { isActive?: bo
             <Text style={s.sectionTitle}>Quick actions</Text>
             <View style={s.quickGrid}>
               {([
+                // Most-used first: game night (find, then log), lending, then occasional jobs.
                 ['logPlay',  'Log a play',    'trophy-outline'],
+                ['findGame', 'Find a game',   'search-outline'],
                 ['checkOut', 'Check out',     'arrow-forward-circle-outline'],
                 ...(stats.checked_out > 0 ? [['checkIn', 'Check in', 'return-down-back-outline']] : []),
                 ['addGame',  'Add a game',    'add-circle-outline'],
-                ['findGame', 'Find a game',   'search-outline'],
-                ['addFriend','Add a friend',  'person-add-outline'],
                 ...(stats.total_plays > 0 ? [['recap', 'Monthly recap', 'calendar-outline']] : []),
+                ['addFriend','Add a friend',  'person-add-outline'],
               ] as [string, string, any][]).map(([key, label, icon]) => (
                 <TouchableOpacity key={key} style={s.quickBtn}
                   onPress={() => {
