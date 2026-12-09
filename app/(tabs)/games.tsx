@@ -1073,9 +1073,9 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
               <Text style={s.menuTxt}>Add Manually</Text>
             </TouchableOpacity>
             <View style={s.menuDivider} />
-            <TouchableOpacity style={s.menuItem} onPress={() => closeMenuThen(openRandom)} accessibilityRole="button" accessibilityLabel="Pick a random game">
+            <TouchableOpacity style={s.menuItem} onPress={() => closeMenuThen(openRandom)} accessibilityRole="button" accessibilityLabel="Game picker">
               <Ionicons name="dice-outline" size={20} color={DS.blue600} />
-              <Text style={s.menuTxt}>Pick a Random Game</Text>
+              <Text style={s.menuTxt}>Game Picker</Text>
             </TouchableOpacity>
             {collections.length >= 1 && (
               <>
@@ -1204,7 +1204,7 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
         <View style={s.sheet}>
           <View style={s.grabHandle} />
           <View style={s.sheetHeaderRow}>
-            <Text style={s.sheetTitle}>🎲 Pick a Random Game</Text>
+            <Text style={s.sheetTitle}>🎲 Game Picker</Text>
             <TouchableOpacity onPress={() => setRandomOpen(false)} accessibilityRole="button" accessibilityLabel="Close" hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
               <Ionicons name="close" size={22} color={DS.ink500} />
             </TouchableOpacity>

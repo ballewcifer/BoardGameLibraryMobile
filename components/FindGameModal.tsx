@@ -1,8 +1,8 @@
-/** FindGameModal: "what can we play?" Pick how many people, how long and how heavy, and the
- * games you own that fit are listed straight away (tap one to open it, or let the app pick one).
- * Opened from the Dashboard's quick actions. */
+/** Game picker: "what should we play?" Choose how many people, how long, how heavy and whether
+ * it's cooperative, then tap Pick: the app suggests one game that fits. Nothing is listed until
+ * you pick. Opened from the Dashboard's quick actions. */
 import { useEffect, useMemo, useState } from 'react';
-import { View, Text, TouchableOpacity, Modal, Pressable, FlatList, Image, StyleSheet } from 'react-native';
+import { View, Text, TouchableOpacity, Modal, Pressable, ScrollView, StyleSheet } from 'react-native';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -14,6 +14,7 @@ import { useTheme, type Palette } from '../lib/theme';
 const PLAYERS = ['Any', '1', '2', '3', '4', '5', '6', '7', '8+'] as const;
 const TIMES: [string, string][] = [['Any', 'Any'], ['30', '≤ 30 min'], ['60', '≤ 1 hr'], ['90', '≤ 1½ hr'], ['120', '≤ 2 hr']];
 const WEIGHTS: [string, string][] = [['Any', 'Any'], ['light', 'Light'], ['medium', 'Medium'], ['heavy', 'Heavy']];
+const COOP: [string, string][] = [['Any', 'Any'], ['coop', '🤝 Cooperative'], ['competitive', '⚔️ Competitive']];
 
 function fitsPlayers(g: Game, p: string) {
   if (p === 'Any') return true;
@@ -40,8 +41,10 @@ export default function FindGameModal({ visible, onClose }: { visible: boolean; 
   const [players, setPlayers] = useState<string>('Any');
   const [time, setTime] = useState('Any');
   const [weight, setWeight] = useState('Any');
+  const [coop, setCoop] = useState('Any');
   const [inOnly, setInOnly] = useState(true);
-  const [picked, setPicked] = useState<number | null>(null);
+  const [unplayed, setUnplayed] = useState(false);
+  const [picked, setPicked] = useState<Game | 'none' | null>(null);
   const [games, setGames] = useState<Game[]>([]);
   const [outIds, setOutIds] = useState<Set<number>>(new Set());
 
@@ -53,18 +56,23 @@ export default function FindGameModal({ visible, onClose }: { visible: boolean; 
   }, [visible]);
 
   const results = useMemo(
-    () => games.filter(g => fitsPlayers(g, players) && fitsTime(g, time) && fitsWeight(g, weight) && !(inOnly && outIds.has(g.bgg_id))),
-    [games, players, time, weight, inOnly, outIds],
+    () => games.filter(g =>
+      fitsPlayers(g, players) && fitsTime(g, time) && fitsWeight(g, weight)
+      && !(inOnly && (g.own !== 1 || outIds.has(g.bgg_id)))
+      && !(unplayed && !(g.own === 1 && g.is_unplayed))
+      && !(coop === 'coop' && g.is_cooperative !== 1)
+      && !(coop === 'competitive' && g.is_cooperative !== 0)),
+    [games, players, time, weight, coop, inOnly, unplayed, outIds],
   );
-  useEffect(() => { setPicked(null); }, [players, time, weight, inOnly]);
+  useEffect(() => { setPicked(null); }, [players, time, weight, coop, inOnly, unplayed]);
 
   const open = (id: number) => { onClose(); router.push(`/game/${id}`); };
   const pickOne = () => {
-    if (!results.length) return;
-    const others = results.length > 1 ? results.filter(g => g.bgg_id !== picked) : results;
-    setPicked(others[Math.floor(Math.random() * others.length)].bgg_id);
+    if (!results.length) { setPicked('none'); return; }
+    const current = picked && picked !== 'none' ? picked.bgg_id : null;
+    const others = results.length > 1 ? results.filter(g => g.bgg_id !== current) : results;
+    setPicked(others[Math.floor(Math.random() * others.length)]);
   };
-  const pickedGame = results.find(g => g.bgg_id === picked) ?? null;
 
   const chips = (label: string, opts: [string, string][], value: string, set: (v: string) => void) => (
     <>
@@ -91,53 +99,44 @@ export default function FindGameModal({ visible, onClose }: { visible: boolean; 
             <Ionicons name="close" size={24} color={DS.ink600} />
           </TouchableOpacity>
         </View>
-        {chips('Players', PLAYERS.map(p => [p, p]), players, setPlayers)}
-        {chips('Time', TIMES, time, setTime)}
-        {chips('Complexity', WEIGHTS, weight, setWeight)}
-        <TouchableOpacity style={s.toggle} onPress={() => setInOnly(v => !v)}
-          accessibilityRole="checkbox" accessibilityState={{ checked: inOnly }} accessibilityLabel="Only games on the shelf (not checked out)">
-          <Ionicons name={inOnly ? 'checkbox' : 'square-outline'} size={20} color={DS.blue600} />
-          <Text style={s.toggleTxt}>Only games on the shelf (not checked out)</Text>
-        </TouchableOpacity>
+        <ScrollView keyboardShouldPersistTaps="handled">
+          {chips('Players', PLAYERS.map(p => [p, p]), players, setPlayers)}
+          {chips('Max play time', TIMES, time, setTime)}
+          {chips('Complexity', WEIGHTS, weight, setWeight)}
+          {chips('Cooperative / Competitive', COOP, coop, setCoop)}
+          <TouchableOpacity style={s.toggle} onPress={() => setInOnly(v => !v)}
+            accessibilityRole="checkbox" accessibilityState={{ checked: inOnly }} accessibilityLabel="Only games on the shelf (not checked out)">
+            <Ionicons name={inOnly ? 'checkbox' : 'square-outline'} size={20} color={DS.blue600} />
+            <Text style={s.toggleTxt}>Only games on the shelf (not checked out)</Text>
+          </TouchableOpacity>
+          <TouchableOpacity style={s.toggle} onPress={() => setUnplayed(v => !v)}
+            accessibilityRole="checkbox" accessibilityState={{ checked: unplayed }} accessibilityLabel="Only games I haven't played">
+            <Ionicons name={unplayed ? 'checkbox' : 'square-outline'} size={20} color={DS.blue600} />
+            <Text style={s.toggleTxt}>Only games I haven't played</Text>
+          </TouchableOpacity>
 
-        <View style={s.resultHead}>
-          <Text style={s.count} accessibilityLiveRegion="polite">{results.length} game{results.length !== 1 ? 's' : ''} fit</Text>
-          <TouchableOpacity style={[s.pickBtn, !results.length && { opacity: 0.4 }]} disabled={!results.length} onPress={pickOne}
-            accessibilityRole="button" accessibilityLabel="Pick one for me">
-            <Ionicons name="shuffle" size={16} color="#fff" />
-            <Text style={s.pickTxt}>Pick one for me</Text>
+          {picked === 'none' ? (
+            <View style={s.resultBox} accessibilityLiveRegion="polite">
+              <Text style={s.resultName}>No games match.</Text>
+              <Text style={s.resultMeta}>Try loosening the criteria.</Text>
+            </View>
+          ) : picked ? (
+            <View style={s.resultBox} accessibilityLiveRegion="polite">
+              <Text style={s.resultName}>{picked.name}</Text>
+              <Text style={s.resultMeta}>
+                {[picked.year, picked.min_players && picked.max_players ? `${picked.min_players}–${picked.max_players}p` : null,
+                  picked.playing_time ? `${picked.playing_time}m` : null, picked.weight ? `Complexity ${picked.weight.toFixed(1)}/5` : null].filter(Boolean).join(' · ')}
+              </Text>
+              <TouchableOpacity style={s.openBtn} onPress={() => open(picked.bgg_id)} accessibilityRole="button" accessibilityLabel={`Open ${picked.name}`}>
+                <Text style={s.openTxt}>Open</Text>
+              </TouchableOpacity>
+            </View>
+          ) : null}
+
+          <TouchableOpacity style={s.pickBtn} onPress={pickOne} accessibilityRole="button" accessibilityLabel={picked && picked !== 'none' ? 'Pick another game' : 'Pick a game'}>
+            <Text style={s.pickTxt}>{picked && picked !== 'none' ? '🎲  Pick another' : '🎲  Pick'}</Text>
           </TouchableOpacity>
-        </View>
-        {pickedGame ? (
-          <TouchableOpacity style={s.pickedCard} onPress={() => open(pickedGame.bgg_id)} accessibilityRole="button" accessibilityLabel={`Picked: ${pickedGame.name}. Open it`}>
-            <Ionicons name="sparkles" size={18} color={DS.blue700} />
-            <Text style={s.pickedName} numberOfLines={1}>{pickedGame.name}</Text>
-            <Ionicons name="chevron-forward" size={18} color={DS.blue700} />
-          </TouchableOpacity>
-        ) : null}
-        <FlatList
-          data={results}
-          keyExtractor={g => String(g.bgg_id)}
-          style={s.list}
-          keyboardShouldPersistTaps="handled"
-          ListEmptyComponent={<Text style={s.empty}>No games fit. Try fewer limits.</Text>}
-          renderItem={({ item: g }) => (
-            <TouchableOpacity style={s.row} onPress={() => open(g.bgg_id)} accessibilityRole="button" accessibilityLabel={g.name}>
-              <View style={s.thumb}>
-                {g.thumbnail_url
-                  ? <Image source={{ uri: g.thumbnail_url }} style={{ width: '100%', height: '100%', resizeMode: 'contain' }} accessible={false} />
-                  : <Text>🎲</Text>}
-              </View>
-              <View style={{ flex: 1 }}>
-                <Text style={s.rowName} numberOfLines={1}>{g.name}</Text>
-                <Text style={s.rowMeta} numberOfLines={1}>
-                  {[g.min_players && g.max_players ? `${g.min_players}–${g.max_players}p` : null, g.playing_time ? `${g.playing_time} min` : null, g.weight ? `weight ${g.weight.toFixed(1)}` : null].filter(Boolean).join(' · ')}
-                </Text>
-              </View>
-              {outIds.has(g.bgg_id) ? <Text style={s.out}>Out</Text> : null}
-            </TouchableOpacity>
-          )}
-        />
+        </ScrollView>
       </View>
     </Modal>
   );
@@ -157,17 +156,11 @@ const makeStyles = (DS: Palette) => StyleSheet.create({
   chipTxtOn:  { color: '#fff' },
   toggle:     { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 12, minHeight: 36 },
   toggleTxt:  { flex: 1, fontSize: 14, color: DS.ink900 },
-  resultHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 12, marginBottom: 6 },
-  count:      { fontSize: 15, fontWeight: '700', color: DS.ink900 },
-  pickBtn:    { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: DS.blue600, borderRadius: 999, paddingHorizontal: 14, minHeight: 36 },
-  pickTxt:    { color: '#fff', fontWeight: '700', fontSize: 14 },
-  pickedCard: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: DS.blue050, borderRadius: 10, padding: 12, marginBottom: 6 },
-  pickedName: { flex: 1, fontSize: 16, fontWeight: '800', color: DS.blue700 },
-  list:       { flexGrow: 0, flexShrink: 1, borderTopWidth: 1, borderTopColor: DS.line100 },
-  row:        { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: DS.line100 },
-  thumb:      { width: 40, height: 40, borderRadius: 6, backgroundColor: DS.line100, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
-  rowName:    { fontSize: 15, fontWeight: '600', color: DS.ink900 },
-  rowMeta:    { fontSize: 12, color: DS.ink500, marginTop: 2 },
-  out:        { fontSize: 12, fontWeight: '700', color: DS.warnText, backgroundColor: DS.warnBg, borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2 },
-  empty:      { padding: 16, fontSize: 14, color: DS.ink500, fontStyle: 'italic', textAlign: 'center' },
+  resultBox:  { marginTop: 14, backgroundColor: DS.blue050, borderRadius: 10, padding: 14 },
+  resultName: { fontSize: 18, fontWeight: '800', color: DS.blue700 },
+  resultMeta: { fontSize: 13, color: DS.ink600, marginTop: 4 },
+  openBtn:    { marginTop: 10, alignSelf: 'flex-start', borderWidth: 1, borderColor: DS.blue600, borderRadius: 999, paddingHorizontal: 18, minHeight: 36, alignItems: 'center', justifyContent: 'center' },
+  openTxt:    { color: DS.blue700, fontWeight: '700', fontSize: 14 },
+  pickBtn:    { marginTop: 14, marginBottom: 4, backgroundColor: DS.blue600, borderRadius: 10, paddingVertical: 14, alignItems: 'center' },
+  pickTxt:    { color: '#fff', fontWeight: '700', fontSize: 16 },
 });
