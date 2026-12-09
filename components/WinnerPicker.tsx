@@ -32,14 +32,15 @@ export default function WinnerPicker({ players, value, onChange }: Props) {
 
   const names = players.split(',').map(s => s.trim()).filter(Boolean);
   // Player names + "All"; surface a pre-existing custom value if it isn't a listed player
-  // '' is the "no winner" row, first so it is never pushed off-screen by a long list or the nav bar.
-  const options = ['', ...names, 'All'];
+  const options = [...names, 'All'];
   if (value && value !== 'All' && !names.includes(value)) options.unshift(value);
 
-  // Tapping the current winner again clears it, so "none" is always one tap away.
-  const pick = (name: string) => { onChange(name !== '' && name === value ? '' : name); setOpen(false); };
+  // Nothing is selected until the user chooses. "None" is a real choice (a play with no winner), kept
+  // apart from "not chosen yet" so it only shows a check once tapped.
+  const [noneChosen, setNoneChosen] = useState(false);
+  const pick = (name: string) => { setNoneChosen(name === ''); onChange(name); setOpen(false); };
 
-  const label = (o: string) => (o === '' ? 'No winner' : o === 'All' ? 'All (everyone won)' : o);
+  const label = (o: string) => (o === 'All' ? 'All (everyone won)' : o);
 
   return (
     <>
@@ -47,11 +48,13 @@ export default function WinnerPicker({ players, value, onChange }: Props) {
         style={s.trigger}
         onPress={() => setOpen(true)}
         accessibilityRole="button"
-        accessibilityLabel={`Winner, currently ${value || 'none selected'}`}
+        accessibilityLabel={`Winner, currently ${value || (noneChosen ? 'none' : 'not chosen')}`}
       >
         {value
           ? <Text style={s.triggerTxt}>{label(value)}</Text>
-          : <Text style={s.placeholder}>Tap to choose winner…</Text>}
+          : noneChosen
+            ? <Text style={s.triggerTxt}>None / no winner</Text>
+            : <Text style={s.placeholder}>Tap to choose winner…</Text>}
         <Ionicons name="chevron-down" size={16} color={DS.ink500} />
       </TouchableOpacity>
 
@@ -68,10 +71,10 @@ export default function WinnerPicker({ players, value, onChange }: Props) {
             keyExtractor={(o, i) => `${o}-${i}`}
             style={{ maxHeight: 320 }}
             renderItem={({ item: o }) => {
-              const selected = value === o;   // '' (No winner) is selected when nothing is chosen
+              const selected = value === o;
               return (
                 <TouchableOpacity style={s.row} onPress={() => pick(o)} accessibilityRole="button" accessibilityState={{ selected }} accessibilityLabel={label(o)}>
-                  <Text style={[s.rowTxt, o === '' && { color: DS.ink500 }]}>{label(o)}</Text>
+                  <Text style={s.rowTxt}>{label(o)}</Text>
                   {selected && <Ionicons name="checkmark" size={18} color={DS.blue600} />}
                 </TouchableOpacity>
               );
@@ -81,7 +84,7 @@ export default function WinnerPicker({ players, value, onChange }: Props) {
           {/* Clear / no winner */}
           <TouchableOpacity style={s.clearRow} onPress={() => pick('')} accessibilityRole="button" accessibilityLabel="No winner (clear)">
             <Text style={s.clearTxt}>None / no winner</Text>
-            {!value && <Ionicons name="checkmark" size={18} color={DS.blue600} />}
+            {!value && noneChosen && <Ionicons name="checkmark" size={18} color={DS.blue600} />}
           </TouchableOpacity>
         </View>
       </Modal>
