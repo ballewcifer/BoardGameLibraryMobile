@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
@@ -6,7 +6,8 @@ import * as Sentry from '@sentry/react-native';
 import { initDb, ensureCollectionMigration } from '../lib/db';
 import { loadSettings, saveSettings } from '../lib/settings';
 import { runBggSync } from '../lib/sync';
-import { ThemeProvider } from '../lib/theme';
+import { ThemeProvider, useTheme } from '../lib/theme';
+import { useKeepOutRight } from '../lib/layout';
 import OnboardingSplash from '../components/OnboardingSplash';
 
 const ONE_DAY_MS = 24 * 60 * 60 * 1000;
@@ -59,11 +60,19 @@ function RootLayout() {
     <Sentry.ErrorBoundary fallback={ErrorFallback}>
       <ThemeProvider>
         <StatusBar style="light" />
-        <Stack screenOptions={{ headerShown: false }} />
+        <KeepOutShell><Stack screenOptions={{ headerShown: false }} /></KeepOutShell>
         <OnboardingSplash visible={!!showOnboarding} onDismiss={dismissOnboarding} />
       </ThemeProvider>
     </Sentry.ErrorBoundary>
   );
+}
+
+/** Keeps the app clear of the iPhone Duo's floating clock and battery panel (see lib/layout.ts).
+ * The strip it leaves is the page colour, so the system's dark text on it stays readable. */
+function KeepOutShell({ children }: { children: React.ReactNode }) {
+  const DS = useTheme();
+  const right = useKeepOutRight();
+  return <View style={{ flex: 1, backgroundColor: DS.bg, paddingRight: right }}>{children}</View>;
 }
 
 function ErrorFallback({ resetError }: { resetError: () => void }) {

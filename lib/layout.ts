@@ -3,13 +3,29 @@
  * screen (iPhone Duo, Android foldables), or a resized iPad window. Phones and a foldable's
  * outer screen keep the one-column layout. */
 import { useEffect, useRef } from 'react';
-import { useWindowDimensions } from 'react-native';
+import { Platform, useWindowDimensions } from 'react-native';
 import { router } from 'expo-router';
 
 export const SPLIT_MIN_WIDTH = 600;
 
+/** The iPhone Duo draws its clock and battery as a small panel floating in the top-right corner of
+ * each screen, on top of the app. Apps are meant to keep clear of it, so on a Duo-shaped iPhone
+ * screen (an iPhone, but nearly as wide as it is tall, unlike any regular phone) the app leaves
+ * this many points free down the right-hand edge. Measured from real Duo screenshots: the panel
+ * is about 55 pt wide and sits 20-28 pt in from the edge. */
+export const DUO_KEEP_OUT = 84;
+
+/** Width kept free on the right for the system's status panel (0 on every other device). */
+export function useKeepOutRight(): number {
+  const { width, height } = useWindowDimensions();
+  const duoShaped = Platform.OS === 'ios' && !(Platform as any).isPad
+    && Math.max(width, height) / Math.min(width, height) < 1.7;
+  return duoShaped ? DUO_KEEP_OUT : 0;
+}
+
 export function useSplit() {
-  const { width } = useWindowDimensions();
+  const win = useWindowDimensions();
+  const width = win.width - useKeepOutRight();     // the app's own width, minus the kept-free strip
   const split = width >= SPLIT_MIN_WIDTH;
   const listWidth = split ? Math.max(280, Math.round(width * (width >= 900 ? 0.42 : 0.46))) : width;
   return { width, split, listWidth, paneWidth: width - listWidth };
