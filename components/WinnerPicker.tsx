@@ -32,12 +32,14 @@ export default function WinnerPicker({ players, value, onChange }: Props) {
 
   const names = players.split(',').map(s => s.trim()).filter(Boolean);
   // Player names + "All"; surface a pre-existing custom value if it isn't a listed player
-  const options = [...names, 'All'];
+  // '' is the "no winner" row, first so it is never pushed off-screen by a long list or the nav bar.
+  const options = ['', ...names, 'All'];
   if (value && value !== 'All' && !names.includes(value)) options.unshift(value);
 
-  const pick = (name: string) => { onChange(name); setOpen(false); };
+  // Tapping the current winner again clears it, so "none" is always one tap away.
+  const pick = (name: string) => { onChange(name !== '' && name === value ? '' : name); setOpen(false); };
 
-  const label = (o: string) => (o === 'All' ? 'All (everyone won)' : o);
+  const label = (o: string) => (o === '' ? 'No winner' : o === 'All' ? 'All (everyone won)' : o);
 
   return (
     <>
@@ -66,10 +68,10 @@ export default function WinnerPicker({ players, value, onChange }: Props) {
             keyExtractor={(o, i) => `${o}-${i}`}
             style={{ maxHeight: 320 }}
             renderItem={({ item: o }) => {
-              const selected = value === o;
+              const selected = value === o;   // '' (No winner) is selected when nothing is chosen
               return (
                 <TouchableOpacity style={s.row} onPress={() => pick(o)} accessibilityRole="button" accessibilityState={{ selected }} accessibilityLabel={label(o)}>
-                  <Text style={s.rowTxt}>{label(o)}</Text>
+                  <Text style={[s.rowTxt, o === '' && { color: DS.ink500 }]}>{label(o)}</Text>
                   {selected && <Ionicons name="checkmark" size={18} color={DS.blue600} />}
                 </TouchableOpacity>
               );
@@ -92,7 +94,7 @@ const makeStyles = (DS: Palette) => StyleSheet.create({
   triggerTxt:  { fontSize: 15, color: DS.ink900, flex: 1 },
   placeholder: { fontSize: 15, color: DS.ink500, flex: 1 },
   overlay:     { flex: 1, backgroundColor: 'rgba(11,26,42,0.35)' },
-  sheet:       { backgroundColor: DS.surface, borderTopLeftRadius: 18, borderTopRightRadius: 18, paddingHorizontal: SP.lg, paddingTop: SP.sm, paddingBottom: SP.xxxl },
+  sheet:       { backgroundColor: DS.surface, borderTopLeftRadius: 18, borderTopRightRadius: 18, paddingHorizontal: SP.lg, paddingTop: SP.sm, paddingBottom: SP.xxxl + 24 },
   grab:        { width: 40, height: 5, backgroundColor: DS.line200, borderRadius: R.pill, alignSelf: 'center', marginBottom: SP.md },
   sheetTitle:  { fontSize: 17, fontWeight: '700', color: DS.ink900, marginBottom: SP.md },
   hint:        { fontSize: 12, color: DS.ink500, fontStyle: 'italic', marginBottom: SP.sm },
