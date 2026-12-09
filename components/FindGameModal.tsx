@@ -2,7 +2,7 @@
  * games you own that fit are listed straight away (tap one to open it, or let the app pick one).
  * Opened from the Dashboard's quick actions. */
 import { useEffect, useMemo, useState } from 'react';
-import { View, Text, TouchableOpacity, Modal, Pressable, FlatList, Image, StyleSheet, ScrollView } from 'react-native';
+import { View, Text, TouchableOpacity, Modal, Pressable, FlatList, Image, StyleSheet } from 'react-native';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -69,14 +69,14 @@ export default function FindGameModal({ visible, onClose }: { visible: boolean; 
   const chips = (label: string, opts: [string, string][], value: string, set: (v: string) => void) => (
     <>
       <Text style={s.label}>{label}</Text>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.chipRow}>
+      <View style={s.chipRow}>
         {opts.map(([v, lab]) => (
           <TouchableOpacity key={v} style={[s.chip, value === v && s.chipOn]} onPress={() => set(v)}
             accessibilityRole="button" accessibilityLabel={`${label}: ${lab}`} accessibilityState={{ selected: value === v }}>
             <Text style={[s.chipTxt, value === v && s.chipTxtOn]}>{lab}</Text>
           </TouchableOpacity>
         ))}
-      </ScrollView>
+      </View>
     </>
   );
 
@@ -150,13 +150,13 @@ const makeStyles = (DS: Palette) => StyleSheet.create({
   titleRow:   { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   title:      { fontSize: 18, fontWeight: '800', color: DS.ink900 },
   label:      { fontSize: 12, fontWeight: '700', color: DS.ink600, textTransform: 'uppercase', letterSpacing: 0.4, marginTop: 12, marginBottom: 6 },
-  chipRow:    { gap: 6 },
+  chipRow:    { flexDirection: 'row', flexWrap: 'wrap', gap: 6, flexShrink: 0 },
   chip:       { minWidth: 40, minHeight: 36, paddingHorizontal: 12, borderRadius: 999, borderWidth: 1, borderColor: DS.line200, alignItems: 'center', justifyContent: 'center', backgroundColor: DS.surface },
   chipOn:     { backgroundColor: DS.blue600, borderColor: DS.blue600 },
   chipTxt:    { fontSize: 14, fontWeight: '600', color: DS.ink900 },
   chipTxtOn:  { color: '#fff' },
   toggle:     { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 12, minHeight: 36 },
-  toggleTxt:  { fontSize: 14, color: DS.ink900 },
+  toggleTxt:  { flex: 1, fontSize: 14, color: DS.ink900 },
   resultHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 12, marginBottom: 6 },
   count:      { fontSize: 15, fontWeight: '700', color: DS.ink900 },
   pickBtn:    { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: DS.blue600, borderRadius: 999, paddingHorizontal: 14, minHeight: 36 },
