@@ -86,7 +86,7 @@ export default function FindGameModal({ visible, onClose }: { visible: boolean; 
       <View style={[s.sheet, { paddingBottom: Math.max(20, insets.bottom + 12) }]}>
         <View style={s.grab} />
         <View style={s.titleRow}>
-          <Text style={s.title} accessibilityRole="header">Find a game</Text>
+          <Text style={s.title} accessibilityRole="header">Game picker</Text>
           <TouchableOpacity onPress={onClose} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }} accessibilityRole="button" accessibilityLabel="Close">
             <Ionicons name="close" size={24} color={DS.ink600} />
           </TouchableOpacity>

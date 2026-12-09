@@ -179,7 +179,7 @@ export default function Dashboard({ isActive = true, navigate }: { isActive?: bo
               {([
                 // Most-used first: game night (find, then log), lending, then occasional jobs.
                 ['logPlay',  'Log a play',    'trophy-outline'],
-                ['findGame', 'Find a game',   'search-outline'],
+                ['findGame', 'Game picker',   'dice-outline'],
                 ['checkOut', 'Check out',     'arrow-forward-circle-outline'],
                 ...(stats.checked_out > 0 ? [['checkIn', 'Check in', 'return-down-back-outline']] : []),
                 ['addGame',  'Add a game',    'add-circle-outline'],
