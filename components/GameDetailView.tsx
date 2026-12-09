@@ -82,6 +82,7 @@ export default function GameDetailView({ bggId, embedded = false, onOpenGame, on
     : null;
   const DS = useTheme();
   const s  = useMemo(() => makeStyles(DS), [DS]);
+  const [ownedBy, setOwnedBy] = useState<string[]>([]);
   const openGame = (id: number) => (onOpenGame ? onOpenGame(id) : router.push(`/game/${id}`));
   const lpKey = `logplay:${bggId}`;
   const coKey = `checkout:${bggId}`;
@@ -146,6 +147,7 @@ export default function GameDetailView({ bggId, embedded = false, onOpenGame, on
     setExpansions(db.listExpansionsOf(bggId));
     setGamePlays(db.listPlays(bggId));
     setLoan(db.openLoanForGame(bggId));
+    setOwnedBy(db.gameOwnerLabels(db.listCollections().filter(c => c.game_count > 0), db.listUsers(), db.gameCollectionMap())[bggId] ?? []);
     const us = db.listUsers();
     setUsers(us);
     // Members who may borrow this game (owners of a claimed collection that
@@ -350,6 +352,13 @@ export default function GameDetailView({ bggId, embedded = false, onOpenGame, on
             <Text style={[s.bannerTxt, { color: STATUS_COLORS[game.bgg_status as keyof typeof STATUS_COLORS].text }]}>
               {STATUS_LABELS[game.bgg_status as keyof typeof STATUS_LABELS] ?? game.bgg_status}
             </Text>
+          </View>
+        ) : null}
+
+        {ownedBy.length > 0 ? (
+          <View style={s.ownedBy} accessible accessibilityLabel={`Owned by ${ownedBy.join(', ')}`}>
+            <Ionicons name="people-outline" size={16} color={DS.blue700} />
+            <Text style={s.ownedByTxt}>Owned by {ownedBy.join(', ')}</Text>
           </View>
         ) : null}
 
@@ -650,6 +659,8 @@ const makeStyles = (DS: Palette) => StyleSheet.create({
   headerInfo:       { flex: 1 },
   title:            { fontSize: 16, fontWeight: '700', color: DS.ink900, marginBottom: SP.xs, lineHeight: 22 },
   meta:             { fontSize: 12, color: DS.ink600, marginTop: 2 },
+  ownedBy:          { flexDirection: 'row', alignItems: 'center', gap: SP.sm, paddingHorizontal: SP.xs },
+  ownedByTxt:       { flex: 1, fontSize: 14, fontWeight: '600', color: DS.blue700 },
   banner:           { flexDirection: 'row', alignItems: 'center', gap: SP.sm, borderRadius: R.md, paddingHorizontal: SP.md, paddingVertical: SP.sm },
   statusDot:        { width: 7, height: 7, borderRadius: R.pill },
   bannerTxt:        { fontSize: 13, fontWeight: '600', flex: 1 },

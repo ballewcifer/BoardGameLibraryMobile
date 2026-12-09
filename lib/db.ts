@@ -429,6 +429,24 @@ export function gameCollectionMap(): Record<number, number[]> {
   return out;
 }
 
+/** Who has each game: the claimed owner's first name, else the collection's name. Only filled in
+ * when there are 2+ collections (with one, "owned by" would say nothing). Names are de-duplicated
+ * and sorted. */
+export function gameOwnerLabels(
+  cols: Collection[], users: { id: number; first_name: string }[], gcMap: Record<number, number[]>,
+): Record<number, string[]> {
+  const out: Record<number, string[]> = {};
+  if (cols.length < 2) return out;
+  const label = (c: Collection) =>
+    (c.owner_user_id ? users.find(u => u.id === c.owner_user_id)?.first_name : null) || c.name;
+  const byId = new Map(cols.map(c => [c.id, label(c)] as const));
+  for (const [gid, ids] of Object.entries(gcMap)) {
+    const names = [...new Set(ids.map(i => byId.get(i)).filter((n): n is string => !!n))].sort((a, b) => a.localeCompare(b));
+    if (names.length) out[Number(gid)] = names;
+  }
+  return out;
+}
+
 export function ensureCollectionMigration(defaultUsername = '', defaultName = 'My Collection'): void {
   const db = getDb();
   const hasColl = db.getFirstSync<{ n: number }>('SELECT COUNT(*) AS n FROM collections')?.n ?? 0;
