@@ -6,6 +6,30 @@ This file is duplicated in the companion [BoardGameLibrary](https://github.com/b
 
 ---
 
+## Foldables, Game Picker and more (Mobile v3.0.0 to v3.0.2)
+
+**Two panes on tablets and foldables.** On screens 600 pt and wider (iPad, a foldable's inner screen, the iPhone Duo unfolded), Games, Play Log and Friends show the list on the left and the picked game or friend on the right. Fold or unfold and you stay where you were: an open Log Play or Check Out form is kept, and a game open in a pane moves to its own page and back. Forms (Check Out, Log Play, Edit) open beside the game instead of over it. The Dashboard spreads into two columns (three on very wide screens), and recap explanations show beside the card.
+
+**iPhone Duo.** The Duo draws a floating clock and battery panel over the app. The app now keeps a strip clear on the right of the Duo's screens, so nothing sits under it. Needs iOS builds made on the Xcode 27.1 image so the app fills both screens.
+
+**Game Picker.** From the Dashboard or the Games menu (formerly "Pick a Random Game"): choose players, time, complexity, cooperative or competitive, only games on the shelf, and only games you haven't played, then tap **Pick**. **Pick again** gives another. Expansions and promos are never picked.
+
+**Dashboard quick actions.** Log a play, Game picker, Check out, Check in (when something is out), Add a game, Recap (when you have plays) and Add a friend. "Scan a box" and "Do I own it?" were removed.
+
+**More collection tools.** A **Shelf** view (covers only) next to Cards and Table. **Compare side by side** shows what is only in one collection, in both, and only in the other. **Owned by** now appears on game cards and the game page when you have two or more collections: the claimed owner's first name, else the collection's name.
+
+**Smaller changes.**
+- **Duplicate a play** from the Play Log, for a rematch (copy is dated today).
+- **No winner:** the winner picker starts with nothing selected and has a "None / no winner" choice at the bottom.
+- **Status is optional** when you add a game. Tap a status again to clear it.
+- **BGG search results are grouped** into Main games, Expansions and Promos (Add a game, the Games quick add, and the Play Log's game picker).
+- **Clearer colors.** Text and buttons now pass the 4.5:1 contrast standard in every theme, including the red one, and back arrows are easier to see.
+- Built on Expo SDK 58 (React Native 0.88).
+
+**Your data is safe across updates.** Nothing in 3.0.x drops or rewrites stored data; the only database change is additive. `npm run test:migration` passes.
+
+---
+
 ## Fixes (Mobile v2.9.2)
 
 - Logging a play from a game's page now updates the page right away, so the "Not played yet" banner goes away.

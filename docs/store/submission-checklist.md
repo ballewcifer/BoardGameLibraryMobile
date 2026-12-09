@@ -5,6 +5,20 @@ Details for each item live in the sibling docs linked below.
 
 Legend: `[x]` done in-repo · `[ ]` needs you · 🔑 needs a secret/account · 📱 needs a device
 
+## Release 3.0.2: store update (prepared 2026-12-09, nothing pushed yet)
+
+Listing text is already updated in this folder; nothing has been sent to either store.
+- [x] Google Play listing text (short/full description, 3.0.2 update notes) → [google-play-listing.md](google-play-listing.md)
+- [x] Apple listing text (promo, description, keywords, What's New) → [apple-app-store-listing.md](apple-app-store-listing.md)
+- [x] RELEASE_NOTES.md, ROADMAP.md, Features PDF, flyers and business-card check
+- [ ] 📱 New screenshots on the 3.0.2 build, every platform (last names redacted): Android phone (+ tablet),
+      iPhone 6.9", iPad 11"/13", **iPhone Duo outer (1398×2034) and inner (2007×2853 or 2853×2007)**, Windows
+- [ ] ⏸ **Apple is ON HOLD** until the Duo build is verified and the Duo screenshots exist, because the listing
+      says "optimized for iPhone Duo". Google Play has no such hold.
+- When Tim says "do it": `python scripts/store-listing/play_push.py` (Play text), upload the Play
+  screenshots in Play Console, then the same for Apple with `asc_push.py` once the hold is lifted.
+  Tag `v3.0.2` / `store-v3.0.2` to build the store binaries, submit, and add the iOS build to Beta Review.
+
 ## App metadata (written — just paste into the consoles)
 - [x] Apple listing copy, keywords, subtitle, promo text, review notes → [apple-app-store-listing.md](apple-app-store-listing.md)
 - [x] Google Play listing copy, short/full description → [google-play-listing.md](google-play-listing.md)

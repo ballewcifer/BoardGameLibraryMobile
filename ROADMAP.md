@@ -69,8 +69,15 @@ description of the desired behavior.
   Play Log and Friends show the list on the left and the picked game or friend on the right.
   `lib/layout.ts` (`useSplit`), `components/GameDetailView.tsx` (the game page, also used by
   `app/game/[id].tsx`), `components/FriendDetailView.tsx`.
-- **Quick actions on the Dashboard:** Log a play, Check out, Check in, Do I own it?, Scan a box
-  (`lib/quickActions.ts`).
+- **Quick actions on the Dashboard:** Log a play, Game picker, Check out, Check in (when something is
+  out), Add a game, Recap (when plays exist), Add a friend (`app/(tabs)/index.tsx`; `lib/quickActions.ts`
+  keeps only the home-screen shortcuts).
+- **Game Picker** (`components/FindGameModal.tsx`, and the Games menu's "Game Picker"): criteria then
+  Pick / Pick again; skips expansions and promos (`isExpansionOrPromo` in `lib/bgg.ts`).
+- **Owned by** on game cards and the game page (`gameOwnerLabels` in `lib/db.ts`), when 2+ collections.
+- **Duplicate a play**, **no-winner choice**, **optional status when adding**, **BGG search results
+  grouped** into Main games / Expansions / Promos, and **contrast fixes** for every theme.
+- **iPhone Duo keep-out strip** on the right (`DUO_KEEP_OUT` in `lib/layout.ts`).
 - **Fold and unfold without losing your place:** the list column never remounts, an open Log Play
   or Check Out form is kept in `lib/drafts.ts`, and folding with a game open moves it to its own
   page (and back on unfolding).
@@ -83,7 +90,8 @@ description of the desired behavior.
   on the left so the game stays visible on the right.
 - Expo SDK 58 (React Native 0.88); iOS builds on the `sdk-58` image (Xcode 27.1, needed to fill
   the iPhone Duo screens).
-- Not tested on a device yet.
+- 3.0.0 was checked on an Android phone and an iPhone Duo. The 3.0.1/3.0.2 changes (Duo keep-out
+  strip, pickers, owner display) still need a pass on a Duo; store screenshots are to be retaken.
 
 ### Shipped in v2.8.5 / v2.9.x
 
