@@ -247,6 +247,28 @@ export async function searchGames(query: string, token?: string): Promise<Search
   );
 }
 
+// ── Sectioning search results ─────────────────────────────────────────────────
+
+export type ResultKind = 'game' | 'expansion' | 'promo';
+export interface ResultSection { key: ResultKind; title: string; data: SearchResult[] }
+
+/** BGG has no "promo" type, so promos are recognised by name. Its expansion type is unreliable
+ * too (plenty of expansions come back typed as games), so a name that says "Expansion" counts. */
+export function resultKind(r: SearchResult): ResultKind {
+  if (/\bpromos?\b|\bpromotional\b/i.test(r.name)) return 'promo';
+  if (r.is_expansion || /\bexpansion\b/i.test(r.name)) return 'expansion';
+  return 'game';
+}
+
+/** Search results split into Main games, Expansions and Promos, in that order (empty sections are
+ * left out). Within each section the order is the search's own, most relevant first. */
+export function groupSearchResults(results: SearchResult[]): ResultSection[] {
+  const titles: Record<ResultKind, string> = { game: 'Main games', expansion: 'Expansions', promo: 'Promos' };
+  return (['game', 'expansion', 'promo'] as ResultKind[])
+    .map(key => ({ key, title: titles[key], data: results.filter(r => resultKind(r) === key) }))
+    .filter(sec => sec.data.length > 0);
+}
+
 // ── Game details ──────────────────────────────────────────────────────────────
 
 export interface GameDetails {

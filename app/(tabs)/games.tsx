@@ -2,7 +2,7 @@ import { useCallback, useState, memo, useEffect, useMemo, useRef, type Component
 import {
   View, Text, TextInput, FlatList, TouchableOpacity, StyleSheet,
   Image, RefreshControl, Modal, Pressable, Alert, ActivityIndicator, ScrollView,
-  KeyboardAvoidingView, Platform, useWindowDimensions,
+  KeyboardAvoidingView, Platform, useWindowDimensions, SectionList,
 } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -17,6 +17,7 @@ import { useSplit, useFoldHandoff } from '../../lib/layout';
 import { onQuickAction } from '../../lib/quickActions';
 import GameDetailView from '../../components/GameDetailView';
 import StatusPicker from '../../components/StatusPicker';
+import SearchSectionHeader from '../../components/SearchSectionHeader';
 import SyncWithBggModal from '../../components/SyncWithBggModal';
 
 // Collection-status filter chip options: 'owned' and 'all' (default) are
@@ -1133,8 +1134,10 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
                 </TouchableOpacity>
               </View>
               <Text style={s.settingsHint}>Search BoardGameGeek to add a game with its full details filled in automatically.</Text>
-              <FlatList
-                data={addResults}
+              <SectionList
+                sections={bgg.groupSearchResults(addResults)}
+                stickySectionHeadersEnabled={false}
+                renderSectionHeader={({ section }) => <SearchSectionHeader title={section.title} count={section.data.length} />}
                 keyExtractor={r => String(r.bgg_id)}
                 keyboardShouldPersistTaps="handled"
                 style={{ marginTop: SP.sm, maxHeight: 360, flexShrink: 1 }}

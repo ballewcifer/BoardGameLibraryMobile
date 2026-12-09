@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { View, Text, TextInput, FlatList, TouchableOpacity, StyleSheet, ActivityIndicator, Alert, Platform, ScrollView, KeyboardAvoidingView, Keyboard } from 'react-native';
+import { View, Text, TextInput, SectionList, TouchableOpacity, StyleSheet, ActivityIndicator, Alert, Platform, ScrollView, KeyboardAvoidingView, Keyboard } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { searchGames, fetchGameDetails, deriveCooperative, type BggStatus } from '../lib/bgg';
+import { searchGames, fetchGameDetails, deriveCooperative, groupSearchResults, type BggStatus } from '../lib/bgg';
+import SearchSectionHeader from '../components/SearchSectionHeader';
 import { queryVariants } from '../lib/upc';
 import * as db from '../lib/db';
 import StatusPicker from '../components/StatusPicker';
@@ -168,8 +169,10 @@ export default function AddGame() {
           </View>
           <Text style={s.hint}>Search BoardGameGeek to add a game with its full details filled in automatically.</Text>
           {loading && <ActivityIndicator style={{ marginTop: SP.xxxl }} color={DS.blue600} size="large" />}
-          <FlatList
-            data={results}
+          <SectionList
+            sections={groupSearchResults(results)}
+            stickySectionHeadersEnabled={false}
+            renderSectionHeader={({ section }) => <SearchSectionHeader title={section.title} count={section.data.length} />}
             keyboardShouldPersistTaps="handled"
             keyExtractor={r => String(r.bgg_id)}
             renderItem={({ item }) => (

@@ -1,6 +1,6 @@
 import { useCallback, useState, useEffect, useMemo, useRef } from 'react';
 import { useTheme, type Palette } from '../../lib/theme';
-import { View, Text, FlatList, TouchableOpacity, StyleSheet, Alert, Modal, TextInput, Pressable, RefreshControl, ScrollView, ActivityIndicator, KeyboardAvoidingView, Platform } from 'react-native';
+import { View, Text, FlatList, SectionList, TouchableOpacity, StyleSheet, Alert, Modal, TextInput, Pressable, RefreshControl, ScrollView, ActivityIndicator, KeyboardAvoidingView, Platform } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as db from '../../lib/db';
 import * as bgg from '../../lib/bgg';
@@ -19,6 +19,7 @@ import {
 } from '../../lib/playStats';
 import { registerBackHandler } from '../../lib/backStack';
 import RecapModal from '../../components/RecapModal';
+import SearchSectionHeader from '../../components/SearchSectionHeader';
 import GameDetailView from '../../components/GameDetailView';
 import { useSplit, useFoldHandoff } from '../../lib/layout';
 import { onQuickAction } from '../../lib/quickActions';
@@ -176,7 +177,7 @@ export default function Plays({ isActive = true }: { isActive?: boolean }) {
     try {
       const settings = await loadSettings();
       const results = await bgg.searchGames(gameSearch.trim(), settings.bgg_token || undefined);
-      setBggResults(results.slice(0, 20));
+      setBggResults(results.slice(0, 40));
     } catch (e: any) {
       Alert.alert('BGG search failed', e.message ?? String(e));
     } finally {
@@ -671,8 +672,10 @@ export default function Plays({ isActive = true }: { isActive?: boolean }) {
             {bggResults.length > 0 && (
               <>
                 <Text style={s.pickerHint}>BGG results — tap to add & select</Text>
-                <FlatList
-                  data={bggResults}
+                <SectionList
+                  sections={bgg.groupSearchResults(bggResults)}
+                  stickySectionHeadersEnabled={false}
+                  renderSectionHeader={({ section }) => <SearchSectionHeader title={section.title} count={section.data.length} />}
                   keyExtractor={r => String(r.bgg_id)}
                   keyboardShouldPersistTaps="handled"
                   style={{ maxHeight: 300, flexShrink: 1 }}
