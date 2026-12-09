@@ -183,7 +183,7 @@ export default function Dashboard({ isActive = true, navigate }: { isActive?: bo
                 ['checkOut', 'Check out',     'arrow-forward-circle-outline'],
                 ...(stats.checked_out > 0 ? [['checkIn', 'Check in', 'return-down-back-outline']] : []),
                 ['addGame',  'Add a game',    'add-circle-outline'],
-                ...(stats.total_plays > 0 ? [['recap', 'Monthly recap', 'calendar-outline']] : []),
+                ...(stats.total_plays > 0 ? [['recap', 'Recap', 'calendar-outline']] : []),
                 ['addFriend','Add a friend',  'person-add-outline'],
               ] as [string, string, any][]).map(([key, label, icon]) => (
                 <TouchableOpacity key={key} style={s.quickBtn}
@@ -197,7 +197,7 @@ export default function Dashboard({ isActive = true, navigate }: { isActive?: bo
                   }}
                   accessibilityRole="button" accessibilityLabel={label}>
                   <Ionicons name={icon} size={22} color={DS.blue600} />
-                  <Text style={s.quickTxt} numberOfLines={1}>{label}</Text>
+                  <Text style={s.quickTxt} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{label}</Text>
                 </TouchableOpacity>
               ))}
             </View>
