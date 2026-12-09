@@ -30,7 +30,7 @@ FEATURES = [
     ("Build your library", "Four ways to fill the shelf", [
         "<b>Sync from BoardGameGeek</b> in one tap: owned, wishlist, for trade, preordered and more",
         "<b>Scan a barcode</b> on the box and confirm the match <b>(beta)</b>",
-        "<b>Search and add</b> single games from BGG, or <b>add one manually</b> with every field editable",
+        "<b>Search and add</b> single games from BGG, sorted into games, expansions and promos, or <b>add one manually</b>; choosing a status is optional",
         "Expansions link to their base game, both ways",
     ]),
     ("Lend with confidence", "A true lending library", [
@@ -40,8 +40,9 @@ FEATURES = [
         "Only games you own can be lent; wishlist items show their real status",
     ]),
     ("Log every play", "Know who wins", [
-        "Date, players, winner, duration and scores",
+        "Date, players, winner (or no winner), duration and scores",
         "Winner is picked from that game's player list",
+        "<b>Duplicate a play</b> for a rematch, and share a monthly recap card",
         "Look up any game: how many times you played it, and when",
         "Most-played games and a win leaderboard",
         "New players become friends automatically",
@@ -50,12 +51,13 @@ FEATURES = [
         "Filter by players, best-at, time, complexity, type, tags and favorites",
         "<b>Cooperative or competitive</b>, detected from BGG and editable",
         "Multi-select <b>collection status</b> filter",
-        "<b>Surprise Me</b> picks a game for the moment, even only from games you have not played",
+        "<b>Game Picker</b>: choose players, time, complexity and type, tap Pick, then Pick again; skips expansions and promos",
         "Mark <b>unplayed</b> games with a corner ribbon; logging a play clears it",
     ]),
     ("More than one collection", "Compare shelves", [
         "Sync several BGG users into one library",
-        "See what is <b>shared</b>, <b>unique to one</b>, or in A but not B",
+        "Compare two collections <b>side by side</b>: shared, only in one, only in the other",
+        "See <b>who owns</b> each game on its card and page",
         "Claim a collection as yours with just your BGG username",
         "Assign a synced collection to a friend",
     ]),
@@ -64,7 +66,14 @@ FEATURES = [
         "Custom cover photos and 3D-insert badges",
         "Best-at player count, editable per game",
         "Choose a color theme",
-        "Cards or table view, with small, medium and large cards",
+        "Cards, covers-only <b>Shelf</b> or table view, with small, medium and large cards",
+        "Clear, readable colors: every theme passes the 4.5:1 contrast standard",
+    ]),
+    ("Big screens and foldables", "Two panes, your place kept", [
+        "Tablets and foldables show the list on one side and the details on the other",
+        "<b>Fold or unfold</b> and stay exactly where you were, even mid-play-log",
+        "Forms open beside the game; the Dashboard spreads into columns",
+        "Keeps clear of the iPhone Duo's clock and battery panel",
     ]),
     ("Private and offline", "Your data stays yours", [
         "No account, no ads, no subscription",
@@ -91,18 +100,18 @@ STEPS = [
 ]
 
 RECENT = [
-    "Cards or table view, and card size",
-    "Look up any game's play history",
-    "Remove games one at a time or in bulk",
-    "Barcode scanning (beta) with smarter matching",
-    "One Sync with BGG screen everywhere",
-    "Edit friends, with an optional BGG username",
+    "Two panes on tablets and foldables",
+    "Game Picker with Pick again",
+    "Dashboard quick actions",
+    "Shelf view and side-by-side compare",
+    "See who owns each game",
+    "Duplicate a play; no-winner option",
 ]
 
 
 def footer(c, page, total):
     c.setFillColor(INK500); c.setFont("Seg", 8)
-    c.drawString(M, 24, "Board Game Library  |  Mobile v2.8.3  |  Desktop and Web v7.1.2")
+    c.drawString(M, 24, "Board Game Library  |  Mobile v3.0.2  |  Desktop and Web v7.1.2")
     c.drawRightString(W - M, 24, f"{page} / {total}")
     c.setStrokeColor(LINE); c.setLineWidth(0.6); c.line(M, 36, W - M, 36)
 
@@ -193,7 +202,7 @@ def recent_panel(c, y_top):
     y = y_top - hh
     c.setFillColor(NAVY900); c.roundRect(M, y, W - 2 * M, hh, 12, stroke=0, fill=1)
     c.setFillColor(BLUE600); c.roundRect(M + 16, y + hh - 30, 96, 18, 9, stroke=0, fill=1)
-    c.setFillColor(white); c.setFont("Seg-Bold", 8.5); c.drawString(M + 26, y + hh - 24.5, "NEW  |  v2.7.x")
+    c.setFillColor(white); c.setFont("Seg-Bold", 8.5); c.drawString(M + 26, y + hh - 24.5, "NEW  |  v3.0")
     c.setFont("Seg-Bold", 13); c.drawString(M + 124, y + hh - 26, "Recently added")
     colw = (W - 2 * M - 32) / 2
     for i, item in enumerate(RECENT):
@@ -217,7 +226,7 @@ def accessibility_note(c, y_top):
     return y
 
 
-def build(path):
+def build(path, total=2):
     c = canvas.Canvas(path, pagesize=letter)
     c.setTitle("Board Game Library - Feature List"); c.setAuthor("ballewcifer")
     c.setSubject("Feature overview")
@@ -231,22 +240,23 @@ def build(path):
         hs = [card(c, 0, 0, 0, t, s, b, draw=False) for (t, s, b) in row]
         rh = max(hs)
         if y - rh < bottom:
-            footer(c, page, 2); c.showPage(); page += 1
+            footer(c, page, total); c.showPage(); page += 1
             band(c, False); y = H - 64 - 20
         for j, (t, s, b) in enumerate(row):
             card(c, M + j * (COLW + GAP), y, idx, t, s, b, force_h=rh)
             idx += 1
         y -= rh + GAP
-    if page == 1:
-        footer(c, page, 2); c.showPage(); page += 1
+    if page == 1 or y - 340 < bottom:   # the closing blocks need ~340pt
+        footer(c, page, total); c.showPage(); page += 1
         band(c, False); y = H - 64 - 20
     y = steps_strip(c, y) - GAP - 6
     y = recent_panel(c, y) - GAP - 8
     y = platform_strip(c, y) - GAP - 4
     accessibility_note(c, y)
-    footer(c, page, page)
+    footer(c, page, total)
     c.save()
     return page
 
 if __name__ == "__main__":
-    print("pages:", build(sys.argv[1]))
+    n = build(sys.argv[1])
+    print("pages:", build(sys.argv[1], n))
