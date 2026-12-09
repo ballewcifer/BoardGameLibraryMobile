@@ -254,6 +254,12 @@ export interface ResultSection { key: ResultKind; title: string; data: SearchRes
 
 /** BGG has no "promo" type, so promos are recognised by name. Its expansion type is unreliable
  * too (plenty of expansions come back typed as games), so a name that says "Expansion" counts. */
+/** True for a library game that is an expansion or a promo (by BGG's flag or its name), so the
+ * pickers can leave it out. */
+export function isExpansionOrPromo(g: { name: string; is_expansion?: number | boolean | null }): boolean {
+  return !!g.is_expansion || /\bpromos?\b|\bpromotional\b|\bexpansion\b/i.test(g.name);
+}
+
 export function resultKind(r: SearchResult): ResultKind {
   if (/\bpromos?\b|\bpromotional\b/i.test(r.name)) return 'promo';
   if (r.is_expansion || /\bexpansion\b/i.test(r.name)) return 'expansion';

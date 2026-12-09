@@ -7,7 +7,7 @@ import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as db from '../lib/db';
-import { decodeEntities } from '../lib/bgg';
+import { decodeEntities, isExpansionOrPromo } from '../lib/bgg';
 import type { Game } from '../lib/types';
 import { useTheme, type Palette } from '../lib/theme';
 
@@ -50,7 +50,7 @@ export default function FindGameModal({ visible, onClose }: { visible: boolean; 
 
   useEffect(() => {
     if (!visible) return;
-    setGames(db.listGames('').filter(g => g.is_expansion !== 1).map(g => ({ ...g, name: decodeEntities(g.name) ?? g.name })));
+    setGames(db.listGames('').filter(g => !isExpansionOrPromo(g)).map(g => ({ ...g, name: decodeEntities(g.name) ?? g.name })));
     setOutIds(new Set(db.currentlyCheckedOut().map(l => l.bgg_id).filter((x): x is number => x != null)));
     setPicked(null);
   }, [visible]);
@@ -99,7 +99,7 @@ export default function FindGameModal({ visible, onClose }: { visible: boolean; 
             <Ionicons name="close" size={24} color={DS.ink600} />
           </TouchableOpacity>
         </View>
-        <ScrollView keyboardShouldPersistTaps="handled">
+        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: 16 }}>
           {chips('Players', PLAYERS.map(p => [p, p]), players, setPlayers)}
           {chips('Max play time', TIMES, time, setTime)}
           {chips('Complexity', WEIGHTS, weight, setWeight)}
@@ -133,8 +133,8 @@ export default function FindGameModal({ visible, onClose }: { visible: boolean; 
             </View>
           ) : null}
 
-          <TouchableOpacity style={s.pickBtn} onPress={pickOne} accessibilityRole="button" accessibilityLabel={picked && picked !== 'none' ? 'Pick another game' : 'Pick a game'}>
-            <Text style={s.pickTxt}>{picked && picked !== 'none' ? '🎲  Pick another' : '🎲  Pick'}</Text>
+          <TouchableOpacity style={s.pickBtn} onPress={pickOne} accessibilityRole="button" accessibilityLabel={picked && picked !== 'none' ? 'Pick again' : 'Pick a game'}>
+            <Text style={s.pickTxt}>{picked && picked !== 'none' ? '🎲  Pick again' : '🎲  Pick'}</Text>
           </TouchableOpacity>
         </ScrollView>
       </View>

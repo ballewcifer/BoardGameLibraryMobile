@@ -414,6 +414,7 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
   const pickRandom = () => {
     const lim = rndTime === 'Any' ? null : parseInt(rndTime, 10);
     const pool = db.listGames('').filter(g => {
+      if (bgg.isExpansionOrPromo(g)) return false;
       if (rndAvailable && (g.own !== 1 || openLoans[g.bgg_id])) return false;
       if (rndUnplayed && !(g.own === 1 && g.is_unplayed)) return false;
       if (!collectionPass(g)) return false;
@@ -1209,7 +1210,7 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
               <Ionicons name="close" size={22} color={DS.ink500} />
             </TouchableOpacity>
           </View>
-          <ScrollView>
+          <ScrollView contentContainerStyle={{ paddingBottom: 24 }}>
             <Text style={s.rndLabel}>Players</Text>
             <View style={s.rndChipRow}>
               {['Any', '1', '2', '3', '4', '5', '6', '7', '8+'].map(v => (
@@ -1275,7 +1276,7 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
             ) : null}
 
             <TouchableOpacity style={s.rndPickBtn} onPress={pickRandom}>
-              <Text style={s.rndPickBtnTxt}>🎲  Pick</Text>
+              <Text style={s.rndPickBtnTxt}>{rndResult && rndResult !== 'none' ? '🎲  Pick again' : '🎲  Pick'}</Text>
             </TouchableOpacity>
           </ScrollView>
         </View>
