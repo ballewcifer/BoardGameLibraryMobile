@@ -44,7 +44,7 @@ const TABS = [
   { name: 'Games',     icon: 'dice'      as const, Component: GamesScreen },
   { name: 'Friends',   icon: 'people'    as const, Component: MembersScreen },
   { name: 'Plays',     icon: 'trophy'    as const, Component: PlaysScreen },
-  { name: 'History',   icon: 'time'      as const, Component: HistoryScreen },
+  { name: 'Lending',   icon: 'swap-horizontal' as const, Component: HistoryScreen },
 ];
 
 export default function TabLayout() {

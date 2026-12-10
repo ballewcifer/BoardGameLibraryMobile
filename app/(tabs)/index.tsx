@@ -181,8 +181,7 @@ export default function Dashboard({ isActive = true, navigate }: { isActive?: bo
                 // Most-used first: game night (find, then log), lending, then occasional jobs.
                 ['logPlay',  'Log a play',    'trophy-outline'],
                 ['findGame', 'Game picker',   'dice-outline'],
-                ['checkOut', 'Check out',     'arrow-forward-circle-outline'],
-                ...(stats.checked_out > 0 ? [['checkIn', 'Check in', 'return-down-back-outline']] : []),
+                ['lending',  'Lending',       'swap-horizontal-outline'],
                 ['addGame',  'Add a game',    'add-circle-outline'],
                 ...(stats.total_plays > 0 ? [['recap', 'Recap', 'calendar-outline']] : []),
                 ['addFriend','Add a friend',  'person-add-outline'],
@@ -193,8 +192,18 @@ export default function Dashboard({ isActive = true, navigate }: { isActive?: bo
                     if (key === 'findGame')  { setFindOpen(true); return; }
                     if (key === 'addFriend') { setFriendOpen(true); return; }
                     if (key === 'recap')     { setRecapData({ plays: db.listPlays(), games: db.listGames('', false) }); return; }
-                    navigate?.(key === 'logPlay' ? 3 : 1);
-                    requestQuickAction(key as QuickAction);
+                    const go = (a: QuickAction) => { navigate?.(a === 'logPlay' ? 3 : 1); requestQuickAction(a); };
+                    if (key === 'lending') {
+                      // One button for both directions; skip the question when only one makes sense.
+                      if (stats.checked_out === 0) { go('checkOut'); return; }
+                      Alert.alert('Lending', `${stats.checked_out} game${stats.checked_out !== 1 ? 's' : ''} checked out.`, [
+                        { text: 'Check out a game', onPress: () => go('checkOut') },
+                        { text: 'Check in a game',  onPress: () => go('checkIn') },
+                        { text: 'Cancel', style: 'cancel' },
+                      ]);
+                      return;
+                    }
+                    go(key as QuickAction);
                   }}
                   accessibilityRole="button" accessibilityLabel={label}>
                   <Ionicons name={icon} size={22} color={DS.blue600} />

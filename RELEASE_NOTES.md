@@ -6,6 +6,16 @@ This file is duplicated in the companion [BoardGameLibrary](https://github.com/b
 
 ---
 
+## Lending, and one set of Plays filters (Mobile v3.1.0, Desktop v7.8.0)
+
+**History is now Lending.** The last tab shows checkouts only: who has what, what's overdue, and what came back. Its separate Plays list is gone, because the Plays tab already shows every play and can edit them.
+
+**One Lending quick action.** On the Dashboard, Check out and Check in are now one **Lending** button. It asks which you want, or goes straight to Check out when nothing is lent out.
+
+**The Play Log has the Stats filters.** Search, game, friend and time period (all time, this year, last 30 days) now filter the Play Log as well as Stats, and stay set when you switch between them.
+
+---
+
 ## iPhone Duo fixes and more (Mobile v3.0.3 and v3.0.4)
 
 **iPhone Duo: pop-ups clear of the battery panel (3.0.4).** Sheets, menus and other pop-ups now keep clear of the Duo's floating clock and battery panel, like the main screens already did. Every pop-up opens through one shared component (`components/Sheet.tsx`).
