@@ -90,7 +90,7 @@ FEATURES = [
 
 PLATFORMS = [
     ("AND", "Android", "Phones, tablets"), ("iOS", "iOS", "iPhone, iPad"),
-    ("WIN", "Windows", "Desktop app"), ("MAC", "macOS", "Desktop app"), ("WEB", "Web", "Self-hosted"),
+    ("WIN", "Windows", "Desktop app"), ("MAC", "macOS", "Desktop app"),
 ]
 
 STEPS = [
@@ -111,7 +111,7 @@ RECENT = [
 
 def footer(c, page, total):
     c.setFillColor(INK500); c.setFont("Seg", 8)
-    c.drawString(M, 24, "Board Game Library  |  Mobile v3.0.4  |  Desktop and Web v7.6.0")
+    c.drawString(M, 24, "Board Game Library  |  Mobile v3.0.4  |  Desktop v7.7.0")
     c.drawRightString(W - M, 24, f"{page} / {total}")
     c.setStrokeColor(LINE); c.setLineWidth(0.6); c.line(M, 36, W - M, 36)
 
@@ -130,7 +130,7 @@ def band(c, tall):
         c.setFillColor(HexColor("#C7D6E6")); c.setFont("Seg-Light", 15)
         c.drawString(M, H - 102, "Your collection, run like a real lending library.")
         x = M
-        for label in ("Works offline", "No account or ads", "Android  iOS  Windows  macOS  Web"):
+        for label in ("Works offline", "No account or ads", "Android  iOS  Windows  macOS"):
             tw = pdfmetrics.stringWidth(label, "Seg-Bold", 9.5) + 22
             c.setFillColor(BLUE600); c.roundRect(x, H - 145, tw, 22, 11, stroke=0, fill=1)
             c.setFillColor(white); c.setFont("Seg-Bold", 9.5); c.drawString(x + 11, H - 138, label)
@@ -216,7 +216,7 @@ def recent_panel(c, y_top):
 
 def accessibility_note(c, y_top):
     txt = ("<b>Built to be used by everyone.</b> Screen reader labels throughout the mobile app, larger touch "
-           "targets, Escape-to-close on every desktop dialog, and focus-trapped dialogs on the web.")
+           "targets and Escape-to-close on every desktop dialog.")
     p = Paragraph(txt, ParagraphStyle("a", fontName="Seg", fontSize=9.5, leading=13, textColor=INK600))
     _, h = p.wrap(W - 2 * M - 28, 100)
     total = h + 22
