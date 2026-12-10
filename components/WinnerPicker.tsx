@@ -4,7 +4,8 @@
  * listed player plus "All" (co-op win) and "None" (clear). Single-select.
  */
 import { useState, useMemo } from 'react';
-import { View, Text, TouchableOpacity, Modal, Pressable, FlatList, StyleSheet } from 'react-native';
+import { View, Text, TouchableOpacity, Pressable, FlatList, StyleSheet } from 'react-native';
+import AppModal, { SheetBody, SheetHandle } from './Sheet';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme, type Palette } from '../lib/theme';
 
@@ -58,10 +59,10 @@ export default function WinnerPicker({ players, value, onChange }: Props) {
         <Ionicons name="chevron-down" size={16} color={DS.ink500} />
       </TouchableOpacity>
 
-      <Modal visible={open} transparent animationType="slide" onRequestClose={() => setOpen(false)} accessibilityViewIsModal={true}>
+      <AppModal visible={open} transparent animationType="slide" onRequestClose={() => setOpen(false)} accessibilityViewIsModal={true}>
         <Pressable style={s.overlay} onPress={() => setOpen(false)} />
-        <View style={s.sheet}>
-          <View style={s.grab} />
+        <SheetBody style={s.sheet}>
+          <SheetHandle />
           <Text style={s.sheetTitle}>Winner</Text>
           {names.length === 0 && (
             <Text style={s.hint}>Tip: add players above first to pick from them.</Text>
@@ -86,8 +87,8 @@ export default function WinnerPicker({ players, value, onChange }: Props) {
             <Text style={s.clearTxt}>None / no winner</Text>
             {!value && noneChosen && <Ionicons name="checkmark" size={18} color={DS.blue600} />}
           </TouchableOpacity>
-        </View>
-      </Modal>
+        </SheetBody>
+      </AppModal>
     </>
   );
 }

@@ -4,9 +4,9 @@
  */
 import { useState, useMemo } from 'react';
 import {
-  View, Text, TouchableOpacity, Modal, Pressable, TextInput,
-  FlatList, StyleSheet, KeyboardAvoidingView,
+  View, Text, TouchableOpacity, Pressable, TextInput, FlatList, StyleSheet, KeyboardAvoidingView,
 } from 'react-native';
+import AppModal, { SheetBody, SheetHandle } from './Sheet';
 import { Ionicons } from '@expo/vector-icons';
 import type { User } from '../lib/types';
 import { useTheme, type Palette } from '../lib/theme';
@@ -147,7 +147,7 @@ export default function PlayerPicker({ users, value, onChange, label = 'Players'
         <Ionicons name={single ? 'person' : 'people'} size={18} color={DS.ink500} />
       </TouchableOpacity>
 
-      <Modal
+      <AppModal
         visible={open}
         transparent
         animationType="slide"
@@ -156,8 +156,8 @@ export default function PlayerPicker({ users, value, onChange, label = 'Players'
       >
         <KeyboardAvoidingView style={s.modalRoot} behavior="padding">
         <Pressable style={s.overlay} onPress={close} />
-        <View style={[s.sheet, { paddingBottom: Math.max(SP.xxxl, insets.bottom + SP.lg) }]}>
-          <View style={s.grab} />
+        <SheetBody style={[s.sheet, { paddingBottom: Math.max(SP.xxxl, insets.bottom + SP.lg) }]}>
+          <SheetHandle />
           {adding ? (
             <FriendForm
               initialFirst={pendingName.first}
@@ -239,9 +239,9 @@ export default function PlayerPicker({ users, value, onChange, label = 'Players'
             </TouchableOpacity>
           )}
           </>)}
-        </View>
+        </SheetBody>
         </KeyboardAvoidingView>
-      </Modal>
+      </AppModal>
     </>
   );
 }

@@ -1,7 +1,8 @@
 import { Image as CachedImage } from 'expo-image';
 import { useCallback, useEffect, useState, useMemo } from 'react';
 import { useTheme, type Palette } from '../lib/theme';
-import { View, Text, ScrollView, Image, TouchableOpacity, StyleSheet, Alert, Modal, TextInput, Pressable, KeyboardAvoidingView, Platform } from 'react-native';
+import { View, Text, ScrollView, Image, TouchableOpacity, StyleSheet, Alert, TextInput, Pressable, KeyboardAvoidingView, Platform } from 'react-native';
+import AppModal, { SheetBody, SheetHandle, CloseButton } from './Sheet';
 import { router, useFocusEffect } from 'expo-router';
 import { getDraft, setDraft, clearDraft } from '../lib/drafts';
 import { useSplit } from '../lib/layout';
@@ -63,6 +64,8 @@ interface Props {
   onChanged?: () => void;
   /** The game was removed from the library. Defaults to going back. */
   onRemoved?: () => void;
+  /** Close the pane (two-pane layout), where there is no Back button. */
+  onClose?: () => void;
 }
 
 interface LogPlayDraft { date: string; players: string; winner: string; duration: string; scores: string; notes: string; }
@@ -72,7 +75,7 @@ interface CheckoutDraft { friend: string; due: string; notes: string; }
  * Games and Plays tabs on wide screens. An open Log Play or Check Out form is kept in
  * lib/drafts, so folding or unfolding the phone (which can rebuild this view) never loses it.
  * Give each game its own instance (key={bggId}). */
-export default function GameDetailView({ bggId, embedded = false, onOpenGame, onChanged, onRemoved }: Props) {
+export default function GameDetailView({ bggId, embedded = false, onOpenGame, onChanged, onRemoved, onClose }: Props) {
   // In the two-pane view the forms (Check Out, Log Play, Edit) open over the list on the left,
   // so the game's details stay in view on the right while you fill them in.
   const { split, listWidth } = useSplit();
@@ -294,6 +297,11 @@ export default function GameDetailView({ bggId, embedded = false, onOpenGame, on
         <Ionicons name="arrow-back" size={22} color="#FFFFFF" />
         <Text style={s.backTxt}>Games</Text>
       </TouchableOpacity>}
+      {embedded && onClose ? (
+        <View style={s.paneBar}>
+          <CloseButton onPress={onClose} label="Close game details" />
+        </View>
+      ) : null}
 
       <ScrollView contentContainerStyle={s.scroll}>
         {/* Header card */}
@@ -482,11 +490,11 @@ export default function GameDetailView({ bggId, embedded = false, onOpenGame, on
       </ScrollView>
 
       {/* Check-out sheet */}
-      <Modal visible={checkoutOpen} transparent animationType="slide" onRequestClose={closeCheckout} accessibilityViewIsModal={true}>
+      <AppModal visible={checkoutOpen} transparent animationType="slide" onRequestClose={closeCheckout} accessibilityViewIsModal={true}>
         <KeyboardAvoidingView style={[s.modalRoot, docked && s.modalRootDocked]} behavior="padding">
         <Pressable style={docked ? s.overlayDocked : s.overlay} disabled={docked} accessible={!docked} onPress={closeCheckout} />
-        <View style={[s.sheet, dockedSheet]}>
-          {docked ? null : <View style={s.sheetGrab} />}
+        <SheetBody style={[s.sheet, dockedSheet]}>
+          <SheetHandle bar={!docked} />
           <Text style={s.sheetTitle}>Check Out — {game.name}</Text>
           <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
           <Text style={s.label}>Friend *</Text>
@@ -515,16 +523,16 @@ export default function GameDetailView({ bggId, embedded = false, onOpenGame, on
             <Text style={s.sheetBtnTxt}>Check Out</Text>
           </TouchableOpacity>
           </ScrollView>
-        </View>
+        </SheetBody>
         </KeyboardAvoidingView>
-      </Modal>
+      </AppModal>
 
       {/* Log play sheet */}
-      <Modal visible={logPlayOpen} transparent animationType="slide" onRequestClose={closeLogPlay} accessibilityViewIsModal={true}>
+      <AppModal visible={logPlayOpen} transparent animationType="slide" onRequestClose={closeLogPlay} accessibilityViewIsModal={true}>
         <KeyboardAvoidingView style={[s.modalRoot, docked && s.modalRootDocked]} behavior="padding">
         <Pressable style={docked ? s.overlayDocked : s.overlay} disabled={docked} accessible={!docked} onPress={closeLogPlay} />
-        <View style={[s.sheet, dockedSheet]}>
-          {docked ? null : <View style={s.sheetGrab} />}
+        <SheetBody style={[s.sheet, dockedSheet]}>
+          <SheetHandle bar={!docked} />
           <Text style={s.sheetTitle}>Log Play — {game.name}</Text>
           <ScrollView keyboardShouldPersistTaps="handled">
             <Text style={s.label}>Date *</Text>
@@ -543,16 +551,16 @@ export default function GameDetailView({ bggId, embedded = false, onOpenGame, on
               <Text style={s.sheetBtnTxt}>Save Play</Text>
             </TouchableOpacity>
           </ScrollView>
-        </View>
+        </SheetBody>
         </KeyboardAvoidingView>
-      </Modal>
+      </AppModal>
 
       {/* Edit Game personal data modal */}
-      <Modal visible={editOpen} transparent animationType="slide" onRequestClose={() => setEditOpen(false)} accessibilityViewIsModal={true}>
+      <AppModal visible={editOpen} transparent animationType="slide" onRequestClose={() => setEditOpen(false)} accessibilityViewIsModal={true}>
         <KeyboardAvoidingView style={[s.modalRoot, docked && s.modalRootDocked]} behavior="padding">
         <Pressable style={docked ? s.overlayDocked : s.overlay} disabled={docked} accessible={!docked} onPress={() => setEditOpen(false)} />
-        <View style={[s.sheet, dockedSheet]}>
-          {docked ? null : <View style={s.sheetGrab} />}
+        <SheetBody style={[s.sheet, dockedSheet]}>
+          <SheetHandle bar={!docked} />
           <Text style={s.sheetTitle}>Edit — {game.name}</Text>
           <ScrollView keyboardShouldPersistTaps="handled">
             <Text style={s.label}>My Rating (1–10)</Text>
@@ -641,9 +649,9 @@ export default function GameDetailView({ bggId, embedded = false, onOpenGame, on
               <Text style={s.removeBtnTxt}>Remove from Library</Text>
             </TouchableOpacity>
           </ScrollView>
-        </View>
+        </SheetBody>
         </KeyboardAvoidingView>
-      </Modal>
+      </AppModal>
     </View>
   );
 }
@@ -651,6 +659,7 @@ export default function GameDetailView({ bggId, embedded = false, onOpenGame, on
 const makeStyles = (DS: Palette) => StyleSheet.create({
   container:        { flex: 1, backgroundColor: DS.bg },
   back:             { flexDirection: 'row', alignItems: 'center', gap: SP.xs, paddingHorizontal: SP.lg, paddingTop: 52, paddingBottom: SP.md, backgroundColor: DS.hdr, borderBottomWidth: 4, borderBottomColor: DS.stripe },
+  paneBar:          { flexDirection: 'row', justifyContent: 'flex-end', paddingHorizontal: SP.lg, paddingTop: SP.sm },
   backTxt:          { color: '#FFFFFF', fontSize: 16, fontWeight: '600' },
   scroll:           { padding: SP.lg, gap: SP.md },
   headerRow:        { flexDirection: 'row', gap: SP.md, backgroundColor: DS.surface, borderRadius: R.lg, padding: SP.md, borderWidth: 1, borderColor: DS.line200, shadowColor: 'rgba(16,32,47,0.08)', shadowOffset: { width: 0, height: 1 }, shadowRadius: 3, shadowOpacity: 1, elevation: 1 },

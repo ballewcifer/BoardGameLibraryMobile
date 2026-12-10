@@ -2,9 +2,10 @@ import { Image as CachedImage } from 'expo-image';
 import { useCallback, useState, memo, useEffect, useMemo, useRef, type ComponentRef } from 'react';
 import {
   View, Text, TextInput, FlatList, TouchableOpacity, StyleSheet,
-  Image, RefreshControl, Modal, Pressable, Alert, ActivityIndicator, ScrollView,
+  Image, RefreshControl, Pressable, Alert, ActivityIndicator, ScrollView,
   KeyboardAvoidingView, Platform, useWindowDimensions, SectionList,
 } from 'react-native';
+import AppModal, { SheetBody, SheetHandle } from '../../components/Sheet';
 import { router, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import * as db from '../../lib/db';
@@ -1013,7 +1014,7 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
       {split ? (
         <View style={[s.pane, { width: paneWidth }]}>
           {openId != null ? (
-            <GameDetailView key={openId} bggId={openId} embedded onOpenGame={setOpenId}
+            <GameDetailView key={openId} bggId={openId} embedded onOpenGame={setOpenId} onClose={() => setOpenId(null)}
               onChanged={() => load()} onRemoved={() => { setOpenId(null); load(); }} />
           ) : (
             <View style={s.paneEmpty}>
@@ -1025,7 +1026,7 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
       ) : null}
 
       {/* View options: cards or table, and card size */}
-      <Modal visible={viewOpen} transparent animationType="fade" onRequestClose={() => setViewOpen(false)} accessibilityViewIsModal={true}>
+      <AppModal visible={viewOpen} transparent animationType="fade" onRequestClose={() => setViewOpen(false)} accessibilityViewIsModal={true}>
         <Pressable style={s.overlay} onPress={() => setViewOpen(false)} />
         <View style={s.viewWrap} pointerEvents="box-none">
         <View style={s.viewSheet}>
@@ -1055,10 +1056,10 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
           </TouchableOpacity>
         </View>
         </View>
-      </Modal>
+      </AppModal>
 
       {/* ⋯ menu */}
-      <Modal visible={menuOpen} transparent animationType="fade" onRequestClose={() => setMenuOpen(false)} accessibilityViewIsModal={true}>
+      <AppModal visible={menuOpen} transparent animationType="fade" onRequestClose={() => setMenuOpen(false)} accessibilityViewIsModal={true}>
         <Pressable style={s.overlay} onPress={() => setMenuOpen(false)} />
         <View style={[s.menu, { maxHeight: winHeight - 140 }]}>
           <ScrollView bounces={false}>
@@ -1101,20 +1102,21 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
             )}
           </ScrollView>
         </View>
-      </Modal>
+      </AppModal>
 
       {/* ── Add Game modal ─────────────────────────────────────────────────── */}
-      <Modal visible={addOpen} transparent animationType="slide" onRequestClose={() => setAddOpen(false)} accessibilityViewIsModal={true}>
+      <AppModal visible={addOpen} transparent animationType="slide" onRequestClose={() => setAddOpen(false)} accessibilityViewIsModal={true}>
         <KeyboardAvoidingView style={s.modalRoot} behavior="padding">
         <Pressable style={s.overlay} onPress={() => setAddOpen(false)} />
-        <View style={s.sheet}>
-          <View style={s.grabHandle} />
-          <View style={s.sheetHeaderRow}>
-            <Text style={s.sheetTitle}>Add Game</Text>
-            <TouchableOpacity onPress={() => setAddOpen(false)} accessibilityRole="button" accessibilityLabel="Close" hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-              <Ionicons name="close" size={22} color={DS.ink500} />
-            </TouchableOpacity>
-          </View>
+        <SheetBody style={s.sheet}>
+          <SheetHandle showClose={false}>
+            <View style={s.sheetHeaderRow}>
+              <Text style={s.sheetTitle}>Add Game</Text>
+              <TouchableOpacity onPress={() => setAddOpen(false)} accessibilityRole="button" accessibilityLabel="Close" hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+                <Ionicons name="close" size={22} color={DS.ink500} />
+              </TouchableOpacity>
+            </View>
+          </SheetHandle>
 
           {/* Search step */}
           {!addSelected ? (
@@ -1198,21 +1200,22 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
                 )}
             </ScrollView>
           )}
-        </View>
+        </SheetBody>
         </KeyboardAvoidingView>
-      </Modal>
+      </AppModal>
 
       {/* ── Random game modal ──────────────────────────────────────────────── */}
-      <Modal visible={randomOpen} transparent animationType="slide" onRequestClose={() => setRandomOpen(false)} accessibilityViewIsModal={true}>
+      <AppModal visible={randomOpen} transparent animationType="slide" onRequestClose={() => setRandomOpen(false)} accessibilityViewIsModal={true}>
         <Pressable style={s.overlay} onPress={() => setRandomOpen(false)} />
-        <View style={s.sheet}>
-          <View style={s.grabHandle} />
-          <View style={s.sheetHeaderRow}>
-            <Text style={s.sheetTitle}>🎲 Game Picker</Text>
-            <TouchableOpacity onPress={() => setRandomOpen(false)} accessibilityRole="button" accessibilityLabel="Close" hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-              <Ionicons name="close" size={22} color={DS.ink500} />
-            </TouchableOpacity>
-          </View>
+        <SheetBody style={s.sheet}>
+          <SheetHandle showClose={false}>
+            <View style={s.sheetHeaderRow}>
+              <Text style={s.sheetTitle}>🎲 Game Picker</Text>
+              <TouchableOpacity onPress={() => setRandomOpen(false)} accessibilityRole="button" accessibilityLabel="Close" hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+                <Ionicons name="close" size={22} color={DS.ink500} />
+              </TouchableOpacity>
+            </View>
+          </SheetHandle>
           <ScrollView contentContainerStyle={{ paddingBottom: 24 }}>
             <Text style={s.rndLabel}>Players</Text>
             <View style={s.rndChipRow}>
@@ -1282,20 +1285,21 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
               <Text style={s.rndPickBtnTxt}>{rndResult && rndResult !== 'none' ? '🎲  Pick again' : '🎲  Pick'}</Text>
             </TouchableOpacity>
           </ScrollView>
-        </View>
-      </Modal>
+        </SheetBody>
+      </AppModal>
 
       {/* ── Filters modal ─────────────────────────────────────────────────── */}
-      <Modal visible={filtersOpen} transparent animationType="slide" onRequestClose={() => setFiltersOpen(false)} accessibilityViewIsModal={true}>
+      <AppModal visible={filtersOpen} transparent animationType="slide" onRequestClose={() => setFiltersOpen(false)} accessibilityViewIsModal={true}>
         <Pressable style={s.overlay} onPress={() => setFiltersOpen(false)} />
-        <View style={s.sheet}>
-          <View style={s.grabHandle} />
-          <View style={s.sheetHeaderRow}>
-            <Text style={s.sheetTitle}>Filters</Text>
-            <TouchableOpacity onPress={() => setFiltersOpen(false)} accessibilityRole="button" accessibilityLabel="Close" hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-              <Ionicons name="close" size={22} color={DS.ink500} />
-            </TouchableOpacity>
-          </View>
+        <SheetBody style={s.sheet}>
+          <SheetHandle showClose={false}>
+            <View style={s.sheetHeaderRow}>
+              <Text style={s.sheetTitle}>Filters</Text>
+              <TouchableOpacity onPress={() => setFiltersOpen(false)} accessibilityRole="button" accessibilityLabel="Close" hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+                <Ionicons name="close" size={22} color={DS.ink500} />
+              </TouchableOpacity>
+            </View>
+          </SheetHandle>
           <ScrollView>
             <Text style={s.rndLabel}>Players</Text>
             <View style={s.rndChipRow}>
@@ -1422,20 +1426,21 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
               </TouchableOpacity>
             </View>
           </ScrollView>
-        </View>
-      </Modal>
+        </SheetBody>
+      </AppModal>
 
       {/* ── Clear collections modal ────────────────────────────────────────── */}
-      <Modal visible={clearOpen} transparent animationType="slide" onRequestClose={() => setClearOpen(false)} accessibilityViewIsModal={true}>
+      <AppModal visible={clearOpen} transparent animationType="slide" onRequestClose={() => setClearOpen(false)} accessibilityViewIsModal={true}>
         <Pressable style={s.overlay} onPress={() => setClearOpen(false)} />
-        <View style={s.sheet}>
-          <View style={s.grabHandle} />
-          <View style={s.sheetHeaderRow}>
-            <Text style={s.sheetTitle}>Clear Collections</Text>
-            <TouchableOpacity onPress={() => setClearOpen(false)} accessibilityRole="button" accessibilityLabel="Close" hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-              <Ionicons name="close" size={22} color={DS.ink500} />
-            </TouchableOpacity>
-          </View>
+        <SheetBody style={s.sheet}>
+          <SheetHandle showClose={false}>
+            <View style={s.sheetHeaderRow}>
+              <Text style={s.sheetTitle}>Clear Collections</Text>
+              <TouchableOpacity onPress={() => setClearOpen(false)} accessibilityRole="button" accessibilityLabel="Close" hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+                <Ionicons name="close" size={22} color={DS.ink500} />
+              </TouchableOpacity>
+            </View>
+          </SheetHandle>
           <Text style={s.rndResultMeta}>A game is deleted only if no kept collection still has it. Friends are kept.</Text>
           <ScrollView style={{ maxHeight: 320, marginTop: SP.sm }}>
             {collections.map(col => {
@@ -1451,20 +1456,21 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
           <TouchableOpacity style={[s.rndPickBtn, { backgroundColor: DS.dangerSolid }]} onPress={doClearCollections}>
             <Text style={s.rndPickBtnTxt}>Clear Selected</Text>
           </TouchableOpacity>
-        </View>
-      </Modal>
+        </SheetBody>
+      </AppModal>
 
       {/* ── Claim collection modal ─────────────────────────────────────────── */}
-      <Modal visible={claimOpen} transparent animationType="slide" onRequestClose={() => setClaimOpen(false)} accessibilityViewIsModal={true}>
+      <AppModal visible={claimOpen} transparent animationType="slide" onRequestClose={() => setClaimOpen(false)} accessibilityViewIsModal={true}>
         <Pressable style={s.overlay} onPress={() => setClaimOpen(false)} />
-        <View style={s.sheet}>
-          <View style={s.grabHandle} />
-          <View style={s.sheetHeaderRow}>
-            <Text style={s.sheetTitle}>Claim Collection</Text>
-            <TouchableOpacity onPress={() => setClaimOpen(false)} accessibilityRole="button" accessibilityLabel="Close" hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-              <Ionicons name="close" size={22} color={DS.ink500} />
-            </TouchableOpacity>
-          </View>
+        <SheetBody style={s.sheet}>
+          <SheetHandle showClose={false}>
+            <View style={s.sheetHeaderRow}>
+              <Text style={s.sheetTitle}>Claim Collection</Text>
+              <TouchableOpacity onPress={() => setClaimOpen(false)} accessibilityRole="button" accessibilityLabel="Close" hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+                <Ionicons name="close" size={22} color={DS.ink500} />
+              </TouchableOpacity>
+            </View>
+          </SheetHandle>
           <Text style={s.rndResultMeta}>The owner can check out only games from their collection. Pick the collection, then who owns it.</Text>
           <Text style={[s.rndLabel, { marginTop: SP.md }]}>Collection</Text>
           <View style={s.rndChipRow}>
@@ -1490,8 +1496,8 @@ export default function Games({ isActive = true }: { isActive?: boolean }) {
               <Text style={s.emptyTxt}>No friends yet — add one on the Friends tab first.</Text>
             )}
           </ScrollView>
-        </View>
-      </Modal>
+        </SheetBody>
+      </AppModal>
 
       {/* Sync with BGG modal */}
       <SyncWithBggModal visible={settingsOpen} onClose={() => setSettingsOpen(false)} onSynced={() => load()} />

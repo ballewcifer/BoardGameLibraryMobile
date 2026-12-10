@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
-import { View, Text, Modal, TouchableOpacity, StyleSheet, ScrollView } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet, ScrollView } from 'react-native';
+import AppModal from './Sheet';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme, type Palette } from '../lib/theme';
 
@@ -29,7 +30,7 @@ export default function OnboardingSplash({ visible, onDismiss }: { visible: bool
   const s = useMemo(() => makeStyles(DS), [DS]);
 
   return (
-    <Modal visible={visible} animationType="fade" onRequestClose={onDismiss} accessibilityViewIsModal={true}>
+    <AppModal visible={visible} animationType="fade" onRequestClose={onDismiss} accessibilityViewIsModal={true}>
       <View style={s.container}>
         <ScrollView contentContainerStyle={s.scroll}>
           <Text style={s.emoji}>🎲</Text>
@@ -53,7 +54,7 @@ export default function OnboardingSplash({ visible, onDismiss }: { visible: bool
           <Text style={s.buttonTxt}>Get Started</Text>
         </TouchableOpacity>
       </View>
-    </Modal>
+    </AppModal>
   );
 }
 

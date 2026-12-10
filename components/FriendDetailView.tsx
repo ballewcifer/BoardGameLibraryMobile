@@ -7,6 +7,7 @@ import { filterPlays, NO_PLAY_FILTERS } from '../lib/playStats';
 import { formatDateUS } from '../lib/format';
 import { useTheme, type Palette } from '../lib/theme';
 import type { User } from '../lib/types';
+import { CloseButton } from './Sheet';
 
 interface Props {
   friend: User;
@@ -14,9 +15,11 @@ interface Props {
   version: number;
   onEdit: () => void;
   onOpenGame: (bggId: number) => void;
+  /** Close the pane (two-pane layout). */
+  onClose?: () => void;
 }
 
-export default function FriendDetailView({ friend, version, onEdit, onOpenGame }: Props) {
+export default function FriendDetailView({ friend, version, onEdit, onOpenGame, onClose }: Props) {
   const DS = useTheme();
   const s  = useMemo(() => makeStyles(DS), [DS]);
   const name = `${friend.first_name} ${friend.last_name}`.trim();
@@ -46,6 +49,7 @@ export default function FriendDetailView({ friend, version, onEdit, onOpenGame }
           <Ionicons name="pencil-outline" size={18} color={DS.blue600} />
           <Text style={s.editTxt}>Edit</Text>
         </TouchableOpacity>
+        {onClose ? <CloseButton onPress={onClose} label={`Close ${name}`} /> : null}
       </View>
 
       <View style={s.tiles}>

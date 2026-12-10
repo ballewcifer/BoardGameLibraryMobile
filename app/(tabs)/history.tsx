@@ -1,6 +1,7 @@
 import { useCallback, useState, useEffect, useMemo, useRef } from 'react';
 import { useTheme, type Palette } from '../../lib/theme';
-import { View, Text, FlatList, TouchableOpacity, StyleSheet, RefreshControl, Alert, Modal, TextInput, Pressable, KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
+import { View, Text, FlatList, TouchableOpacity, StyleSheet, RefreshControl, Alert, TextInput, Pressable, KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
+import AppModal, { SheetBody, SheetHandle } from '../../components/Sheet';
 import { Ionicons } from '@expo/vector-icons';
 import * as db from '../../lib/db';
 import type { Loan, Play } from '../../lib/types';
@@ -276,11 +277,11 @@ export default function History({ isActive = true }: { isActive?: boolean }) {
       )}
 
       {/* Edit Loan modal */}
-      <Modal visible={!!editingLoan} transparent animationType="slide" onRequestClose={() => setEditingLoan(null)} accessibilityViewIsModal={true}>
+      <AppModal visible={!!editingLoan} transparent animationType="slide" onRequestClose={() => setEditingLoan(null)} accessibilityViewIsModal={true}>
         <KeyboardAvoidingView style={s.modalRoot} behavior="padding">
         <Pressable style={s.overlay} onPress={() => setEditingLoan(null)} />
-        <View style={s.sheet}>
-          <View style={s.grabBar} />
+        <SheetBody style={s.sheet}>
+          <SheetHandle />
           <Text style={s.sheetTitle}>Edit Checkout</Text>
           {editingLoan && (
             <Text style={s.sheetSub}>{editingLoan.game_name} — {editingLoan.first_name} {editingLoan.last_name}</Text>
@@ -319,9 +320,9 @@ export default function History({ isActive = true }: { isActive?: boolean }) {
             </TouchableOpacity>
           </View>
           </ScrollView>
-        </View>
+        </SheetBody>
         </KeyboardAvoidingView>
-      </Modal>
+      </AppModal>
     </View>
   );
 }

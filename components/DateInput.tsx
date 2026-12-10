@@ -3,7 +3,8 @@
  * Returns YYYY-MM-DD strings to match the rest of the app.
  */
 import { useState } from 'react';
-import { TouchableOpacity, Text, View, StyleSheet, Platform, Modal } from 'react-native';
+import { TouchableOpacity, Text, View, StyleSheet, Platform } from 'react-native';
+import AppModal from './Sheet';
 import DateTimePicker, { DateTimePickerEvent } from '@react-native-community/datetimepicker';
 import { Ionicons } from '@expo/vector-icons';
 
@@ -95,7 +96,7 @@ export default function DateInput({ value, onChange, placeholder = 'Select dateâ
 
       {/* iOS: wrap in Modal so it appears as a bottom sheet */}
       {show && Platform.OS === 'ios' && (
-        <Modal transparent animationType="slide" accessibilityViewIsModal={true} onRequestClose={() => setShow(false)}>
+        <AppModal transparent animationType="slide" accessibilityViewIsModal={true} onRequestClose={() => setShow(false)}>
           <TouchableOpacity style={s.iosOverlay} activeOpacity={1} onPress={() => setShow(false)} />
           <View style={s.iosSheet}>
             <View style={s.iosHeader}>
@@ -111,7 +112,7 @@ export default function DateInput({ value, onChange, placeholder = 'Select dateâ
               style={{ height: 200 }}
             />
           </View>
-        </Modal>
+        </AppModal>
       )}
     </View>
   );

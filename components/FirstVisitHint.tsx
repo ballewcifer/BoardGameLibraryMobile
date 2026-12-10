@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { View, Text, Modal, TouchableOpacity, StyleSheet, Pressable } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet, Pressable } from 'react-native';
+import AppModal from './Sheet';
 import { useTheme, type Palette } from '../lib/theme';
 import { loadSettings, saveSettings } from '../lib/settings';
 
@@ -39,7 +40,7 @@ export default function FirstVisitHint({ id, title, body, active }: {
   };
 
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={dismiss} accessibilityViewIsModal={true}>
+    <AppModal visible={visible} transparent animationType="fade" onRequestClose={dismiss} accessibilityViewIsModal={true}>
       <Pressable style={s.overlay} onPress={dismiss} />
       <View style={s.wrap} pointerEvents="box-none">
         <View style={s.card}>
@@ -50,7 +51,7 @@ export default function FirstVisitHint({ id, title, body, active }: {
           </TouchableOpacity>
         </View>
       </View>
-    </Modal>
+    </AppModal>
   );
 }
 

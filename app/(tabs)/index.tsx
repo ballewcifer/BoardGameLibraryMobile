@@ -1,6 +1,7 @@
 import { useCallback, useState, useMemo } from 'react';
 import { useTheme, useThemeControls, THEME_NAMES, paletteFor, type Palette } from '../../lib/theme';
-import { View, Text, ScrollView, StyleSheet, TouchableOpacity, RefreshControl, Alert, Modal, Pressable } from 'react-native';
+import { View, Text, ScrollView, StyleSheet, TouchableOpacity, RefreshControl, Alert, Pressable } from 'react-native';
+import AppModal, { SheetBody, SheetHandle } from '../../components/Sheet';
 import { router, useFocusEffect } from 'expo-router';
 import Constants from 'expo-constants';
 import { Ionicons } from '@expo/vector-icons';
@@ -380,10 +381,10 @@ export default function Dashboard({ isActive = true, navigate }: { isActive?: bo
         )}
       </ScrollView>
 
-      <Modal visible={themePickerOpen} transparent animationType="slide" onRequestClose={() => setThemePickerOpen(false)} accessibilityViewIsModal={true}>
+      <AppModal visible={themePickerOpen} transparent animationType="slide" onRequestClose={() => setThemePickerOpen(false)} accessibilityViewIsModal={true}>
         <Pressable style={s.overlay} onPress={() => setThemePickerOpen(false)} />
-        <View style={s.sheet}>
-          <View style={s.grab} />
+        <SheetBody style={s.sheet}>
+          <SheetHandle />
           <Text style={s.sheetTitle}>Colour Theme</Text>
           <ScrollView style={{ maxHeight: 400 }}>
             {THEME_NAMES.map(name => {
@@ -398,14 +399,14 @@ export default function Dashboard({ isActive = true, navigate }: { isActive?: bo
               );
             })}
           </ScrollView>
-        </View>
-      </Modal>
+        </SheetBody>
+      </AppModal>
 
       {/* Get-started choice sheet */}
-      <Modal visible={getStartedOpen} transparent animationType="slide" onRequestClose={() => setGetStartedOpen(false)} accessibilityViewIsModal={true}>
+      <AppModal visible={getStartedOpen} transparent animationType="slide" onRequestClose={() => setGetStartedOpen(false)} accessibilityViewIsModal={true}>
         <Pressable style={s.overlay} onPress={() => setGetStartedOpen(false)} />
-        <View style={s.sheet}>
-          <View style={s.grab} />
+        <SheetBody style={s.sheet}>
+          <SheetHandle />
           <Text style={s.sheetTitle}>Add Games</Text>
           <TouchableOpacity style={s.choiceRow} onPress={openSyncSheet} accessibilityRole="button" accessibilityLabel="Sync with BoardGameGeek">
             <Ionicons name="sync-outline" size={22} color={DS.blue600} />
@@ -435,8 +436,8 @@ export default function Dashboard({ isActive = true, navigate }: { isActive?: bo
               <Text style={s.choiceBody}>Enter a game's details yourself</Text>
             </View>
           </TouchableOpacity>
-        </View>
-      </Modal>
+        </SheetBody>
+      </AppModal>
 
       <FindGameModal visible={findOpen} onClose={() => setFindOpen(false)} />
       <FriendFormModal visible={friendOpen} onClose={() => setFriendOpen(false)} onSaved={() => load()} showBggUsername />

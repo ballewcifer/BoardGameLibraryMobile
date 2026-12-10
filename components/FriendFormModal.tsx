@@ -9,9 +9,9 @@
  */
 import { useMemo, useState } from 'react';
 import {
-  View, Text, TextInput, TouchableOpacity, Modal, Pressable,
-  KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Alert,
+  View, Text, TextInput, TouchableOpacity, Pressable, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Alert,
 } from 'react-native';
+import AppModal, { SheetBody, SheetHandle } from './Sheet';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme, type Palette } from '../lib/theme';
 import * as db from '../lib/db';
@@ -118,11 +118,11 @@ export default function FriendFormModal({
   const insets = useSafeAreaInsets();
 
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose} accessibilityViewIsModal={true}>
+    <AppModal visible={visible} transparent animationType="slide" onRequestClose={onClose} accessibilityViewIsModal={true}>
       <KeyboardAvoidingView style={s.modalRoot} behavior="padding">
         <Pressable style={s.overlay} onPress={onClose} />
-        <View style={[s.sheet, { paddingBottom: Math.max(40, insets.bottom + SP.lg) }]}>
-          <View style={s.grab} />
+        <SheetBody style={[s.sheet, { paddingBottom: Math.max(40, insets.bottom + SP.lg) }]}>
+          <SheetHandle />
           <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
             {/* Modal unmounts its children while hidden, so the form's state
                 starts fresh (from the friend / prefill props) on every open. */}
@@ -134,9 +134,9 @@ export default function FriendFormModal({
               onSaved={u => { onSaved(u); onClose(); }}
             />
           </ScrollView>
-        </View>
+        </SheetBody>
       </KeyboardAvoidingView>
-    </Modal>
+    </AppModal>
   );
 }
 

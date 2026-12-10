@@ -116,7 +116,7 @@ export default function Members({ isActive = true }: { isActive?: boolean }) {
         <View style={[s.pane, { width: paneWidth }]}>
           {openFriend ? (
             <FriendDetailView key={openFriend.id} friend={openFriend} version={version}
-              onEdit={() => openEdit(openFriend)} onOpenGame={id => router.push(`/game/${id}`)} />
+              onEdit={() => openEdit(openFriend)} onOpenGame={id => router.push(`/game/${id}`)} onClose={() => setOpenId(null)} />
           ) : (
             <View style={s.paneEmpty}>
               <Ionicons name="people-outline" size={40} color={DS.ink500} />

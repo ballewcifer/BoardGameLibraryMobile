@@ -1,6 +1,7 @@
 /** RecapModal: pick a month or year, preview the recap card, and share it as a picture. */
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
-import { View, Text, TouchableOpacity, Modal, ScrollView, FlatList, Pressable, StyleSheet, Alert, ActivityIndicator } from 'react-native';
+import { View, Text, TouchableOpacity, ScrollView, FlatList, Pressable, StyleSheet, Alert, ActivityIndicator } from 'react-native';
+import AppModal from './Sheet';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { captureRef } from 'react-native-view-shot';
@@ -100,7 +101,7 @@ export default function RecapModal({ visible, onClose, plays, games }: Props) {
   );
 
   return (
-    <Modal visible={visible} animationType="slide" onRequestClose={() => (detail ? setDetail(null) : onClose())} accessibilityViewIsModal={true}>
+    <AppModal visible={visible} animationType="slide" onRequestClose={() => (detail ? setDetail(null) : onClose())} accessibilityViewIsModal={true}>
       <View style={s.root}>
         <View style={[s.top, { paddingTop: Math.max(36, insets.top + 8) }]}>
           <TouchableOpacity onPress={onClose} style={s.topBtn} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }} accessibilityRole="button" accessibilityLabel="Close recap">
@@ -172,7 +173,7 @@ export default function RecapModal({ visible, onClose, plays, games }: Props) {
           </View>
         ) : null}
       </View>
-    </Modal>
+    </AppModal>
   );
 }
 

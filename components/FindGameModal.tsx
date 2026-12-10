@@ -2,7 +2,8 @@
  * it's cooperative, then tap Pick: the app suggests one game that fits. Nothing is listed until
  * you pick. Opened from the Dashboard's quick actions. */
 import { useEffect, useMemo, useState } from 'react';
-import { View, Text, TouchableOpacity, Modal, Pressable, ScrollView, StyleSheet } from 'react-native';
+import { View, Text, TouchableOpacity, Pressable, ScrollView, StyleSheet } from 'react-native';
+import AppModal, { SheetBody, SheetHandle } from './Sheet';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -89,16 +90,17 @@ export default function FindGameModal({ visible, onClose }: { visible: boolean; 
   );
 
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose} accessibilityViewIsModal={true}>
+    <AppModal visible={visible} transparent animationType="slide" onRequestClose={onClose} accessibilityViewIsModal={true}>
       <Pressable style={s.overlay} onPress={onClose} accessibilityRole="button" accessibilityLabel="Close" />
-      <View style={[s.sheet, { paddingBottom: Math.max(20, insets.bottom + 12) }]}>
-        <View style={s.grab} />
-        <View style={s.titleRow}>
-          <Text style={s.title} accessibilityRole="header">Game picker</Text>
-          <TouchableOpacity onPress={onClose} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }} accessibilityRole="button" accessibilityLabel="Close">
-            <Ionicons name="close" size={24} color={DS.ink600} />
-          </TouchableOpacity>
-        </View>
+      <SheetBody style={[s.sheet, { paddingBottom: Math.max(20, insets.bottom + 12) }]}>
+        <SheetHandle showClose={false}>
+          <View style={s.titleRow}>
+            <Text style={s.title} accessibilityRole="header">Game picker</Text>
+            <TouchableOpacity onPress={onClose} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }} accessibilityRole="button" accessibilityLabel="Close">
+              <Ionicons name="close" size={24} color={DS.ink600} />
+            </TouchableOpacity>
+          </View>
+        </SheetHandle>
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: 16 }}>
           {chips('Players', PLAYERS.map(p => [p, p]), players, setPlayers)}
           {chips('Max play time', TIMES, time, setTime)}
@@ -137,8 +139,8 @@ export default function FindGameModal({ visible, onClose }: { visible: boolean; 
             <Text style={s.pickTxt}>{picked && picked !== 'none' ? '🎲  Pick again' : '🎲  Pick'}</Text>
           </TouchableOpacity>
         </ScrollView>
-      </View>
-    </Modal>
+      </SheetBody>
+    </AppModal>
   );
 }
 

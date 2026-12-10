@@ -10,9 +10,10 @@
  */
 import { useEffect, useMemo, useState } from 'react';
 import {
-  View, Text, TextInput, TouchableOpacity, Modal, Pressable,
+  View, Text, TextInput, TouchableOpacity, Pressable,
   ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Alert,
 } from 'react-native';
+import AppModal, { SheetBody, SheetHandle } from './Sheet';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme, type Palette } from '../lib/theme';
@@ -110,11 +111,11 @@ export default function SyncWithBggModal({ visible, onClose, onSynced }: Props) 
   };
 
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose} accessibilityViewIsModal={true}>
+    <AppModal visible={visible} transparent animationType="slide" onRequestClose={onClose} accessibilityViewIsModal={true}>
       <KeyboardAvoidingView style={s.modalRoot} behavior="padding">
         <Pressable style={s.overlay} onPress={onClose} />
-        <View style={[s.sheet, { paddingBottom: Math.max(44, insets.bottom + SP.lg) }]}>
-          <View style={s.grabHandle} />
+        <SheetBody style={[s.sheet, { paddingBottom: Math.max(44, insets.bottom + SP.lg) }]}>
+          <SheetHandle />
           <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
             <Text style={s.sheetTitle}>Sync with BGG</Text>
             <Text style={s.hint}>Syncing imports your full BoardGameGeek collection — owned games, wishlist, and for-trade items.</Text>
@@ -141,9 +142,9 @@ export default function SyncWithBggModal({ visible, onClose, onSynced }: Props) 
             </TouchableOpacity>
             {syncing && syncMessage ? <Text style={s.syncStatus}>{syncMessage}</Text> : null}
           </ScrollView>
-        </View>
+        </SheetBody>
       </KeyboardAvoidingView>
-    </Modal>
+    </AppModal>
   );
 }
 

@@ -1,6 +1,7 @@
 import { useCallback, useState, useEffect, useMemo, useRef } from 'react';
 import { useTheme, type Palette } from '../../lib/theme';
-import { View, Text, FlatList, SectionList, TouchableOpacity, StyleSheet, Alert, Modal, TextInput, Pressable, RefreshControl, ScrollView, ActivityIndicator, KeyboardAvoidingView, Platform } from 'react-native';
+import { View, Text, FlatList, SectionList, TouchableOpacity, StyleSheet, Alert, TextInput, Pressable, RefreshControl, ScrollView, ActivityIndicator, KeyboardAvoidingView, Platform } from 'react-native';
+import AppModal, { SheetBody, SheetHandle } from '../../components/Sheet';
 import { Ionicons } from '@expo/vector-icons';
 import * as db from '../../lib/db';
 import * as bgg from '../../lib/bgg';
@@ -545,7 +546,7 @@ export default function Plays({ isActive = true }: { isActive?: boolean }) {
       {split ? (
         <View style={[s.pane, { width: paneWidth }]}>
           {openId != null ? (
-            <GameDetailView key={openId} bggId={openId} embedded onOpenGame={setOpenId}
+            <GameDetailView key={openId} bggId={openId} embedded onOpenGame={setOpenId} onClose={() => setOpenId(null)}
               onChanged={load} onRemoved={() => { setOpenId(null); load(); }} />
           ) : (
             <View style={s.paneEmpty}>
@@ -557,10 +558,11 @@ export default function Plays({ isActive = true }: { isActive?: boolean }) {
       ) : null}
 
       {/* ── Look-up-a-game sheet ─────────────────────────────────────────── */}
-      <Modal visible={filterOpen} transparent animationType="slide" onRequestClose={closeFilter} accessibilityViewIsModal={true}>
+      <AppModal visible={filterOpen} transparent animationType="slide" onRequestClose={closeFilter} accessibilityViewIsModal={true}>
         <KeyboardAvoidingView style={s.modalRoot} behavior="padding">
         <Pressable style={s.overlay} onPress={closeFilter} />
-        <View style={[s.sheet, { maxHeight: '85%' }]}>
+        <SheetBody style={[s.sheet, { maxHeight: '85%' }]}>
+          <SheetHandle />
           <Text style={s.sheetTitle}>Look up a game</Text>
           <TextInput style={s.input} value={filterSearch} onChangeText={setFilterSearch} placeholder="Type a game name…" placeholderTextColor={DS.ink500} autoFocus accessibilityLabel="Search your games" />
           <FlatList
@@ -580,17 +582,18 @@ export default function Plays({ isActive = true }: { isActive?: boolean }) {
             }}
             ItemSeparatorComponent={() => <View style={{ height: 1, backgroundColor: DS.line100 }} />}
           />
-        </View>
+        </SheetBody>
         </KeyboardAvoidingView>
-      </Modal>
+      </AppModal>
 
       <RecapModal visible={recapOpen} onClose={() => setRecapOpen(false)} plays={plays} games={games} />
 
       {/* ── Stats filter picker (game or friend) ─────────────────────────── */}
-      <Modal visible={statPicker !== null} transparent animationType="slide" onRequestClose={closeStatPicker} accessibilityViewIsModal={true}>
+      <AppModal visible={statPicker !== null} transparent animationType="slide" onRequestClose={closeStatPicker} accessibilityViewIsModal={true}>
         <KeyboardAvoidingView style={s.modalRoot} behavior="padding">
         <Pressable style={s.overlay} onPress={closeStatPicker} />
-        <View style={[s.sheet, { maxHeight: '85%' }]}>
+        <SheetBody style={[s.sheet, { maxHeight: '85%' }]}>
+          <SheetHandle />
           <Text style={s.sheetTitle}>{statPicker === 'game' ? 'Filter by game' : 'Filter by friend'}</Text>
           <TextInput style={s.input} value={statPickerSearch} onChangeText={setStatPickerSearch}
             placeholder={statPicker === 'game' ? 'Type a game name…' : 'Type a name…'} placeholderTextColor={DS.ink500}
@@ -618,15 +621,15 @@ export default function Plays({ isActive = true }: { isActive?: boolean }) {
             )}
             ItemSeparatorComponent={() => <View style={{ height: 1, backgroundColor: DS.line100 }} />}
           />
-        </View>
+        </SheetBody>
         </KeyboardAvoidingView>
-      </Modal>
+      </AppModal>
 
       {/* ── Log / Edit Play modal ────────────────────────────────────────── */}
       {/* The game picker is a second "page" inside this same Modal, not a
           separate nested Modal — two RN Modals visible at once is flaky on
           iOS (the second one can fail to appear, or appear un-interactive). */}
-      <Modal
+      <AppModal
         visible={modalOpen}
         transparent
         animationType="slide"
@@ -636,7 +639,8 @@ export default function Plays({ isActive = true }: { isActive?: boolean }) {
         <KeyboardAvoidingView style={s.modalRoot} behavior="padding">
         <Pressable style={s.overlay} onPress={() => (pickingGame ? closePicker() : setModalOpen(false))} />
         {pickingGame ? (
-          <View style={[s.sheet, { maxHeight: '85%' }]}>
+          <SheetBody style={[s.sheet, { maxHeight: '85%' }]}>
+            <SheetHandle />
             <View style={s.pickerHeader}>
               <TouchableOpacity onPress={closePicker} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }} accessibilityRole="button" accessibilityLabel="Back">
                 <Ionicons name="arrow-back" size={20} color={DS.ink900} />
@@ -692,9 +696,10 @@ export default function Plays({ isActive = true }: { isActive?: boolean }) {
                 />
               </>
             )}
-          </View>
+          </SheetBody>
         ) : (
-          <View style={s.sheet}>
+          <SheetBody style={s.sheet}>
+            <SheetHandle />
             <Text style={s.sheetTitle}>{editingPlay ? 'Edit Play' : duplicating ? 'Log a Play (copy)' : 'Log a Play'}</Text>
             <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
               <Text style={s.label}>Game *</Text>
@@ -727,10 +732,10 @@ export default function Plays({ isActive = true }: { isActive?: boolean }) {
                 <Text style={s.sheetBtnTxt}>{editingPlay ? 'Save Changes' : 'Log Play'}</Text>
               </TouchableOpacity>
             </ScrollView>
-          </View>
+          </SheetBody>
         )}
         </KeyboardAvoidingView>
-      </Modal>
+      </AppModal>
     </View>
   );
 }
