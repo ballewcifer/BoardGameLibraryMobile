@@ -1,3 +1,4 @@
+import { Image as CachedImage } from 'expo-image';
 import { useCallback, useState, memo, useEffect, useMemo, useRef, type ComponentRef } from 'react';
 import {
   View, Text, TextInput, FlatList, TouchableOpacity, StyleSheet,
@@ -65,11 +66,13 @@ const FONT = {
   caption:   { fontSize: 12, fontWeight: '400' as const },
 };
 
-/** Stable image component with error → placeholder fallback */
+/** Stable image component with error → placeholder fallback. expo-image keeps each cover on the
+ * device after the first download, so scrolling back or reopening the app doesn't fetch it from BGG again. */
 const GameThumb = memo(({ uri }: { uri: string }) => {
   const [err, setErr] = useState(false);
   if (err) return <Text style={{ fontSize: 36 }}>🎲</Text>;
-  return <Image source={{ uri }} style={{ width: '100%', height: '100%', resizeMode: 'contain' }} onError={() => setErr(true)} accessible={false} />;
+  return <CachedImage source={{ uri }} style={{ width: '100%', height: '100%' }} contentFit="contain"
+    cachePolicy="memory-disk" recyclingKey={uri} transition={120} onError={() => setErr(true)} accessible={false} />;
 });
 
 // Filter predicates — mirror app.pyw's _apply_filters bucket semantics exactly.

@@ -1,12 +1,15 @@
 /** Wide-screen layout: the list on the left and the selected item's details on the right.
- * Turns on for any window at least SPLIT_MIN_WIDTH points wide: tablets, a foldable's inner
- * screen (iPhone Duo, Android foldables), or a resized iPad window. Phones and a foldable's
+ * Turns on for any window at least SPLIT_MIN_WIDTH points wide: Android tablets, a foldable's inner
+ * screen (iPhone Duo, Android foldables). On an iPad, only in landscape (IPAD_SPLIT_MIN_WIDTH). Phones and a foldable's
  * outer screen keep the one-column layout. */
 import { useEffect, useRef } from 'react';
 import { Platform, useWindowDimensions } from 'react-native';
 import { router } from 'expo-router';
 
 export const SPLIT_MIN_WIDTH = 600;
+/** iPads only split when held sideways: every iPad is under this width upright (the 13-inch is
+ * 1024 pt) and over it in landscape (the iPad mini is 1133 pt), so portrait keeps one column. */
+export const IPAD_SPLIT_MIN_WIDTH = 1100;
 
 /** The iPhone Duo draws its clock and battery as a small panel floating in the top-right corner of
  * each screen, on top of the app. Apps are meant to keep clear of it, so on a Duo-shaped iPhone
@@ -26,7 +29,7 @@ export function useKeepOutRight(): number {
 export function useSplit() {
   const win = useWindowDimensions();
   const width = win.width - useKeepOutRight();     // the app's own width, minus the kept-free strip
-  const split = width >= SPLIT_MIN_WIDTH;
+  const split = width >= ((Platform as any).isPad ? IPAD_SPLIT_MIN_WIDTH : SPLIT_MIN_WIDTH);
   const listWidth = split ? Math.max(280, Math.round(width * (width >= 900 ? 0.42 : 0.46))) : width;
   return { width, split, listWidth, paneWidth: width - listWidth };
 }

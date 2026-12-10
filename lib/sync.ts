@@ -5,6 +5,8 @@ import { loadSettings, saveSettings } from './settings';
 export interface SyncResult {
   gameCount: number;
   claimed?: boolean;
+  /** Games no longer in any synced BGG collection that the user hasn't already chosen to keep. */
+  leftBgg: { bgg_id: number; name: string; plays: number }[];
 }
 
 /**
@@ -78,5 +80,7 @@ export async function runBggSync(opts: {
   }
   await saveSettings(updatedSettings);
 
-  return { gameCount: collection.length, claimed: !!claimMine };
+  const kept = new Set(updatedSettings.kept_unsynced_ids ?? []);
+  const leftBgg = db.gamesInNoCollection().filter(g => !kept.has(g.bgg_id));
+  return { gameCount: collection.length, claimed: !!claimMine, leftBgg };
 }

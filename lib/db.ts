@@ -376,6 +376,21 @@ export function getOrCreateCollection(bggUsername: string | null, name?: string)
   return res.lastInsertRowId;
 }
 
+/** Games that are in no collection at all while at least one BGG collection exists: after a
+ * sync these are games that left your BGG collection (or were added by hand). `plays` is how
+ * many logged plays would be deleted with the game. */
+export function gamesInNoCollection(): { bgg_id: number; name: string; plays: number }[] {
+  const db = getDb();
+  const synced = db.getFirstSync<{ n: number }>(
+    "SELECT COUNT(*) AS n FROM collections WHERE bgg_username IS NOT NULL AND bgg_username <> ''");
+  if (!synced?.n) return [];
+  return db.getAllSync<{ bgg_id: number; name: string; plays: number }>(
+    `SELECT g.bgg_id, g.name, (SELECT COUNT(*) FROM plays p WHERE p.game_id = g.bgg_id) AS plays
+       FROM games g
+      WHERE NOT EXISTS (SELECT 1 FROM game_collections gc WHERE gc.game_id = g.bgg_id)
+      ORDER BY g.name COLLATE NOCASE`);
+}
+
 export function replaceCollectionGames(collectionId: number, gameIds: number[]): void {
   const db = getDb();
   db.runSync('DELETE FROM game_collections WHERE collection_id = ?', [collectionId]);

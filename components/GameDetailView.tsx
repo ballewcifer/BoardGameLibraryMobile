@@ -1,3 +1,4 @@
+import { Image as CachedImage } from 'expo-image';
 import { useCallback, useEffect, useState, useMemo } from 'react';
 import { useTheme, type Palette } from '../lib/theme';
 import { View, Text, ScrollView, Image, TouchableOpacity, StyleSheet, Alert, Modal, TextInput, Pressable, KeyboardAvoidingView, Platform } from 'react-native';
@@ -300,7 +301,8 @@ export default function GameDetailView({ bggId, embedded = false, onOpenGame, on
           <TouchableOpacity onPress={pickImage} style={s.thumbWrap}
             accessibilityRole="button" accessibilityLabel={`${game.name} cover image. Tap to change.`}>
             {game.image_path || game.image_url || game.thumbnail_url
-              ? <Image
+              ? <CachedImage
+                  cachePolicy="memory-disk"
                   source={{ uri: game.image_path ?? (() => {
                     // Prefer the full-resolution image over the tiny thumbnail
                     const u = game.image_url || game.thumbnail_url!;

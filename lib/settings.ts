@@ -14,6 +14,7 @@ export interface Settings {
   last_bgg_sync: string | null; // ISO timestamp of last successful sync (for daily auto-sync)
   games_view: 'cards' | 'shelf' | 'table';           // Games screen layout
   card_size: 'small' | 'medium' | 'large'; // Games screen card size (columns / image size)
+  kept_unsynced_ids: number[]; // games the user chose to keep after they left every synced BGG collection (not asked again)
 }
 
 const DEFAULTS: Settings = {
@@ -27,6 +28,7 @@ const DEFAULTS: Settings = {
   last_bgg_sync: null,
   games_view: 'cards',
   card_size: 'medium',
+  kept_unsynced_ids: [],
 };
 
 export async function loadSettings(): Promise<Settings> {

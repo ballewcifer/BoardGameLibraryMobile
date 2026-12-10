@@ -18,6 +18,40 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme, type Palette } from '../lib/theme';
 import { loadSettings, saveSettings } from '../lib/settings';
 import { runBggSync } from '../lib/sync';
+import * as db from '../lib/db';
+
+/** After a sync: offer to remove games that are no longer in any synced BGG collection. Nothing is
+ * removed unless the user says so; "Keep them" is remembered so the same games aren't asked about again. */
+function askAboutLeftGames(games: { bgg_id: number; name: string; plays: number }[], onRemoved: () => void, then: () => void) {
+  const n = games.length;
+  const shown = games.slice(0, 12).map(g => '• ' + g.name + (g.plays ? ` (${g.plays} play${g.plays === 1 ? '' : 's'})` : ''));
+  if (n > 12) shown.push(`…and ${n - 12} more`);
+  const withPlays = games.filter(g => g.plays).length;
+  const lines = [
+    `${n} game${n === 1 ? ' is' : 's are'} in this library but no longer in your BoardGameGeek collection:`,
+    '',
+    ...shown,
+  ];
+  if (withPlays) lines.push('', `Removing also deletes the logged plays of ${withPlays === 1 ? 'the game' : 'the games'} with plays.`);
+  lines.push('', 'Games you added by hand show here too. Keep them and you won’t be asked again.');
+  Alert.alert('Games no longer on BGG', lines.join(String.fromCharCode(10)), [
+    {
+      text: 'Keep them', style: 'cancel', onPress: async () => {
+        const cur = await loadSettings();
+        const ids = Array.from(new Set([...(cur.kept_unsynced_ids ?? []), ...games.map(g => g.bgg_id)]));
+        await saveSettings({ ...cur, kept_unsynced_ids: ids });
+        then();
+      },
+    },
+    {
+      text: `Remove ${n}`, style: 'destructive', onPress: () => {
+        for (const g of games) db.deleteGame(g.bgg_id);
+        onRemoved();
+        Alert.alert('Removed', `Removed ${n} game${n === 1 ? '' : 's'} from the library.`);
+      },
+    },
+  ]);
+}
 
 const SP = { xs: 4, sm: 8, md: 12, lg: 16, xl: 20, xxl: 24, xxxl: 32 };
 const R  = { sm: 6, md: 10, lg: 14, pill: 999 };
@@ -64,7 +98,9 @@ export default function SyncWithBggModal({ visible, onClose, onSynced }: Props) 
       if (result.claimed) setClaimedUsername(username.trim());
       onSynced?.(result.gameCount);
       onClose();
-      Alert.alert('Synced!', `Imported ${result.gameCount} games from BoardGameGeek.`);
+      const done = () => Alert.alert('Synced!', `Imported ${result.gameCount} games from BoardGameGeek.`);
+      if (result.leftBgg.length) askAboutLeftGames(result.leftBgg, () => onSynced?.(result.gameCount), done);
+      else done();
     } catch (e: any) {
       Alert.alert('Sync failed', e.message ?? String(e));
     } finally {
