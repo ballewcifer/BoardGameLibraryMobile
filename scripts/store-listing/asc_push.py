@@ -15,6 +15,13 @@ def unwrap(text):
     out = []
     for para in paras:
         lines = [l for l in para.split("\n") if l != ""]
+        if any(l.startswith(("- ", "• ")) for l in lines):
+            # A list: each bullet stays on its own line; a wrapped continuation joins its bullet.
+            items = []
+            for l in lines:
+                if l.startswith(("- ", "• ")) or not items: items.append(l)
+                else: items[-1] += " " + l.strip()
+            out.append("\n".join(items)); continue
         if len(lines) <= 1:
             out.append(para); continue
         first = lines[0]
@@ -52,3 +59,16 @@ r = patch({"whatsNew": whatsnew})
 print("whatsNew:", r.status_code)
 if r.status_code != 200:
     print(r.text[:1000])
+
+# App Review notes (App Store Connect → App Review Information → Notes)
+notes = unwrap(block("App Review notes"))
+assert len(notes) <= 4000
+rd = s.get(f"{API}/v1/appStoreVersions/{vid}/appStoreReviewDetail").json().get("data")
+if rd:
+    r = s.patch(f"{API}/v1/appStoreReviewDetails/{rd['id']}",
+                json={"data": {"type": "appStoreReviewDetails", "id": rd["id"], "attributes": {"notes": notes}}})
+    print("review notes:", r.status_code)
+    if r.status_code != 200:
+        print(r.text[:1000])
+else:
+    print("no review detail on this version yet; paste the notes in App Store Connect")

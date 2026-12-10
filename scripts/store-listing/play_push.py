@@ -19,6 +19,13 @@ def unwrap(text):
     out = []
     for para in paras:
         lines = [l for l in para.split("\n") if l != ""]
+        if any(l.startswith(("- ", "• ")) for l in lines):
+            # A list: each bullet stays on its own line; a wrapped continuation joins its bullet.
+            items = []
+            for l in lines:
+                if l.startswith(("- ", "• ")) or not items: items.append(l)
+                else: items[-1] += " " + l.strip()
+            out.append("\n".join(items)); continue
         if len(lines) <= 1:
             out.append(para); continue
         first = lines[0]

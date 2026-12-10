@@ -12,9 +12,11 @@ panel, swipe down to close, an X on every sheet and side panel). The Apple hold 
 the Duo screenshots on a real iPhone Duo and said "do it".
 - [x] Listing text, What's New (Apple) and update notes (Play) for 3.0.4; Apple review notes say the app is
       optimized for iPhone Duo and ask to be considered for the Duo collection
-- [ ] Duo screenshots, last names redacted: outer (1398×2034) and inner (2853×2007), also on the website
-- [ ] Tag `store-v3.0.4` → CI builds the .aab and .ipa; `eas submit` both (Android to the `alpha` track)
-- [ ] Apple: `asc_push.py` (text + review notes) and `asc_screenshots.py` (Duo screenshots)
+- [x] Duo screenshots, last names redacted: 10 in App Store Connect's single `APP_IPHONE_DUO` slot (6 inner
+      2853×2007 first, then 4 outer 1398×2034); the same 10 on the website (theme zip rebuilt). Shots of sheets
+      and the recap were left out: taken on 3.0.3, they show the panel overlap that 3.0.4 fixes. Retake those on 3.0.4.
+- [x] Tag `store-v3.0.4` → CI builds the .aab and .ipa; `eas submit` both (Android to the `alpha` track)
+- [x] Apple: `asc_push.py` (text + review notes) and `asc_screenshots.py` (Duo screenshots)
 - [ ] 📱 Play phone screenshots and iPhone 6.9" / iPad screenshots retaken on 3.0.4 (the store still shows older ones)
 
 ## Release 3.0.2: store update (superseded by 3.0.4) (prepared 2026-12-09, nothing pushed yet)
