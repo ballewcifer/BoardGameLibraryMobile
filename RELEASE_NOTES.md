@@ -6,6 +6,19 @@ This file is duplicated in the companion [BoardGameLibrary](https://github.com/b
 
 ---
 
+## iPhone Duo fixes and more (Mobile v3.0.3 and v3.0.4)
+
+**iPhone Duo: pop-ups clear of the battery panel (3.0.4).** Sheets, menus and other pop-ups now keep clear of the Duo's floating clock and battery panel, like the main screens already did. Every pop-up opens through one shared component (`components/Sheet.tsx`).
+
+**Closing things (3.0.4).** Drag a sheet's grab bar down to close it (a short drag springs back). Sheets that had no way out but tapping outside them, such as Add Friend, the pickers, Sync with BGG, Edit Checkout and Log a Play, now have an X. In the two-pane layout, the game and friend panels have an X too, and so do the Check Out, Log Play and Edit forms that open beside a game.
+
+**Smaller changes (3.0.3).**
+- iPads split into two panes only in landscape; upright they keep one column.
+- After a BoardGameGeek sync, the app offers to remove games that are no longer in your BGG collection.
+- Game covers are cached on the device, so they load faster and still show without a connection once seen.
+
+---
+
 ## Foldables, Game Picker and more (Mobile v3.0.0 to v3.0.2)
 
 **Two panes on tablets and foldables.** On screens 600 pt and wider (iPad, a foldable's inner screen, the iPhone Duo unfolded), Games, Play Log and Friends show the list on the left and the picked game or friend on the right. Fold or unfold and you stay where you were: an open Log Play or Check Out form is kept, and a game open in a pane moves to its own page and back. Forms (Check Out, Log Play, Edit) open beside the game instead of over it. The Dashboard spreads into two columns (three on very wide screens), and recap explanations show beside the card.

@@ -1,11 +1,8 @@
 # Apple App Store Listing — Board Game Library
 
-> ## ON HOLD: do not push this listing to the App Store yet
-> The 3.0.2 text above claims the app is **optimized for iPhone Duo**. Per Tim (2026-12-09), the App Store
-> listing is not updated until we can say that truthfully, i.e. after the new Duo screenshots exist and
-> the Duo build has been checked on a real device. Until then the live Apple listing stays at its current text.
-> The Google Play listing has no such hold. `scripts/store-listing/asc_push.py` pushes this document; run it
-> only when Tim says "do it" for Apple.
+> **Hold lifted 2026-12-10.** The listing says the app is **optimized for iPhone Duo**; Tim took the Duo screenshots on a
+> real iPhone Duo and said "do it", so this document is pushed with 3.0.4.
+> `scripts/store-listing/asc_push.py` pushes the text and the review notes; `asc_screenshots.py` uploads the Duo screenshots.
 
 ## App Information (App Store Connect)
 
@@ -96,12 +93,13 @@ board game,boardgame,bgg,tabletop,library,collection,lending,checkout,tracker,fo
 
 ---
 
-## What's New (release notes) — for v3.0.2
+## What's New (release notes) — for v3.0.4
 
 Apple only accepts this field on an update, not on the very first version; if App Store Connect greys it out,
 skip it (the description covers the same ground).
 
 ```
+- Optimized for iPhone Duo: pop-ups and menus stay clear of the clock and battery panel, swipe a sheet down to close it, and every sheet and side panel has an X
 - Made for iPhone Duo and iPad: two panes with the list on one side and the details on the other, and you keep your place when you fold or unfold
 - New Game Picker: choose players, time, complexity and type, then tap Pick
 - New Dashboard quick actions: Log a play, Game picker, Check out, Check in, Add a game, Recap and Add a friend
@@ -111,6 +109,9 @@ skip it (the description covers the same ground).
 - BGG search results are grouped into games, expansions and promos
 - Status is now optional when you add a game
 - Clearer colors and contrast in every theme
+- iPads show two panes in landscape and one column upright
+- After a BoardGameGeek sync, remove games that are no longer in your collection
+- Covers load faster and still show when you are offline
 ```
 
 ---
@@ -177,16 +178,22 @@ photo or video is captured or stored. The decoded number is sent to UPCitemdb.co
 which then pre-fills the BoardGameGeek search. Because product databases don't cover every game, a scan may not
 match; tap "Search Manually" to fall back to the same no-login search flow. Everything else in the app works
 without granting camera access.
+
+This version is optimized for iPhone Duo. On the inner screen, Games, Play Log and Friends show the list
+and the details side by side, and the app keeps clear of the Duo's floating clock and battery panel on
+both screens. Folding or unfolding keeps your place, even in the middle of logging a play. We've added
+iPhone Duo screenshots for both screens, and we'd be glad for the app to be considered for the App
+Store's iPhone Duo collection.
 ```
 
 ---
 
-## Screenshot checklist (3.0.2: retake on the 3.0.2 build; redact last names)
+## Screenshot checklist (3.0.4; redact last names)
 
 - [ ] iPhone 6.9" (1320×2868)
 - [ ] iPad 13" (2064×2752) and 11"
-- [ ] **iPhone Duo outer screen** (1398×2034), up to 10; this is the shot set that must come first
-- [ ] **iPhone Duo inner screen** (2007×2853 portrait, or 2853×2007 landscape), up to 10, ideally the two-pane Games, Play Log and Friends screens, the wide Dashboard and Compare
+- [x] **iPhone Duo outer screen** (1398×2034), up to 10; this is the shot set that must come first
+- [x] **iPhone Duo inner screen** (2007×2853 portrait, or 2853×2007 landscape), up to 10, ideally the two-pane Games, Play Log and Friends screens, the wide Dashboard and Compare
 
 Original checklist:
 

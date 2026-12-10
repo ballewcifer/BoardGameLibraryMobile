@@ -90,8 +90,10 @@ description of the desired behavior.
   on the left so the game stays visible on the right.
 - Expo SDK 58 (React Native 0.88); iOS builds on the `sdk-58` image (Xcode 27.1, needed to fill
   the iPhone Duo screens).
-- 3.0.0 was checked on an Android phone and an iPhone Duo. The 3.0.1/3.0.2 changes (Duo keep-out
-  strip, pickers, owner display) still need a pass on a Duo; store screenshots are to be retaken.
+- 3.0.0 was checked on an Android phone and an iPhone Duo. The Duo store screenshots were retaken
+  on 2026-12-10; 3.0.4 still needs a pass on a Duo.
+- **3.0.4:** every pop-up keeps clear of the Duo's clock and battery panel (`components/Sheet.tsx`),
+  sheets close with a swipe down, and every sheet and two-pane side panel has an X.
 
 ### Shipped in v2.8.5 / v2.9.x
 

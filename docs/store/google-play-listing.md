@@ -139,15 +139,16 @@ First release highlights:
 • Works offline, no account, no ads
 ```
 
-### Update notes for v3.0.2 (use on an update; Play limit 500 characters)
+### Update notes for v3.0.4 (use on an update; Play limit 500 characters)
 
 ```
 What's new in 3.0:
 • Two-pane layouts for tablets and foldables; fold or unfold without losing your place
 • Game Picker: choose players, time, complexity and type, then tap Pick
-• New Dashboard quick actions, a covers-only Shelf view, and side-by-side collection compare
+• Dashboard quick actions, a covers-only Shelf view, and side-by-side collection compare
 • See who owns each game; duplicate a play; pick no winner
-• Search results grouped into games, expansions and promos
+• Swipe a sheet down to close it; every sheet has an X
+• After a BGG sync, remove games no longer in your collection
 • Clearer colors and contrast
 ```
 
@@ -157,6 +158,6 @@ What's new in 3.0:
 
 - [x] App icon: 512×512 PNG, no alpha — `docs/store/assets/play-store-icon-512.png` (resized from `assets/icon.png`)
 - [x] Feature graphic: 1024×500 PNG — `docs/store/assets/play-store-feature-graphic-1024x500.png`
-- [ ] Phone screenshots (retake on 3.0.2): min 2, recommend 4–8, 16:9 or 9:16 aspect, min 320px, max 3840px, JPEG or 24-bit PNG
+- [ ] Phone screenshots (retake on 3.0.4): min 2, recommend 4–8, 16:9 or 9:16 aspect, min 320px, max 3840px, JPEG or 24-bit PNG
       (no alpha). **Needs a real device/emulator** — see `docs/store/assets/README.md` for how to capture these.
 - [ ] (Optional) Tablet screenshots if `supportsTablet` is being marketed
