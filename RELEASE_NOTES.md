@@ -6,6 +6,12 @@ This file is duplicated in the companion [BoardGameLibrary](https://github.com/b
 
 ---
 
+## New App Store screenshots (iOS v3.1.1)
+
+No app changes. The app is the same as 3.1.0; this version exists so the App Store screenshots can be updated, which Apple only allows with a new version.
+
+---
+
 ## Lending, and one set of Plays filters (Mobile v3.1.0, Desktop v7.8.0)
 
 **History is now Lending.** The last tab shows checkouts only: who has what, what's overdue, and what came back. Its separate Plays list is gone, because the Plays tab already shows every play and can edit them.
