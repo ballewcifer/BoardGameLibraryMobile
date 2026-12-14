@@ -17,6 +17,8 @@ jobs:
         with:
           python-version: '3.12'
       - run: pip install pillow certifi keyring tkcalendar
+      - name: Use a bigger screen
+        run: swift kit/bigscreen.swift
       - name: Capture
         working-directory: kit
         env:
