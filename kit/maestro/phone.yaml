@@ -1,0 +1,62 @@
+# Walks the phone app on the demo library and takes the store and website pictures.
+# Load the demo library first (android_load.py on Android). Shared with iOS.
+appId: com.ballewcifer.boardgamelibrary
+---
+- launchApp:
+    stopApp: true
+- extendedWaitUntil:
+    visible: "Quick actions"
+    timeout: 60000
+- waitForAnimationToEnd
+- takeScreenshot: 01-dashboard
+
+- tapOn: "Games"
+- extendedWaitUntil:
+    visible: "Search games"
+    timeout: 20000
+- waitForAnimationToEnd:
+    timeout: 8000
+- takeScreenshot: 02-games
+- tapOn: "Azul.*"
+- waitForAnimationToEnd:
+    timeout: 8000
+- takeScreenshot: 03-game-detail
+# Wide screens show the game beside the list, so there may be nothing to go back from.
+- tapOn:
+    text: "Back to games list"
+    optional: true
+- waitForAnimationToEnd
+- tapOn: "Filters.*"
+- waitForAnimationToEnd
+- takeScreenshot: 04-filters
+- tapOn: "Close"
+- waitForAnimationToEnd
+
+- tapOn: "Plays"
+- waitForAnimationToEnd
+- takeScreenshot: 05-play-log
+- tapOn: "Leaderboard"
+- waitForAnimationToEnd
+- takeScreenshot: 06-leaderboard
+- tapOn: "Stats"
+- waitForAnimationToEnd
+- takeScreenshot: 07-stats
+- tapOn: "Share a recap.*"
+- waitForAnimationToEnd:
+    timeout: 8000
+- takeScreenshot: 08-recap-card
+- tapOn:
+    text: ".*Tap to learn what this means"
+    index: 0
+- waitForAnimationToEnd
+- takeScreenshot: 09-recap-explained
+- tapOn: "Done"
+- tapOn: "Close recap"
+- waitForAnimationToEnd
+
+- tapOn: "Lending"
+- waitForAnimationToEnd
+- takeScreenshot: 10-lending
+- tapOn: "Friends"
+- waitForAnimationToEnd
+- takeScreenshot: 11-friends

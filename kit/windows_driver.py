@@ -186,7 +186,7 @@ def dialog_shot(name, opener, size=None):
 def run():
     try:
         sc = app._ui_scale
-        app.geometry(f"{min(round(1280 * sc), app.winfo_screenwidth() - 40)}x"
+        app.geometry(f"{min(round((1600 if MAC else 1280) * sc), app.winfo_screenwidth() - 40)}x"
                      f"{min(round(760 * sc), app.winfo_screenheight() - 90)}+10+10")
         maximized = not MAC and os.environ.get("BGL_MAXIMIZE") == "1"
         if maximized:

@@ -6,8 +6,11 @@ def run(*a): return subprocess.run([adb, *a], check=True, capture_output=True, t
 work = Path("demo/push"); work.mkdir(exist_ok=True)
 shutil.copyfile("demo/phone-library.db", work / "library.db")
 db = sqlite3.connect(work / "library.db")
-uri = f"file://{data}/files/452264.png"
-db.execute("UPDATE games SET image_url=?, thumbnail_url=? WHERE bgg_id=452264", (uri, uri))
+# Covers come from files on the device, so nothing depends on the network.
+covers = sorted(Path("demo/images").iterdir())
+for f in covers:
+    uri = f"file://{data}/files/covers/{f.name}"
+    db.execute("UPDATE games SET image_url=?, thumbnail_url=? WHERE bgg_id=?", (uri, uri, int(f.stem)))
 db.commit(); db.close()
 run("shell", "am", "force-stop", pkg)
 owner = run("shell", "stat", "-c", "%u:%g", data)
@@ -20,7 +23,7 @@ kv.commit(); kv.close()
 run("shell", "rm", "-f", f"{data}/files/SQLite/library.db-wal", f"{data}/files/SQLite/library.db-shm", f"{data}/databases/RKStorage-journal")
 run("push", str(work / "library.db"), f"{data}/files/SQLite/library.db")
 run("push", str(work / "RKStorage"), f"{data}/databases/RKStorage")
-run("push", "demo/images/452264.png", f"{data}/files/452264.png")
+run("push", "demo/images/.", f"{data}/files/covers")
 run("shell", "chown", "-R", owner, f"{data}/files", f"{data}/databases")
 run("shell", "restorecon", "-R", data)
 run("shell", "monkey", "-p", pkg, "-c", "android.intent.category.LAUNCHER", "1")
