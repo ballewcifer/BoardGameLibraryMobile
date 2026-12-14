@@ -4,6 +4,7 @@ import ctypes
 import importlib.machinery
 import importlib.util
 import json
+import os
 import subprocess
 import sys
 import traceback
@@ -187,6 +188,10 @@ def run():
         sc = app._ui_scale
         app.geometry(f"{min(round(1280 * sc), app.winfo_screenwidth() - 40)}x"
                      f"{min(round(760 * sc), app.winfo_screenheight() - 90)}+10+10")
+        maximized = not MAC and os.environ.get("BGL_MAXIMIZE") == "1"
+        if maximized:
+            app.state("zoomed")
+            app.update()
         lending = app.nb.tab(app.history_tab, "text").lower()
         for name, go in (("01-dashboard", tab(app.dashboard_tab)), ("02-games", tab(app.games_tab)),
                          ("04-play-log", tab(app.plays_tab, "log")), ("05-leaderboard", tab(app.plays_tab, "leaderboard")),
@@ -194,7 +199,14 @@ def run():
                          ("09-friends", tab(app.members_tab))):
             go()
             app.update()
-            if name in ("01-dashboard", "02-games"):   # taller: two rows of cards, unclipped lists
+            if maximized and name in ("01-dashboard", "02-games"):    # full width, taller than the screen
+                app.state("normal")
+                app.maxsize(app.winfo_screenwidth() + 400, app.winfo_screenheight() + 600)
+                app.geometry(f"{app.winfo_screenwidth()}x{1300 if name == '02-games' else 1330}+-9+0")
+                snap(name, app)
+                app.state("zoomed")
+                app.update()
+            elif name in ("01-dashboard", "02-games") and not maximized:   # taller: two rows of cards, unclipped lists
                 width, height = app.winfo_width(), app.winfo_height()
                 app.maxsize(width + 400, round(1100 * sc) + 400)
                 app.geometry(f"{width}x{round((985 if name == '02-games' else 900) * sc)}")

@@ -30,14 +30,3 @@ jobs:
           mkdir -p out/macos && cp kit/out/macos/*.png out/macos/ || true
           git config user.name screenshots && git config user.email screenshots@users.noreply.github.com
           git add out && git commit -m "macOS screenshots" && git push || echo "nothing to save"
-
-  simulators:
-    name: List simulators
-    runs-on: xcode-27
-    timeout-minutes: 10
-    steps:
-      - run: |
-          xcodebuild -version
-          xcrun simctl list runtimes
-          xcrun simctl list devicetypes | grep -E "Duo|iPhone 1[4-8]|iPad Pro" || true
-          xcrun simctl list devices available

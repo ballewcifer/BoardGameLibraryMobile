@@ -58,16 +58,23 @@ LOANS = [
     (68448, 1, 75, 66, 14), (266192, 3, 52, 38, 14), (9209, 6, 41, 33, 14),
     (295947, 2, 30, None, 14),   # overdue
     (68448, 5, 6, None, 14),     # checked out
-    (201808, 7, 3, None, 14),    # checked out
+    (178900, 7, 3, None, 14),    # checked out
     (148228, 4, 5, None, 21),
 ]
 FAVOURITES = [173346, 284083, 242302, 266192]
 FAVOURITE_FRIENDS = {1, 3}        # positions in FRIENDS
 UNPLAYED = [367525, 366013]
-# Four games that are not owned. The Games screen lists by name, six to a row,
-# so these are picked to sit staggered: 2nd and 5th in the first row, 1st and
-# 4th in the second.
-STATUSES = {207830: "wanttobuy", 230802: "fortrade", 363622: "wishlist", 178900: "preordered"}
+# Four games that are not owned. The Games screen lists by name, seven to a row
+# when maximized, so these sit evenly: 2nd and 6th in the first row, 3rd and 5th
+# in the second.
+STATUSES = {207830: "wanttobuy", 452264: "preordered", 201808: "fortrade", 284083: "wishlist"}
+# The preordered game has to be one that is not out yet. Check this at each
+# release and swap it once it ships. (BGG: unreleased, July 2027, 1-4 players;
+# the playing time is borrowed from Brass: Birmingham.)
+UPCOMING = {
+    "bgg_id": 452264, "name": "Brass: Pittsburgh", "year": 2027, "min_players": 1, "max_players": 4,
+    "min_playtime": 60, "max_playtime": 120, "playing_time": 120, "designers": "Gavan Brown, Martin Wallace",
+}
 
 def iso(days_ago: int, hour: int = 19) -> str:
     d = datetime.now().replace(hour=hour, minute=0, second=0, microsecond=0) - timedelta(days=days_ago)
@@ -103,7 +110,10 @@ def public_games() -> list[dict]:
 
 def main() -> None:
     DEMO.mkdir(exist_ok=True)
-    games = public_games()
+    games = public_games() + [dict(UPCOMING)]
+    cover = next((DEMO / "images").glob(f"{UPCOMING['bgg_id']}.*"), None)
+    if cover:
+        games[-1]["cover_file"] = cover.name
     ids = {g["bgg_id"] for g in games}
     full = [f"{f} {l}" for f, l in FRIENDS]
 
