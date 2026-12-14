@@ -111,7 +111,7 @@ RECENT = [
 
 def footer(c, page, total):
     c.setFillColor(INK500); c.setFont("Seg", 8)
-    c.drawString(M, 24, "Board Game Library  |  Mobile v3.0.4  |  Desktop v7.7.0")
+    c.drawString(M, 24, "Board Game Library  |  Mobile v3.1.1  |  Desktop v7.7.0")
     c.drawRightString(W - M, 24, f"{page} / {total}")
     c.setStrokeColor(LINE); c.setLineWidth(0.6); c.line(M, 36, W - M, 36)
 

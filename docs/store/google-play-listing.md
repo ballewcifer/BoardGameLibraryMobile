@@ -72,7 +72,7 @@ Your entire library lives on your device. No account required, no ads. Sync with
 💾 Backup & restore
 Export your friends, play log, loan history, manually added games, and your favorites, tags, ratings, and custom covers to a file anytime, and restore them on a new device. Your BoardGameGeek games come back with a quick re-sync, then import your backup on top.
 
-Board Game Library pairs with free desktop and self-hosted web apps for the same lending-library data. See the project page for details.
+Board Game Library pairs with a free desktop app for the same lending-library data. See the project page for details.
 
 Have feedback or found a bug? Open an issue on GitHub — link in the app's support page.
 ```
