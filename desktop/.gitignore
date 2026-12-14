@@ -1,0 +1,38 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+
+# PyInstaller build output
+build/
+dist/
+
+# Generated icon (re-created at build time)
+icon.icns
+
+# Personal data — never commit the live database, images, or settings
+library.db
+settings.json
+images/
+backups/
+last_run_version.txt
+
+# App secrets — token lives here, never in tracked source
+_secrets.py
+creds
+
+# Installer output
+installer/
+
+# IDE / OS
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
+
+# Claude Code local settings (machine-specific, never commit)
+.claude/settings.local.json
+
+# Mobile
+mobile/node_modules/
+mobile/.expo/
