@@ -84,10 +84,11 @@ def open_screens(udid: str, dest: Path) -> None:
     simctl("launch", udid, BUNDLE)
     time.sleep(40)
     for name, route in [("01-dashboard", None), ("02-games", "games"), ("03-play-log", "plays"), ("04-friends", "members"),
-                        ("05-lending", "loans"), ("06-game-detail", "game/230802")]:
-        if route:
+                        ("05-lending", "history"), ("06-game-detail", "game/230802")]:
+        if route:  # start fresh on the link: a running app stayed on the dashboard
+            simctl("terminate", udid, BUNDLE, check=False)
             simctl("openurl", udid, f"bgl://{route}", check=False)
-        time.sleep(12)
+        time.sleep(30)
         simctl("io", udid, "screenshot", "--display=3", str(dest / f"{name}.png"))
     print(dest.name, "pictures:", len([f for f in dest.glob("[0-9]*.png")]))
 
