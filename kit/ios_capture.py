@@ -3,10 +3,12 @@
     python ios_capture.py <path to BoardGameLibrary.app> <output folder>
 """
 import json
+import os
 import shutil
 import sqlite3
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 KIT = Path(__file__).resolve().parent
@@ -22,7 +24,8 @@ DEVICES = [  # folder, simulator device type, needed iOS version (prefix)
 
 
 def run(*args, check=True) -> str:
-    r = subprocess.run(args, capture_output=True, text=True)
+    print(time.strftime("%H:%M:%S"), " ".join(args[:4]), flush=True)
+    r = subprocess.run(args, capture_output=True, text=True, timeout=420)
     if check and r.returncode:
         raise RuntimeError(f"{args[:4]}: {r.stderr.strip() or r.stdout.strip()}")
     return r.stdout.strip()
@@ -56,7 +59,10 @@ def main() -> None:
     runtimes = json.loads(simctl("list", "runtimes", "-j"))["runtimes"]
     print("fold/posture commands:", [l.strip() for l in (simctl("help", check=False) + simctl("ui", check=False)).splitlines()
                                      if any(w in l.lower() for w in ("fold", "posture", "hinge"))])
+    wanted = os.environ.get("ONLY", "").split()
     for folder, type_name, version in DEVICES:
+        if wanted and folder not in wanted:
+            continue
         print(f"===== {folder} ({type_name})", flush=True)
         try:
             runtime = next(r["identifier"] for r in runtimes
@@ -71,9 +77,14 @@ def main() -> None:
             dest = OUT / folder
             dest.mkdir(parents=True, exist_ok=True)
             work = KIT / "work" / folder
-            r = subprocess.run(["maestro", "--device", udid, "test", "--test-output-dir", str(work),
-                                str(KIT / "maestro" / "phone.yaml")], capture_output=True, text=True, timeout=600)
-            print("\n".join((r.stdout + r.stderr).splitlines()[-30:]))
+            log = dest / "maestro.log"
+            with open(log, "w") as out:
+                try:
+                    subprocess.run(["maestro", "--device", udid, "test", "--test-output-dir", str(work),
+                                    str(KIT / "maestro" / "phone.yaml")], stdout=out, stderr=subprocess.STDOUT, timeout=600)
+                except subprocess.TimeoutExpired:
+                    print("maestro ran out of time")
+            print("\n".join(log.read_text(errors="replace").splitlines()[-40:]), flush=True)
             shots = list(work.rglob("*.png")) + list((Path.home() / ".maestro" / "tests").rglob("*.png"))
             for f in shots:
                 if f.name[:2].isdigit():

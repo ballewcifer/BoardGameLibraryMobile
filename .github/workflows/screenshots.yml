@@ -10,7 +10,7 @@ jobs:
   ios:
     name: iPhone, iPad and Duo
     runs-on: xcode-27
-    timeout-minutes: 45
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -29,10 +29,12 @@ jobs:
           curl -sL --fail -o "$RUNNER_TEMP/app.tar.gz" "$APP_URL"
           tar -xzf "$RUNNER_TEMP/app.tar.gz" -C "$RUNNER_TEMP/app"
       - name: Capture
+        timeout-minutes: 25
         env:
+          ONLY: iphone
           MAESTRO_CLI_NO_ANALYTICS: '1'
           MAESTRO_DRIVER_STARTUP_TIMEOUT: '180000'
-        run: python3 kit/ios_capture.py "$(find "$RUNNER_TEMP/app" -maxdepth 2 -name '*.app' | head -1)" "$GITHUB_WORKSPACE/out/ios"
+        run: python3 -u kit/ios_capture.py "$(find "$RUNNER_TEMP/app" -maxdepth 2 -name '*.app' | head -1)" "$GITHUB_WORKSPACE/out/ios"
       - name: Save the pictures on the branch
         if: always()
         run: |
