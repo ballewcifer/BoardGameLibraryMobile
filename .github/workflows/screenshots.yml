@@ -7,15 +7,28 @@ permissions:
   contents: write
 
 jobs:
-  probe:
-    name: Can the Duo simulator be unfolded?
-    runs-on: xcode-27
-    timeout-minutes: 15
+  mac:
+    name: macOS app
+    runs-on: macos-26
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-      - run: bash kit/duo_probe.sh
-        timeout-minutes: 12
-      - if: always()
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install pillow certifi keyring tkcalendar
+      - name: Use a bigger screen
+        run: swift kit/bigscreen.swift
+      - name: Capture
+        working-directory: kit
+        env:
+          BGL_SOURCE: ${{ github.workspace }}/desktop
         run: |
+          python build_demo.py
+          python capture_windows.py
+      - name: Save the pictures on the branch
+        if: always()
+        run: |
+          mkdir -p out/macos && cp kit/out/macos/*.png out/macos/ || true
           git config user.name screenshots && git config user.email screenshots@users.noreply.github.com
-          git add out && git commit -m "Duo probe" && git push || echo "nothing to save"
+          git add out && git commit -m "macOS screenshots" && git push || echo "nothing to save"
