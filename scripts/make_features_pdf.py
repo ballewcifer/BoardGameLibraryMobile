@@ -34,7 +34,7 @@ FEATURES = [
         "Expansions link to their base game, both ways",
     ]),
     ("Lend with confidence", "A true lending library", [
-        "Check games out to <b>friends</b> with due dates",
+        "Check games out to <b>friends</b> with due dates; star your <b>favorite friends</b> to keep them on top",
         "See at a glance what is out, overdue, or available",
         "Full loan history, and an easy check-in",
         "Only games you own can be lent; wishlist items show their real status",
@@ -111,7 +111,7 @@ RECENT = [
 
 def footer(c, page, total):
     c.setFillColor(INK500); c.setFont("Seg", 8)
-    c.drawString(M, 24, "Board Game Library  |  Mobile v3.1.1  |  Desktop v7.7.0")
+    c.drawString(M, 24, "Board Game Library  |  Mobile v3.1.2  |  Desktop v7.9.0")
     c.drawRightString(W - M, 24, f"{page} / {total}")
     c.setStrokeColor(LINE); c.setLineWidth(0.6); c.line(M, 36, W - M, 36)
 

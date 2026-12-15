@@ -58,7 +58,7 @@ Game Picker
 Can't decide what to play? Choose how many players, how much time, how complex, cooperative or competitive, and whether it's a game you haven't played yet. Tap Pick for a suggestion, and Pick again for another. Expansions and promos are left out.
 
 Real check-out / check-in tracking
-Add friends, check games out to them, set due dates, and see at a glance what's out, what's overdue, and what's available.
+Add friends, star your favorites so they sit at the top of your list, check games out to them, set due dates, and see at a glance what's out, what's overdue, and what's available.
 
 Play logging
 Log plays with the date, who played, and the winner (or no winner), picked right from that game's player list. Duplicate a play for a rematch. See your group's most-played games, win rates and top winners, and share a recap card of your month or year.
@@ -93,25 +93,13 @@ board game,boardgame,bgg,tabletop,library,collection,lending,checkout,tracker,fo
 
 ---
 
-## What's New (release notes) — for v3.0.4
-
-Apple only accepts this field on an update, not on the very first version; if App Store Connect greys it out,
-skip it (the description covers the same ground).
+## What's New (release notes) — for v3.1.2
 
 ```
-- Optimized for iPhone Duo: pop-ups and menus stay clear of the clock and battery panel, swipe a sheet down to close it, and every sheet and side panel has an X
-- Made for iPhone Duo and iPad: two panes with the list on one side and the details on the other, and you keep your place when you fold or unfold
-- New Game Picker: choose players, time, complexity and type, then tap Pick
-- New Dashboard quick actions: Log a play, Game picker, Check out, Check in, Add a game, Recap and Add a friend
-- New Shelf view (covers only) and side-by-side collection compare
-- See who owns each game when you have more than one collection
-- Duplicate a play for a rematch; a play can have no winner
-- BGG search results are grouped into games, expansions and promos
-- Status is now optional when you add a game
-- Clearer colors and contrast in every theme
-- iPads show two panes in landscape and one column upright
-- After a BoardGameGeek sync, remove games that are no longer in your collection
-- Covers load faster and still show when you are offline
+- Favorite friends: star the friends you play with most. They sit in a Favorites section at the top of Friends and come first when you pick players or choose who to lend a game to
+- Favorites are kept in backups, and your existing library is unchanged
+- Leaderboard: co-op wins by "All" are totalled separately instead of being ranked as a player
+- New screenshots
 ```
 
 ---

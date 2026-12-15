@@ -52,7 +52,7 @@ Log a play, open the Game Picker, check a game out or in, add a game, add a frie
 Can't decide what to play? Choose how many players, how much time, how complex, cooperative or competitive, and whether it's a game you haven't played yet. Tap Pick for a suggestion, and Pick again for another. Expansions and promos are left out.
 
 🔄 Real check-out / check-in tracking
-Add friends, check games out to them, set due dates, and see at a glance what's out, what's overdue, and what's available.
+Add friends, star your favorites so they sit at the top of your list, check games out to them, set due dates, and see at a glance what's out, what's overdue, and what's available.
 
 🎲 Play logging
 Log plays with the date, who played, and the winner (or no winner), picked right from that game's player list. Duplicate a play for a rematch. See your group's most-played games, win rates and top winners, and share a recap card of your month or year.
@@ -139,17 +139,13 @@ First release highlights:
 • Works offline, no account, no ads
 ```
 
-### Update notes for v3.0.4 (use on an update; Play limit 500 characters)
+### Update notes for v3.1.2 (use on an update; Play limit 500 characters)
 
 ```
-What's new in 3.0:
-• Two-pane layouts for tablets and foldables; fold or unfold without losing your place
-• Game Picker: choose players, time, complexity and type, then tap Pick
-• Dashboard quick actions, a covers-only Shelf view, and side-by-side collection compare
-• See who owns each game; duplicate a play; pick no winner
-• Swipe a sheet down to close it; every sheet has an X
-• After a BGG sync, remove games no longer in your collection
-• Clearer colors and contrast
+What's new in 3.1.2:
+• Favorite friends: star the friends you play with most. They sit at the top of Friends and come first when you pick players or choose who to lend to
+• Favorites are kept in backups; your library is unchanged
+• Leaderboard: co-op wins by "All" are totalled separately, not ranked as a player
 ```
 
 ---
