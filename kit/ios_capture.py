@@ -20,6 +20,7 @@ DEVICES = [  # folder, simulator device type, needed iOS version (prefix)
     ("ipad13", "iPad Pro 13-inch (M5)", "27.0"),
     ("ipad11", "iPad Pro 11-inch (M5)", "27.0"),
     ("iphone-duo", "iPhone Duo", "27.1"),
+    ("iphone-duo-open", "iPhone Duo", "27.1"),
 ]
 
 
@@ -54,6 +55,25 @@ def load(udid: str) -> None:
     (store / "manifest.json").write_text(json.dumps({"bgl_settings": json.dumps(settings)}))
 
 
+def final_shots(udid: str, dest: Path) -> None:
+    """What each screen shows: a Duo has two (1 outer, 3 inner)."""
+    for screen in (("1", "3") if "duo" in dest.name else ("1",)):
+        try:
+            simctl("io", udid, "screenshot", f"--display={screen}", str(dest / f"_final-{screen}.png"), check=False)
+        except Exception as e:
+            print("no picture of screen", screen, e)
+
+
+def unfold(udid: str, dest: Path) -> None:
+    developer = run("xcode-select", "-p")
+    print(run(os.environ["DUO_UNFOLD"], udid, "0", "180", developer), flush=True)
+    print(run("xcrun", "devicectl", "help", "device", "orientation", "set", check=False), flush=True)
+    print(run("xcrun", "devicectl", "device", "orientation", "get", "--device", udid, check=False), flush=True)
+    final_shots(udid, dest)
+    for f in dest.glob("_final-*.png"):
+        f.rename(dest / f.name.replace("_final", "_opened"))
+
+
 def main() -> None:
     types = {d["name"]: d["identifier"] for d in json.loads(simctl("list", "devicetypes", "-j"))["devicetypes"]}
     runtimes = json.loads(simctl("list", "runtimes", "-j"))["runtimes"]
@@ -77,6 +97,8 @@ def main() -> None:
             print("status bar now:", simctl("status_bar", udid, "list", check=False), flush=True)
             dest = OUT / folder
             dest.mkdir(parents=True, exist_ok=True)
+            if folder.endswith("-open"):
+                unfold(udid, dest)
             work = KIT / "work" / folder
             log = dest / "maestro.log"
             with open(log, "w") as out:
@@ -91,7 +113,7 @@ def main() -> None:
                 if f.name[:2].isdigit():
                     shutil.copyfile(f, dest / f.name)
             shutil.rmtree(Path.home() / ".maestro" / "tests", ignore_errors=True)
-            simctl("io", udid, "screenshot", str(dest / "_final.png"), check=False)
+            final_shots(udid, dest)
             print(folder, "pictures:", len([f for f in dest.glob("*.png") if f.name[0] != "_"]))
             simctl("shutdown", udid, check=False)
         except Exception as e:  # keep going: the other devices are independent
