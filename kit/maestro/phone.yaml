@@ -22,9 +22,20 @@ appId: com.ballewcifer.boardgamelibrary
     timeout: 8000
 - takeScreenshot: 03-game-detail
 # Wide screens show the game beside the list, so there may be nothing to go back from.
-- tapOn:
-    text: "Back to games list"
-    optional: true
+# On iPhone the button's frame reaches under the status bar, so tap where the arrow is.
+- runFlow:
+    when:
+      platform: iOS
+      visible: "Back to games list"
+    commands:
+      - tapOn:
+          point: "12%,7%"
+- runFlow:
+    when:
+      platform: Android
+      visible: "Back to games list"
+    commands:
+      - tapOn: "Back to games list"
 - waitForAnimationToEnd
 - tapOn: "Filters.*"
 - waitForAnimationToEnd

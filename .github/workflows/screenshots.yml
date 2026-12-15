@@ -31,7 +31,7 @@ jobs:
       - name: Capture
         timeout-minutes: 25
         env:
-          ONLY: iphone
+          ONLY: iphone iphone-duo
           MAESTRO_CLI_NO_ANALYTICS: '1'
           MAESTRO_DRIVER_STARTUP_TIMEOUT: '180000'
         run: python3 -u kit/ios_capture.py "$(find "$RUNNER_TEMP/app" -maxdepth 2 -name '*.app' | head -1)" "$GITHUB_WORKSPACE/out/ios"

@@ -74,6 +74,7 @@ def main() -> None:
             load(udid)
             simctl("status_bar", udid, "override", "--time", "10:00", "--batteryState", "charged",
                    "--batteryLevel", "100", "--wifiBars", "3", "--cellularBars", "4", check=False)
+            print("status bar now:", simctl("status_bar", udid, "list", check=False), flush=True)
             dest = OUT / folder
             dest.mkdir(parents=True, exist_ok=True)
             work = KIT / "work" / folder
