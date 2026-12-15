@@ -20,7 +20,7 @@ jobs:
       - name: Get Maestro and the simulator build
         env:
           MAESTRO_ZIP: https://github.com/mobile-dev-inc/maestro/releases/download/cli-2.14.0/maestro.zip
-          APP_URL: https://expo.dev/artifacts/eas/TSZAPYBxzDsiPzfvRb6rf8jA763QxYnesESTGTrEWxI.tar.gz
+          APP_URL: https://expo.dev/artifacts/eas/lJejPShrHaJxJR5tpXOc1KGYq1-tT_A-B4iK0MDV18g.tar.gz
         run: |
           curl -sL --fail -o "$RUNNER_TEMP/maestro.zip" "$MAESTRO_ZIP"
           unzip -q "$RUNNER_TEMP/maestro.zip" -d "$RUNNER_TEMP/m"

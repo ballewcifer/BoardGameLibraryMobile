@@ -83,8 +83,10 @@ def open_screens(udid: str, dest: Path) -> None:
         plistlib.dump({"com.apple.CoreSimulator.CoreSimulatorBridge-->bgl": BUNDLE}, f)
     simctl("launch", udid, BUNDLE)
     time.sleep(40)
-    for name, route in [("01-dashboard", None), ("02-games", "games"), ("03-play-log", "plays"), ("04-friends", "members"),
-                        ("05-lending", "history"), ("06-game-detail", "game/230802")]:
+    # "?tab=" and "&view=" only work in the screenshots-only build; the released app has no tab links.
+    for name, route in [("01-dashboard", None), ("02-games", "/?tab=1"), ("03-play-log", "/?tab=3&view=log"),
+                        ("04-leaderboard", "/?tab=3&view=leaderboard"), ("05-stats", "/?tab=3&view=stats"),
+                        ("06-friends", "/?tab=2"), ("07-lending", "/?tab=4"), ("08-game-detail", "/game/230802")]:
         if route:  # start fresh on the link: a running app stayed on the dashboard
             simctl("terminate", udid, BUNDLE, check=False)
             simctl("openurl", udid, f"bgl://{route}", check=False)
