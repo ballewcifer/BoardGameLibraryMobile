@@ -4,6 +4,7 @@
 """
 import json
 import os
+import plistlib
 import shutil
 import sqlite3
 import subprocess
@@ -74,24 +75,21 @@ def unfold(udid: str, dest: Path) -> None:
         f.rename(dest / f.name.replace("_final", "_opened"))
 
 
-def diagnose(udid: str, dest: Path) -> None:
-    """What can Maestro see and touch on the unfolded screen?"""
+def open_screens(udid: str, dest: Path) -> None:
+    """Unfolded Duo: taps cannot reach the inner screen, so jump to each screen by link."""
+    prefs = Path.home() / "Library/Developer/CoreSimulator/Devices" / udid / "data/Library/Preferences"
+    prefs.mkdir(parents=True, exist_ok=True)
+    with open(prefs / "com.apple.launchservices.schemeapproval.plist", "wb") as f:  # no "Open in app?" prompt
+        plistlib.dump({"com.apple.CoreSimulator.CoreSimulatorBridge-->bgl": BUNDLE}, f)
     simctl("launch", udid, BUNDLE)
-    time.sleep(25)
-
-    def maestro(name: str, *args) -> None:
-        r = subprocess.run(["maestro", "--device", udid, *args], capture_output=True, text=True, timeout=600)
-        (dest / name).write_text(r.stdout + r.stderr)
-        print(name, "exit", r.returncode, "bytes", len(r.stdout), flush=True)
-
-    maestro("hierarchy.txt", "hierarchy")
-    flow = KIT / "diag.yaml"
-    flow.write_text(f"appId: {BUNDLE}\n---\n- tapOn:\n    point: \"27%,92%\"\n- waitForAnimationToEnd\n- takeScreenshot: diag-maestro\n")
-    maestro("tap.txt", "test", "--test-output-dir", str(KIT / "work" / "diag"), str(flow))
-    for f in list((KIT / "work").rglob("*.png")) + list((Path.home() / ".maestro" / "tests").rglob("*.png")):
-        shutil.copyfile(f, dest / f.name.replace(" ", "_"))
-    final_shots(udid, dest)
-
+    time.sleep(40)
+    for name, route in [("01-dashboard", None), ("02-games", "games"), ("03-play-log", "plays"), ("04-friends", "members"),
+                        ("05-lending", "loans"), ("06-game-detail", "game/230802")]:
+        if route:
+            simctl("openurl", udid, f"bgl://{route}", check=False)
+        time.sleep(12)
+        simctl("io", udid, "screenshot", "--display=3", str(dest / f"{name}.png"))
+    print(dest.name, "pictures:", len([f for f in dest.glob("[0-9]*.png")]))
 
 def main() -> None:
     types = {d["name"]: d["identifier"] for d in json.loads(simctl("list", "devicetypes", "-j"))["devicetypes"]}
@@ -119,8 +117,9 @@ def main() -> None:
             if folder.endswith("-open"):
                 unfold(udid, dest)
             work = KIT / "work" / folder
-            if os.environ.get("DIAG"):
-                diagnose(udid, dest)
+            if folder.endswith("-open"):
+                open_screens(udid, dest)
+                simctl("shutdown", udid, check=False)
                 continue
             log = dest / "maestro.log"
             with open(log, "w") as out:
