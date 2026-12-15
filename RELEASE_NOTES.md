@@ -6,6 +6,15 @@ This file is duplicated in the companion [BoardGameLibrary](https://github.com/b
 
 ---
 
+## Favorite friends (Mobile v3.1.2, Desktop v7.9.0)
+
+- **Star the friends you play with most.** They are listed in a Favorites section at the top of the Friends list, and come first when you pick players or choose who to lend a game to.
+- Favorites are kept in backups. Your existing library is unchanged.
+- **Leaderboard:** co-op "All" wins are no longer ranked as if "All" were a player; they are totalled separately.
+- **Desktop tables:** Leaderboard and Stats now have column headings and more detail (plays, win %, last win, time played, top winner). Friends shows plays and last played, Lending shows days out, and the Play log gives players and scores more room.
+
+---
+
 ## New App Store screenshots (iOS v3.1.1)
 
 No app changes. The app is the same as 3.1.0; this version exists so the App Store screenshots can be updated, which Apple only allows with a new version.

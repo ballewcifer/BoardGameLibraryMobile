@@ -8,7 +8,7 @@ import { initDb, getDb, getOrCreateCollection } from '../../lib/db.ts';
 
 // Columns added by later versions' migrations in initDb(). Dropping them rebuilds an older layout.
 const ADDED: [string, string][] = [
-  ['users', 'bgg_username'], ['collections', 'owner_user_id'], ['games', 'is_cooperative'],
+  ['users', 'bgg_username'], ['users', 'is_favorite'], ['collections', 'owner_user_id'], ['games', 'is_cooperative'],
   ['games', 'base_game_id'], ['games', 'base_game_name'], ['games', 'bgg_status'], ['games', 'is_unplayed'],
 ];
 const TABLES = ['games', 'users', 'loans', 'plays', 'collections', 'game_collections'];

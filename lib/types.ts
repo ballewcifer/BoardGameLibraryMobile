@@ -50,6 +50,8 @@ export interface User {
   first_name: string;
   last_name: string;
   bgg_username?: string | null;
+  /** 1 = listed first, in a Favorites section. */
+  is_favorite?: number | null;
   created_at: string;
 }
 

@@ -77,9 +77,14 @@ export default function PlayerPicker({ users, value, onChange, label = 'Players'
   const fullName = (u: User) => `${u.first_name} ${u.last_name}`.trim();
   const memberNames = new Set(users.map(fullName));
   const orphanNames = [...selected].filter(name => !memberNames.has(name));
+  // Favorites first (listUsers already orders them so), under their own heading.
+  const starred = users.some(u => u.is_favorite);
   const rows = [
-    ...users.map(u => ({ key: `u${u.id}`, name: fullName(u), isMember: true })),
-    ...orphanNames.map(name => ({ key: `o${name}`, name, isMember: false })),
+    ...users.map((u, i) => ({
+      key: `u${u.id}`, name: fullName(u), isMember: true, favorite: !!u.is_favorite,
+      heading: !starred ? '' : i === 0 ? 'Favorites' : !u.is_favorite && users[i - 1].is_favorite ? 'Other friends' : '',
+    })),
+    ...orphanNames.map(name => ({ key: `o${name}`, name, isMember: false, favorite: false, heading: '' })),
   ];
 
   const toggle = (name: string) => {
@@ -209,19 +214,23 @@ export default function PlayerPicker({ users, value, onChange, label = 'Players'
               renderItem={({ item: r }) => {
                 const checked = selected.has(r.name);
                 return (
+                  <View>
+                  {r.heading ? <Text style={s.groupTxt} accessibilityRole="header">{r.heading}</Text> : null}
                   <TouchableOpacity
                     style={s.row}
                     onPress={() => toggle(r.name)}
                     accessibilityRole="checkbox"
                     accessibilityState={{ checked }}
-                    accessibilityLabel={r.isMember ? r.name : `${r.name}, not a current friend`}
+                    accessibilityLabel={r.isMember ? `${r.name}${r.favorite ? ', favorite' : ''}` : `${r.name}, not a current friend`}
                   >
                     <View style={[s.checkbox, checked && s.checkboxChecked]}>
                       {checked && <Ionicons name="checkmark" size={14} color={DS.surface} />}
                     </View>
                     <Text style={s.rowTxt}>{r.name}</Text>
+                    {r.favorite && <Ionicons name="star" size={14} color={DS.starFill} />}
                     {!r.isMember && <Text style={s.rowHint}>not a friend</Text>}
                   </TouchableOpacity>
+                  </View>
                 );
               }}
               ItemSeparatorComponent={() => <View style={s.sep} />}
@@ -335,6 +344,14 @@ const makeStyles = (DS: Palette) => StyleSheet.create({
     fontSize: 15,
     color: DS.ink900,
     flex: 1,
+  },
+  groupTxt: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: DS.ink600,
+    letterSpacing: 0.4,
+    textTransform: 'uppercase',
+    paddingTop: SP.sm,
   },
   rowHint: {
     fontSize: 11,

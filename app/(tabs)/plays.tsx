@@ -64,6 +64,8 @@ export default function Plays({ isActive = true }: { isActive?: boolean }) {
   const [games, setGames]           = useState<Game[]>([]);
   const [users, setUsers]           = useState<User[]>([]);
   const [winners, setWinners]       = useState<{ winner: string; win_count: number }[]>([]);
+  // "All" means everyone won together: shown as a total, not ranked as a player.
+  const coopWins = plays.filter(p => (p.winner ?? '').trim().toLowerCase() === 'all').length;
   const [view, setView]             = useState<'log' | 'leaderboard' | 'stats'>('log');
   const [period, setPeriod]         = useState<Period>('all');
   const [statQuery, setStatQuery]   = useState('');
@@ -423,7 +425,7 @@ export default function Plays({ isActive = true }: { isActive?: boolean }) {
           ListEmptyComponent={<Text style={s.empty}>No wins recorded yet. Log some plays!</Text>}
           ListHeaderComponent={
             <Text style={s.lbHeader}>
-              {winners.length} player{winners.length !== 1 ? 's' : ''} · {plays.length} play{plays.length !== 1 ? 's' : ''} total
+              {winners.length} player{winners.length !== 1 ? 's' : ''} · {plays.length} play{plays.length !== 1 ? 's' : ''} total{coopWins > 0 ? ` · ${coopWins} co-op win${coopWins !== 1 ? 's' : ''}` : ''}
             </Text>
           }
           renderItem={({ item: w, index }) => {

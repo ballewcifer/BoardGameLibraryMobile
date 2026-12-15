@@ -1,6 +1,10 @@
 {
   "cli": { "version": ">= 5.9.1" },
   "build": {
+    "simulator": {
+      "ios": { "simulator": true, "image": "sdk-58" },
+      "env": { "SENTRY_DISABLE_AUTO_UPLOAD": "true" }
+    },
     "preview": {
       "android": { "buildType": "apk" },
       "ios": { "simulator": false, "image": "sdk-58" },

@@ -1,6 +1,6 @@
 import { useCallback, useState, useEffect, useMemo } from 'react';
 import { useTheme, type Palette } from '../../lib/theme';
-import { View, Text, FlatList, TouchableOpacity, StyleSheet, Alert, RefreshControl } from 'react-native';
+import { View, Text, SectionList, TouchableOpacity, StyleSheet, Alert, RefreshControl } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as db from '../../lib/db';
 import type { User } from '../../lib/types';
@@ -58,6 +58,15 @@ export default function Members({ isActive = true }: { isActive?: boolean }) {
   }, [isActive, split, openId]);
   const openFriend = users.find(u => u.id === openId) ?? null;
 
+  const toggleFavorite = (u: User) => { db.setUserFavorite(u.id, !u.is_favorite); load(); };
+
+  // Headings only appear once there is a favorite; until then it is one plain list.
+  const favorites = users.filter(u => u.is_favorite);
+  const sections = favorites.length
+    ? [{ title: 'Favorites', data: favorites }, { title: 'Other friends', data: users.filter(u => !u.is_favorite) }]
+        .filter(x => x.data.length)
+    : [{ title: '', data: users }];
+
   const openAdd  = () => { setEditing(null); setModalOpen(true); };
   const openEdit = (u: User) => { setEditing(u); setModalOpen(true); };
 
@@ -86,8 +95,11 @@ export default function Members({ isActive = true }: { isActive?: boolean }) {
         }
       />
 
-      <FlatList
-        data={users}
+      <SectionList
+        sections={users.length ? sections : []}
+        stickySectionHeadersEnabled={false}
+        renderSectionHeader={({ section }) => section.title
+          ? <Text style={s.sectionTitle} accessibilityRole="header">{section.title}</Text> : null}
         keyExtractor={u => String(u.id)}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); setRefreshing(false); }} />}
         contentContainerStyle={{ padding: SP.md }}
@@ -103,6 +115,12 @@ export default function Members({ isActive = true }: { isActive?: boolean }) {
               <Text style={s.name}>{u.first_name} {u.last_name}</Text>
               {u.bgg_username ? <Text style={s.since}>BGG: {u.bgg_username}</Text> : null}
               <Text style={s.since}>Friend since {formatDateUS(u.created_at)}</Text>
+            </TouchableOpacity>
+            <TouchableOpacity onPress={() => toggleFavorite(u)} style={s.removeBtn} accessibilityRole="button"
+              accessibilityState={{ selected: !!u.is_favorite }}
+              accessibilityLabel={u.is_favorite ? `Remove ${u.first_name} ${u.last_name} from favorites` : `Add ${u.first_name} ${u.last_name} to favorites`}
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 4 }}>
+              <Ionicons name={u.is_favorite ? 'star' : 'star-outline'} size={22} color={u.is_favorite ? DS.starFill : DS.ink500} />
             </TouchableOpacity>
             <TouchableOpacity onPress={() => remove(u)} style={s.removeBtn} accessibilityRole="button" accessibilityLabel={`Remove ${u.first_name} ${u.last_name}`} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
               <Ionicons name="trash-outline" size={20} color={DS.dangerSolid} />
@@ -145,6 +163,7 @@ const makeStyles = (DS: Palette) => StyleSheet.create({
   paneEmpty:    { flex: 1, alignItems: 'center', justifyContent: 'center', gap: SP.md, padding: SP.xxl },
   paneEmptyTxt: { fontSize: 15, color: DS.ink500, textAlign: 'center' },
   cardOpen:     { borderColor: DS.blue600, borderWidth: 2 },
+  sectionTitle: { fontSize: 12, fontWeight: '700', color: DS.ink600, letterSpacing: 0.4, textTransform: 'uppercase', paddingTop: SP.sm, paddingBottom: SP.sm },
   card:         { backgroundColor: DS.surface, borderRadius: R.lg, padding: SP.lg, flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: DS.line200, shadowColor: 'rgba(16,32,47,0.08)', shadowOpacity: 1, shadowOffset: { width: 0, height: 1 }, shadowRadius: 3, elevation: 2 },
   avatar:       { width: 44, height: 44, borderRadius: 22, backgroundColor: DS.navy900, alignItems: 'center', justifyContent: 'center', marginRight: SP.md },
   avatarTxt:    { color: '#fff', fontWeight: '700', fontSize: 15 },

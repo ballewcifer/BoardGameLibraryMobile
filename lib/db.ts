@@ -101,6 +101,12 @@ export function initDb(): void {
   } catch (e) {
     // column already exists — ignore
   }
+  // Migration: favourite friends, listed first everywhere friends are picked.
+  try {
+    db.execSync('ALTER TABLE users ADD COLUMN is_favorite INTEGER DEFAULT 0');
+  } catch (e) {
+    // column already exists — ignore
+  }
   // Migration: a collection can be "claimed" by a member (its owner).
   try {
     db.execSync('ALTER TABLE collections ADD COLUMN owner_user_id INTEGER');
@@ -479,7 +485,7 @@ export function ensureCollectionMigration(defaultUsername = '', defaultName = 'M
 
 export function listUsers(): User[] {
   return getDb().getAllSync<User>(
-    'SELECT * FROM users ORDER BY last_name COLLATE NOCASE, first_name COLLATE NOCASE'
+    'SELECT * FROM users ORDER BY COALESCE(is_favorite, 0) DESC, last_name COLLATE NOCASE, first_name COLLATE NOCASE'
   );
 }
 
@@ -496,6 +502,10 @@ export function updateUser(userId: number, firstName: string, lastName: string, 
     'UPDATE users SET first_name = ?, last_name = ?, bgg_username = ? WHERE id = ?',
     [firstName.trim(), lastName.trim(), bggUsername?.trim() || null, userId]
   );
+}
+
+export function setUserFavorite(userId: number, favorite: boolean): void {
+  getDb().runSync('UPDATE users SET is_favorite = ? WHERE id = ?', [favorite ? 1 : 0, userId]);
 }
 
 export function deleteUser(userId: number): void {
@@ -659,10 +669,10 @@ export function topGamesByPlays(limit = 5): { bgg_id: number; name: string; play
 export function topWinners(limit = 5): { winner: string; win_count: number }[] {
   const sql = limit > 0
     ? `SELECT winner, COUNT(*) AS win_count FROM plays
-       WHERE winner IS NOT NULL AND winner != ''
+       WHERE winner IS NOT NULL AND winner != '' AND LOWER(TRIM(winner)) != 'all'
        GROUP BY winner ORDER BY win_count DESC LIMIT ${limit}`
     : `SELECT winner, COUNT(*) AS win_count FROM plays
-       WHERE winner IS NOT NULL AND winner != ''
+       WHERE winner IS NOT NULL AND winner != '' AND LOWER(TRIM(winner)) != 'all'
        GROUP BY winner ORDER BY win_count DESC`;
   return getDb().getAllSync(sql);
 }

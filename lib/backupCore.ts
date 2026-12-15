@@ -128,11 +128,12 @@ export function restoreTables(
     );
     if (existing) {
       userIdMap[m.id] = existing.id;
+      if (m.is_favorite) db.runSync('UPDATE users SET is_favorite = 1 WHERE id = ?', [existing.id]);
       counts.skipped++;
     } else {
       const r = db.runSync(
-        'INSERT INTO users (first_name, last_name, bgg_username, created_at) VALUES (?, ?, ?, ?)',
-        [m.first_name, m.last_name, m.bgg_username ?? null, m.created_at ?? nowIso()]
+        'INSERT INTO users (first_name, last_name, bgg_username, created_at, is_favorite) VALUES (?, ?, ?, ?, ?)',
+        [m.first_name, m.last_name, m.bgg_username ?? null, m.created_at ?? nowIso(), m.is_favorite ? 1 : 0]
       );
       userIdMap[m.id] = r.lastInsertRowId;
       counts.members++;
