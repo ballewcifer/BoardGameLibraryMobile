@@ -9,6 +9,7 @@ import {
   listFriendGroups, addFriendGroup, updateFriendGroup, deleteFriendGroup, deleteUser, friendGroupNameTaken,
 } from '../../lib/db.ts';
 import { collectTables, restoreTables } from '../../lib/backupCore.ts';
+import { toggleGroupNames } from '../../lib/groupPick.ts';
 
 // Columns added by later versions' migrations in initDb(). Dropping them rebuilds an older layout.
 const ADDED: [string, string][] = [
@@ -94,5 +95,19 @@ db.runSync('INSERT INTO users (first_name, last_name, created_at) VALUES (?, ?, 
 assert.equal(db.getFirstSync<{ n: number }>('SELECT COUNT(*) AS n FROM loans')!.n, loansBefore, 'loans unaffected');
 deleteFriendGroup(listFriendGroups()[0].id);
 assert.equal(db.getFirstSync<{ n: number }>('SELECT COUNT(*) AS n FROM users')!.n, 2, 'deleting a group keeps the friends');
+
+// Overlapping groups in the player picker: taking one off must keep friends the other still needs.
+{
+  const crew = { id: 1, names: ['Ann', 'Bo', 'Cy'] }, family = { id: 2, names: ['Cy', 'Di'] }, all = [crew, family];
+  let sel = toggleGroupNames(new Set(), all, crew);
+  sel = toggleGroupNames(sel, all, family);
+  assert.deepEqual([...sel].sort(), ['Ann', 'Bo', 'Cy', 'Di'], 'both groups added');
+  sel = toggleGroupNames(sel, all, crew);
+  assert.deepEqual([...sel].sort(), ['Cy', 'Di'], 'removing Crew keeps Cy, who is also in Family');
+  sel = toggleGroupNames(sel, all, family);
+  assert.deepEqual([...sel], [], 'removing the last group empties the list');
+  // A group that is only partly chosen is added in full, not removed.
+  assert.deepEqual([...toggleGroupNames(new Set(['Ann']), all, crew)].sort(), ['Ann', 'Bo', 'Cy']);
+}
 
 console.log(`migration OK: ${TABLES.map(t => `${t}=${after[t].length}`).join(', ')}`);

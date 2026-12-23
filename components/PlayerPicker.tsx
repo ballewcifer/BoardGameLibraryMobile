@@ -13,6 +13,7 @@ import { useTheme, type Palette } from '../lib/theme';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FriendForm } from './FriendFormModal';
 import * as db from '../lib/db';
+import { toggleGroupNames } from '../lib/groupPick';
 
 const DS = {
   navy900: '#0E2A47',
@@ -147,11 +148,8 @@ export default function PlayerPicker({ users, value, onChange, label = 'Players'
       }))
       .filter(g => g.names.length > 0);
   }, [open, single, users]);
-  const toggleGroup = (names: string[]) => {
-    const next = new Set(selected);
-    const allIn = names.every(n => next.has(n));
-    for (const n of names) { if (allIn) next.delete(n); else next.add(n); }
-    onChange([...next].join(', '));
+  const toggleGroup = (group: { id: number; names: string[] }) => {
+    onChange([...toggleGroupNames(selected, groups, group)].join(', '));
   };
 
   return (
@@ -231,7 +229,7 @@ export default function PlayerPicker({ users, value, onChange, label = 'Players'
                 {groups.map(g => {
                   const allIn = g.names.every(n => selected.has(n));
                   return (
-                    <TouchableOpacity key={g.id} style={[s.chip, allIn && s.chipOn]} onPress={() => toggleGroup(g.names)}
+                    <TouchableOpacity key={g.id} style={[s.chip, allIn && s.chipOn]} onPress={() => toggleGroup(g)}
                       accessibilityRole="button" accessibilityState={{ selected: allIn }}
                       accessibilityLabel={`${allIn ? 'Remove' : 'Add'} group ${g.name}, ${g.names.length} friends`}>
                       <Ionicons name={allIn ? 'checkmark-circle' : 'people-outline'} size={16} color={allIn ? DS.surface : DS.blue600} />
