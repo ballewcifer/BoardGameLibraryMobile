@@ -6,6 +6,15 @@ This file is duplicated in the companion [BoardGameLibrary](https://github.com/b
 
 ---
 
+## Friend groups (Mobile v3.2.0, Desktop v8.0.0)
+
+- **Group the friends you play with.** Name a group like "Tuesday crew" and add everyone in it to a play in one tap. Create and edit groups from the Friends tab.
+- Removing a group never removes the friends in it. Groups are kept in backups, and your existing library is unchanged.
+- **Phones:** the star and trash buttons on each friend are further apart.
+- **Desktop:** the recap window is always wide enough for its buttons.
+
+---
+
 ## Favorite friends (Mobile v3.1.2, Desktop v7.9.0)
 
 - **Star the friends you play with most.** They are listed in a Favorites section at the top of the Friends list, and come first when you pick players or choose who to lend a game to.

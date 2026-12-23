@@ -61,7 +61,7 @@ Real check-out / check-in tracking
 Add friends, star your favorites so they sit at the top of your list, check games out to them, set due dates, and see at a glance what's out, what's overdue, and what's available.
 
 Play logging
-Log plays with the date, who played, and the winner (or no winner), picked right from that game's player list. Duplicate a play for a rematch. See your group's most-played games, win rates and top winners, and share a recap card of your month or year.
+Log plays with the date, who played, and the winner (or no winner), picked right from that game's player list. Group the friends you play with and add them all to a play in one tap. Duplicate a play for a rematch. See your group's most-played games, win rates and top winners, and share a recap card of your month or year.
 
 Favorites, tags, and filters
 Switch between cards, a covers-only shelf, and a compact table, and pick the card size. Mark favorites, tag games however you like, and filter your library by player count, play time, complexity, best-at count, tags, cooperative vs. competitive, and more. Mark the games you haven't played yet; they get a corner ribbon until you log a play.
@@ -76,7 +76,7 @@ Private and offline
 Your entire library lives on your device. No account required, no ads. Sync with BoardGameGeek and barcode lookups are entirely optional and only talk to those services directly, never ours. Syncing is read-only: Board Game Library never writes plays, ratings, or collection changes back to your BoardGameGeek account.
 
 Backup & restore
-Export your friends, play log, loan history, manually added games, and your favorites, tags, ratings, and custom covers to a file anytime, and restore them on a new device. Your BoardGameGeek games come back with a quick re-sync, then import your backup on top.
+Export your friends and friend groups, play log, loan history, manually added games, and your favorites, tags, ratings, and custom covers to a file anytime, and restore them on a new device. Your BoardGameGeek games come back with a quick re-sync, then import your backup on top.
 
 Board Game Library pairs with a free desktop app for the same lending-library data. See the project page for details.
 ```
@@ -93,13 +93,12 @@ board game,boardgame,bgg,tabletop,library,collection,lending,checkout,tracker,fo
 
 ---
 
-## What's New (release notes) — for v3.1.2
+## What's New (release notes) — for v3.2.0
 
 ```
-- Favorite friends: star the friends you play with most. They sit in a Favorites section at the top of Friends and come first when you pick players or choose who to lend a game to
-- Favorites are kept in backups, and your existing library is unchanged
-- Leaderboard: co-op wins by "All" are totalled separately instead of being ranked as a player
-- New screenshots
+- Friend groups: name a group like "Tuesday crew" and add everyone in it to a play in one tap. Create and edit groups from the Friends tab
+- Groups are kept in backups, and your existing library is unchanged
+- The star and trash buttons on the Friends list are further apart
 ```
 
 ---

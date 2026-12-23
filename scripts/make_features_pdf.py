@@ -46,6 +46,7 @@ FEATURES = [
         "Look up any game: how many times you played it, and when",
         "Most-played games and a win leaderboard",
         "New players become friends automatically",
+        "<b>Friend groups</b>: add your whole crew to a play in one tap",
     ]),
     ("Find the right game", "Never argue about what to play", [
         "Filter by players, best-at, time, complexity, type, tags and favorites",
@@ -111,7 +112,7 @@ RECENT = [
 
 def footer(c, page, total):
     c.setFillColor(INK500); c.setFont("Seg", 8)
-    c.drawString(M, 24, "Board Game Library  |  Mobile v3.1.2  |  Desktop v7.9.0")
+    c.drawString(M, 24, "Board Game Library  |  Mobile v3.2.0  |  Desktop v8.0.0")
     c.drawRightString(W - M, 24, f"{page} / {total}")
     c.setStrokeColor(LINE); c.setLineWidth(0.6); c.line(M, 36, W - M, 36)
 
