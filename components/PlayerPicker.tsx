@@ -4,7 +4,7 @@
  */
 import { useState, useMemo } from 'react';
 import {
-  View, Text, TouchableOpacity, Pressable, TextInput, FlatList, StyleSheet, KeyboardAvoidingView,
+  View, Text, TouchableOpacity, Pressable, TextInput, FlatList, ScrollView, StyleSheet, KeyboardAvoidingView,
 } from 'react-native';
 import AppModal, { SheetBody, SheetHandle } from './Sheet';
 import { Ionicons } from '@expo/vector-icons';
@@ -136,6 +136,24 @@ export default function PlayerPicker({ users, value, onChange, label = 'Players'
 
   const clear = () => onChange('');
 
+  // Groups of friends ("Tuesday crew"): one tap adds all of them; tapping again, with all of them
+  // already chosen, takes them off. Read when the sheet opens, so a group edited elsewhere shows up.
+  const groups = useMemo(() => {
+    if (!open || single) return [];
+    return db.listFriendGroups()
+      .map(g => ({
+        id: g.id, name: g.name,
+        names: g.user_ids.map(id => users.find(u => u.id === id)).filter((u): u is User => !!u).map(fullName),
+      }))
+      .filter(g => g.names.length > 0);
+  }, [open, single, users]);
+  const toggleGroup = (names: string[]) => {
+    const next = new Set(selected);
+    const allIn = names.every(n => next.has(n));
+    for (const n of names) { if (allIn) next.delete(n); else next.add(n); }
+    onChange([...next].join(', '));
+  };
+
   return (
     <>
       <TouchableOpacity
@@ -204,6 +222,26 @@ export default function PlayerPicker({ users, value, onChange, label = 'Players'
               <Ionicons name="add" size={20} color={DS.surface} />
             </TouchableOpacity>
           </View>
+
+          {groups.length > 0 && (
+            <View style={s.groupsBlock}>
+              <Text style={s.groupTxt} accessibilityRole="header">Groups</Text>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled"
+                contentContainerStyle={s.chipRow}>
+                {groups.map(g => {
+                  const allIn = g.names.every(n => selected.has(n));
+                  return (
+                    <TouchableOpacity key={g.id} style={[s.chip, allIn && s.chipOn]} onPress={() => toggleGroup(g.names)}
+                      accessibilityRole="button" accessibilityState={{ selected: allIn }}
+                      accessibilityLabel={`${allIn ? 'Remove' : 'Add'} group ${g.name}, ${g.names.length} friends`}>
+                      <Ionicons name={allIn ? 'checkmark-circle' : 'people-outline'} size={16} color={allIn ? DS.surface : DS.blue600} />
+                      <Text style={[s.chipTxt, allIn && s.chipTxtOn]}>{g.name} ({g.names.length})</Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </ScrollView>
+            </View>
+          )}
 
           {(users.length > 0 || orphanNames.length > 0) && (
             <FlatList
@@ -352,6 +390,35 @@ const makeStyles = (DS: Palette) => StyleSheet.create({
     letterSpacing: 0.4,
     textTransform: 'uppercase',
     paddingTop: SP.sm,
+  },
+  groupsBlock: {
+    marginBottom: SP.sm,
+  },
+  chipRow: {
+    gap: SP.sm,
+    paddingVertical: SP.sm,
+  },
+  chip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SP.xs,
+    borderWidth: 1,
+    borderColor: DS.blue600,
+    borderRadius: R.pill,
+    paddingVertical: SP.sm,
+    paddingHorizontal: SP.md,
+    backgroundColor: DS.surface,
+  },
+  chipOn: {
+    backgroundColor: DS.blue600,
+  },
+  chipTxt: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: DS.blue600,
+  },
+  chipTxtOn: {
+    color: DS.surface,
   },
   rowHint: {
     fontSize: 11,

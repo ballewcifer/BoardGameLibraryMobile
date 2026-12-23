@@ -16,7 +16,7 @@ export interface SqlDb {
   runSync(sql: string, params?: any[]): { lastInsertRowId: number };
 }
 
-export const BACKUP_VERSION = 5;
+export const BACKUP_VERSION = 6;
 
 export interface ImportResult {
   games:          number;
@@ -25,6 +25,8 @@ export interface ImportResult {
   plays:          number;
   loans:          number;
   customisations: number;
+  /** Friend groups added (groups already here by name are left alone, only gaining missing friends). */
+  groups:         number;
   /** Already on this device, or not importable. */
   skipped:        number;
   /** Plays / loans / customisations whose game isn't on this device. */
@@ -77,7 +79,18 @@ export function collectTables(db: SqlDb) {
     "   OR own = 0 OR (bgg_status IS NOT NULL AND bgg_status != 'own')"
   );
 
-  return { members, games, collections, game_collections, plays, loans, customisations };
+  // Groups of friends. Members go by name, not id, since ids differ between devices.
+  const friend_groups = db.getAllSync<{ id: number; name: string; created_at: string }>(
+    'SELECT * FROM friend_groups ORDER BY id').map(g => ({
+      name: g.name,
+      created_at: g.created_at,
+      members: db.getAllSync<{ first_name: string; last_name: string }>(
+        'SELECT users.first_name, users.last_name FROM friend_group_members ' +
+        'JOIN users ON users.id = friend_group_members.user_id WHERE friend_group_members.group_id = ? ' +
+        'ORDER BY users.id', [g.id]),
+    }));
+
+  return { members, games, collections, game_collections, plays, loans, customisations, friend_groups };
 }
 
 // ── Import ────────────────────────────────────────────────────────────────────
@@ -94,7 +107,7 @@ export function restoreTables(
   db: SqlDb, data: any, imagePaths: Record<number, string> = {},
 ): ImportResult {
   const counts: ImportResult = {
-    games: 0, collections: 0, members: 0, plays: 0, loans: 0, customisations: 0, skipped: 0, noGame: 0,
+    games: 0, collections: 0, members: 0, plays: 0, loans: 0, customisations: 0, groups: 0, skipped: 0, noGame: 0,
   };
   const gameExists = (id: number) =>
     !!db.getFirstSync('SELECT bgg_id FROM games WHERE bgg_id = ?', [id]);
@@ -137,6 +150,25 @@ export function restoreTables(
       );
       userIdMap[m.id] = r.lastInsertRowId;
       counts.members++;
+    }
+  }
+
+  // ── Friend groups ────────────────────────────────────────────────────────
+  // A group with the same name already here keeps its own members and only gains the missing
+  // ones; nothing is ever removed.
+  for (const g of (data.friend_groups ?? [])) {
+    if (!g?.name) continue;
+    let gid = db.getFirstSync<{ id: number }>(
+      'SELECT id FROM friend_groups WHERE name = ? COLLATE NOCASE', [g.name])?.id;
+    if (gid == null) {
+      gid = db.runSync('INSERT INTO friend_groups (name, created_at) VALUES (?, ?)',
+        [g.name, g.created_at ?? nowIso()]).lastInsertRowId;
+      counts.groups++;
+    }
+    for (const m of (g.members ?? [])) {
+      const u = db.getFirstSync<{ id: number }>(
+        'SELECT id FROM users WHERE first_name = ? AND last_name = ?', [m.first_name, m.last_name]);
+      if (u) db.runSync('INSERT OR IGNORE INTO friend_group_members (group_id, user_id) VALUES (?, ?)', [gid, u.id]);
     }
   }
 
@@ -237,6 +269,7 @@ export function summarizeImport(c: ImportResult): string {
     `Plays: +${c.plays}`,
     `Loans: +${c.loans}`,
     `Game details applied: ${c.customisations}`,
+    ...(c.groups > 0 ? [`Friend groups: +${c.groups}`] : []),
     `Already here / skipped: ${c.skipped}`,
   ];
   if (c.noGame > 0) {

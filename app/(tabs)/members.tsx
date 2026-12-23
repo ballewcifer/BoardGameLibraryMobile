@@ -7,6 +7,7 @@ import type { User } from '../../lib/types';
 import ScreenHeader from '../../components/ScreenHeader';
 import FirstVisitHint from '../../components/FirstVisitHint';
 import FriendFormModal from '../../components/FriendFormModal';
+import FriendGroupsModal from '../../components/FriendGroupsModal';
 import { formatDateUS } from '../../lib/format';
 import { router } from 'expo-router';
 import FriendDetailView from '../../components/FriendDetailView';
@@ -45,6 +46,7 @@ export default function Members({ isActive = true }: { isActive?: boolean }) {
   const [modalOpen, setModalOpen]   = useState(false);
   const [editing, setEditing]       = useState<User | null>(null);
   const [refreshing, setRefreshing] = useState(false);
+  const [groupsOpen, setGroupsOpen] = useState(false);
 
   // Wide screens: the list on the left, the picked friend's plays and loans on the right.
   const { split, listWidth, paneWidth } = useSplit();
@@ -89,9 +91,15 @@ export default function Members({ isActive = true }: { isActive?: boolean }) {
       <ScreenHeader
         title="Friends"
         right={
-          <TouchableOpacity onPress={openAdd} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }} accessibilityRole="button" accessibilityLabel="Add new friend">
-            <Ionicons name="person-add-outline" size={24} color="#fff" />
-          </TouchableOpacity>
+          <>
+            <TouchableOpacity onPress={() => setGroupsOpen(true)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }} accessibilityRole="button" accessibilityLabel="Friend groups">
+              <Ionicons name="people-circle-outline" size={26} color="#fff" />
+            </TouchableOpacity>
+            <View style={{ width: SP.md }} />
+            <TouchableOpacity onPress={openAdd} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }} accessibilityRole="button" accessibilityLabel="Add new friend">
+              <Ionicons name="person-add-outline" size={24} color="#fff" />
+            </TouchableOpacity>
+          </>
         }
       />
 
@@ -116,15 +124,18 @@ export default function Members({ isActive = true }: { isActive?: boolean }) {
               {u.bgg_username ? <Text style={s.since}>BGG: {u.bgg_username}</Text> : null}
               <Text style={s.since}>Friend since {formatDateUS(u.created_at)}</Text>
             </TouchableOpacity>
-            <TouchableOpacity onPress={() => toggleFavorite(u)} style={s.removeBtn} accessibilityRole="button"
-              accessibilityState={{ selected: !!u.is_favorite }}
-              accessibilityLabel={u.is_favorite ? `Remove ${u.first_name} ${u.last_name} from favorites` : `Add ${u.first_name} ${u.last_name} to favorites`}
-              hitSlop={{ top: 8, bottom: 8, left: 8, right: 4 }}>
-              <Ionicons name={u.is_favorite ? 'star' : 'star-outline'} size={22} color={u.is_favorite ? DS.starFill : DS.ink500} />
-            </TouchableOpacity>
-            <TouchableOpacity onPress={() => remove(u)} style={s.removeBtn} accessibilityRole="button" accessibilityLabel={`Remove ${u.first_name} ${u.last_name}`} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-              <Ionicons name="trash-outline" size={20} color={DS.dangerSolid} />
-            </TouchableOpacity>
+            {/* Star and trash sit well apart so a tap on one can't land on the other. */}
+            <View style={s.actions}>
+              <TouchableOpacity onPress={() => toggleFavorite(u)} style={s.removeBtn} accessibilityRole="button"
+                accessibilityState={{ selected: !!u.is_favorite }}
+                accessibilityLabel={u.is_favorite ? `Remove ${u.first_name} ${u.last_name} from favorites` : `Add ${u.first_name} ${u.last_name} to favorites`}
+                hitSlop={{ top: 8, bottom: 8, left: 4, right: 0 }}>
+                <Ionicons name={u.is_favorite ? 'star' : 'star-outline'} size={22} color={u.is_favorite ? DS.starFill : DS.ink500} />
+              </TouchableOpacity>
+              <TouchableOpacity onPress={() => remove(u)} style={s.removeBtn} accessibilityRole="button" accessibilityLabel={`Remove ${u.first_name} ${u.last_name}`} hitSlop={{ top: 8, bottom: 8, left: 0, right: 4 }}>
+                <Ionicons name="trash-outline" size={20} color={DS.dangerSolid} />
+              </TouchableOpacity>
+            </View>
           </View>
         )}
       />
@@ -143,6 +154,8 @@ export default function Members({ isActive = true }: { isActive?: boolean }) {
           )}
         </View>
       ) : null}
+
+      <FriendGroupsModal visible={groupsOpen} onClose={() => setGroupsOpen(false)} users={users} />
 
       <FriendFormModal
         visible={modalOpen}
@@ -170,6 +183,7 @@ const makeStyles = (DS: Palette) => StyleSheet.create({
   info:         { flex: 1 },
   name:         { fontSize: 15, fontWeight: '600', color: DS.ink900 },
   since:        { fontSize: 12, color: DS.ink500, marginTop: 2 },
+  actions:      { flexDirection: 'row', alignItems: 'center', gap: SP.xxl },
   removeBtn:    { padding: SP.sm },
   empty:        { textAlign: 'center', color: DS.ink500, marginTop: 40, fontStyle: 'italic', fontSize: 14 },
   modalRoot:    { flex: 1 },

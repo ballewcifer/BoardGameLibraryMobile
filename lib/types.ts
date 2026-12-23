@@ -45,6 +45,15 @@ export interface Game {
   bgg_status?: string | null;
 }
 
+/** A named set of friends ("Game night crew") that can be added to a play in one tap. */
+export interface FriendGroup {
+  id: number;
+  name: string;
+  created_at: string;
+  /** The friends in the group, as user ids. */
+  user_ids: number[];
+}
+
 export interface User {
   id: number;
   first_name: string;

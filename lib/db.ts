@@ -1,5 +1,5 @@
 import * as SQLite from 'expo-sqlite';
-import type { Game, User, Loan, Play, Stats } from './types';
+import type { Game, User, Loan, Play, Stats, FriendGroup } from './types';
 
 let _db: SQLite.SQLiteDatabase | null = null;
 
@@ -90,6 +90,16 @@ export function initDb(): void {
       game_id       INTEGER NOT NULL REFERENCES games(bgg_id) ON DELETE CASCADE,
       collection_id INTEGER NOT NULL REFERENCES collections(id) ON DELETE CASCADE,
       PRIMARY KEY (game_id, collection_id)
+    );
+    CREATE TABLE IF NOT EXISTS friend_groups (
+      id         INTEGER PRIMARY KEY AUTOINCREMENT,
+      name       TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS friend_group_members (
+      group_id INTEGER NOT NULL REFERENCES friend_groups(id) ON DELETE CASCADE,
+      user_id  INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      PRIMARY KEY (group_id, user_id)
     );
     CREATE INDEX IF NOT EXISTS idx_gc_collection ON game_collections(collection_id);
     CREATE INDEX IF NOT EXISTS idx_gc_game       ON game_collections(game_id);
@@ -510,6 +520,57 @@ export function setUserFavorite(userId: number, favorite: boolean): void {
 
 export function deleteUser(userId: number): void {
   getDb().runSync('DELETE FROM users WHERE id = ?', [userId]);
+}
+
+// ── Friend groups ─────────────────────────────────────────────────────────────
+
+/** Every group with its members, A to Z. A friend who is removed simply drops out of their groups. */
+export function listFriendGroups(): FriendGroup[] {
+  const db = getDb();
+  const groups = db.getAllSync<Omit<FriendGroup, 'user_ids'>>(
+    'SELECT * FROM friend_groups ORDER BY name COLLATE NOCASE');
+  const links = db.getAllSync<{ group_id: number; user_id: number }>(
+    'SELECT group_id, user_id FROM friend_group_members');
+  return groups.map(g => ({ ...g, user_ids: links.filter(l => l.group_id === g.id).map(l => l.user_id) }));
+}
+
+/** Is another group already using this name (ignoring case)? */
+export function friendGroupNameTaken(name: string, exceptId?: number): boolean {
+  const row = getDb().getFirstSync<{ id: number }>(
+    'SELECT id FROM friend_groups WHERE name = ? COLLATE NOCASE AND id != ?', [name.trim(), exceptId ?? -1]);
+  return !!row;
+}
+
+function setGroupMembers(groupId: number, userIds: number[]): void {
+  const db = getDb();
+  db.runSync('DELETE FROM friend_group_members WHERE group_id = ?', [groupId]);
+  for (const uid of new Set(userIds)) {
+    db.runSync('INSERT OR IGNORE INTO friend_group_members (group_id, user_id) VALUES (?, ?)', [groupId, uid]);
+  }
+}
+
+export function addFriendGroup(name: string, userIds: number[]): number {
+  const clean = name.trim();
+  if (!clean) throw new Error('A group needs a name.');
+  if (friendGroupNameTaken(clean)) throw new Error('There is already a group with that name.');
+  const r = getDb().runSync('INSERT INTO friend_groups (name, created_at) VALUES (?, ?)', [clean, nowIso()]);
+  setGroupMembers(r.lastInsertRowId, userIds);
+  return r.lastInsertRowId;
+}
+
+export function updateFriendGroup(groupId: number, name: string, userIds: number[]): void {
+  const clean = name.trim();
+  if (!clean) throw new Error('A group needs a name.');
+  if (friendGroupNameTaken(clean, groupId)) throw new Error('There is already a group with that name.');
+  getDb().runSync('UPDATE friend_groups SET name = ? WHERE id = ?', [clean, groupId]);
+  setGroupMembers(groupId, userIds);
+}
+
+/** Removes only the group. The friends in it stay on the friends list. */
+export function deleteFriendGroup(groupId: number): void {
+  const db = getDb();
+  db.runSync('DELETE FROM friend_group_members WHERE group_id = ?', [groupId]);
+  db.runSync('DELETE FROM friend_groups WHERE id = ?', [groupId]);
 }
 
 // ── Loans ─────────────────────────────────────────────────────────────────────

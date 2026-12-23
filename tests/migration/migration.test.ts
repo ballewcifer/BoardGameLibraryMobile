@@ -4,7 +4,11 @@
 //
 // Run:  npm run test:migration
 import assert from 'node:assert/strict';
-import { initDb, getDb, getOrCreateCollection } from '../../lib/db.ts';
+import {
+  initDb, getDb, getOrCreateCollection,
+  listFriendGroups, addFriendGroup, updateFriendGroup, deleteFriendGroup, deleteUser, friendGroupNameTaken,
+} from '../../lib/db.ts';
+import { collectTables, restoreTables } from '../../lib/backupCore.ts';
 
 // Columns added by later versions' migrations in initDb(). Dropping them rebuilds an older layout.
 const ADDED: [string, string][] = [
@@ -18,6 +22,10 @@ const db = getDb();
 for (const [t, c] of ADDED) db.execSync(`ALTER TABLE ${t} DROP COLUMN ${c}`);
 const cols = (t: string) => db.getAllSync<{ name: string }>(`PRAGMA table_info(${t})`).map(r => r.name);
 for (const [t, c] of ADDED) assert.ok(!cols(t).includes(c), `old layout should lack ${t}.${c}`);
+// Tables added by later versions (friend groups, 3.2.0) are missing from an older library too.
+db.execSync('DROP TABLE friend_group_members; DROP TABLE friend_groups;');
+const tableNames = () => db.getAllSync<{ name: string }>("SELECT name FROM sqlite_master WHERE type = 'table'").map(r => r.name);
+assert.ok(!tableNames().includes('friend_groups'), 'old layout should lack friend_groups');
 
 db.execSync(`
   INSERT INTO games (bgg_id, name, own, categories) VALUES (1, 'Catan', 1, 'Economic'), (2, 'Azul', 1, 'Abstract');
@@ -50,5 +58,41 @@ assert.equal(after.plays.length, 3);
 // The case-insensitive username lookup reuses the existing collection instead of creating a second.
 assert.equal(getOrCreateCollection('Ballewcifer', 'Ballewcifer'), 1);
 assert.equal(db.getFirstSync<{ n: number }>('SELECT COUNT(*) AS n FROM collections')!.n, 1);
+
+// ── Friend groups (new tables, added by the migration; nothing existing may change) ──
+assert.ok(tableNames().includes('friend_groups') && tableNames().includes('friend_group_members'), 'groups tables should be created');
+assert.deepEqual(listFriendGroups(), []);
+const tim = db.getFirstSync<{ id: number }>("SELECT id FROM users WHERE first_name = 'Tim'")!.id;
+const sam = db.getFirstSync<{ id: number }>("SELECT id FROM users WHERE first_name = 'Sam'")!.id;
+const crew = addFriendGroup('  Tuesday crew ', [tim, sam, sam]);
+assert.deepEqual(listFriendGroups().map(g => [g.name, g.user_ids.length]), [['Tuesday crew', 2]], 'trimmed name, duplicate member ignored');
+assert.ok(friendGroupNameTaken('tuesday CREW'), 'names are unique ignoring case');
+assert.throws(() => addFriendGroup('TUESDAY crew', []), /already a group/);
+assert.throws(() => addFriendGroup('   ', []), /needs a name/);
+updateFriendGroup(crew, 'Game night', [sam]);
+assert.deepEqual(listFriendGroups().map(g => [g.name, g.user_ids]), [['Game night', [sam]]]);
+
+// A backup carries the groups, by friend name, and restoring it onto a library that still has them changes nothing.
+const backup = JSON.parse(JSON.stringify(collectTables(db)));
+assert.deepEqual(backup.friend_groups.map((g: any) => [g.name, g.members.map((m: any) => m.first_name)]), [['Game night', ['Sam']]]);
+assert.equal(restoreTables(db, backup).groups, 0);
+assert.equal(listFriendGroups().length, 1);
+
+// Restore after the group was deleted: it comes back with its member.
+deleteFriendGroup(crew);
+assert.equal(listFriendGroups().length, 0);
+assert.equal(restoreTables(db, backup).groups, 1);
+assert.deepEqual(listFriendGroups().map(g => [g.name, g.user_ids.length]), [['Game night', 1]]);
+
+// Removing a friend only takes them out of the group; removing a group leaves the friends.
+const loansBefore = db.getFirstSync<{ n: number }>('SELECT COUNT(*) AS n FROM loans')!.n;
+updateFriendGroup(listFriendGroups()[0].id, 'Game night', [tim, sam]);
+assert.equal(listFriendGroups()[0].user_ids.length, 2);
+deleteUser(tim);
+assert.deepEqual(listFriendGroups()[0].user_ids, [sam], 'removed friend leaves the group, the other stays');
+db.runSync('INSERT INTO users (first_name, last_name, created_at) VALUES (?, ?, ?)', ['Tim', 'B', '2026-09-01T00:00:00']);
+assert.equal(db.getFirstSync<{ n: number }>('SELECT COUNT(*) AS n FROM loans')!.n, loansBefore, 'loans unaffected');
+deleteFriendGroup(listFriendGroups()[0].id);
+assert.equal(db.getFirstSync<{ n: number }>('SELECT COUNT(*) AS n FROM users')!.n, 2, 'deleting a group keeps the friends');
 
 console.log(`migration OK: ${TABLES.map(t => `${t}=${after[t].length}`).join(', ')}`);
