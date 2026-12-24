@@ -41,7 +41,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        device: [iphone, ipad13, ipad11, iphone-duo, iphone-duo-open]
+        device: [ipad11, iphone-duo, iphone-duo-open]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4

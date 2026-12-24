@@ -89,6 +89,6 @@ appId: com.ballewcifer.boardgamelibrary
 - waitForAnimationToEnd
 - tapOn: "Select players.*"
 - waitForAnimationToEnd
-- tapOn: "Add group Tuesday crew.*"
+- tapOn: "Add group Heavy games.*"
 - waitForAnimationToEnd
 - takeScreenshot: 13-group-pick
