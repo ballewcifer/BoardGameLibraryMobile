@@ -1,0 +1,65 @@
+Running on shot-iphone-duo - iOS 27.1 - B62D864F-7489-4877-901C-6EB6CEBF7005
+ > Flow phone
+Launch app "com.ballewcifer.boardgamelibrary"... COMPLETED
+Assert that "Quick actions" is visible... COMPLETED
+Wait for animation to end... COMPLETED
+Take screenshot 01-dashboard... COMPLETED
+Tap on "Games"... COMPLETED
+Assert that "Search games" is visible... COMPLETED
+Wait for animation to end within 8000 ms... COMPLETED
+Take screenshot 02-games... COMPLETED
+Tap on "Azul.*"... COMPLETED
+Wait for animation to end within 8000 ms...WARNING: GL pipe is running in software mode (Renderer ID=0x1020400)
+ COMPLETED
+Take screenshot 03-game-detail... COMPLETED
+Run flow when Platform is IOS and "Back to games list" is visible...
+  Tap on point (12%,7%)... COMPLETED
+Run flow when Platform is IOS and "Back to games list" is visible... COMPLETED
+Run flow when Platform is ANDROID and "Back to games list" is visible...
+Run flow when Platform is ANDROID and "Back to games list" is visible... SKIPPED
+Wait for animation to end... COMPLETED
+Tap on "Filters.*"... COMPLETED
+Wait for animation to end... COMPLETED
+Take screenshot 04-filters... COMPLETED
+Tap on "Close"... COMPLETED
+Wait for animation to end... COMPLETED
+Tap on "Plays"... COMPLETED
+Wait for animation to end... COMPLETED
+Take screenshot 05-play-log... COMPLETED
+Tap on "Leaderboard"... COMPLETED
+Wait for animation to end... COMPLETED
+Take screenshot 06-leaderboard... COMPLETED
+Tap on "Stats"... COMPLETED
+Wait for animation to end... COMPLETED
+Take screenshot 07-stats... COMPLETED
+Tap on "Share a recap.*"... COMPLETED
+Wait for animation to end within 8000 ms... COMPLETED
+Take screenshot 08-recap-card... COMPLETED
+Tap on ".*Tap to learn what this means", Index: 0... COMPLETED
+Wait for animation to end... COMPLETED
+Take screenshot 09-recap-explained... COMPLETED
+Tap on "Done"... COMPLETED
+Tap on "Close recap"... COMPLETED
+Wait for animation to end... COMPLETED
+Tap on "Lending"... COMPLETED
+Wait for animation to end... COMPLETED
+Take screenshot 10-lending... COMPLETED
+Tap on "Friends"... COMPLETED
+Wait for animation to end... COMPLETED
+Take screenshot 11-friends... COMPLETED
+Tap on "Friend groups"... COMPLETED
+Wait for animation to end... COMPLETED
+Take screenshot 12-friend-groups... COMPLETED
+Tap on "Close", Index: 0... COMPLETED
+Wait for animation to end... COMPLETED
+Tap on "Games"... COMPLETED
+Wait for animation to end... COMPLETED
+Tap on "Azul.*"... COMPLETED
+Wait for animation to end within 8000 ms... COMPLETED
+Tap on "Log a play for this game"... COMPLETED
+Wait for animation to end... COMPLETED
+Tap on "Select players.*"... COMPLETED
+Wait for animation to end... COMPLETED
+Tap on "Add group Tuesday crew.*"... COMPLETED
+Wait for animation to end... COMPLETED
+Take screenshot 13-group-pick... COMPLETED
