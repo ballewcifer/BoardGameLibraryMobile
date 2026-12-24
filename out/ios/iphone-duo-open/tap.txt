@@ -1,5 +1,0 @@
-Running on shot-iphone-duo-open - iOS 27.1 - 3580F4CB-9B5B-47DA-8018-F974D0C14938
- > Flow diag
-Tap on point (27%,92%)... COMPLETED
-Wait for animation to end... COMPLETED
-Take screenshot diag-maestro... COMPLETED

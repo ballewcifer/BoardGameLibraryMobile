@@ -7,10 +7,41 @@ permissions:
   contents: write
 
 jobs:
+  mac:
+    name: macOS app
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install pillow certifi keyring tkcalendar
+      - name: Use a bigger screen
+        run: swift kit/bigscreen.swift
+      - name: Capture
+        working-directory: kit
+        env:
+          BGL_SOURCE: ${{ github.workspace }}/desktop
+        run: |
+          python build_demo.py
+          python capture_windows.py
+      - name: Save the pictures on the branch
+        if: always()
+        run: |
+          mkdir -p out/macos && cp kit/out/macos/*.png out/macos/ || true
+          git config user.name screenshots && git config user.email screenshots@users.noreply.github.com
+          git add out && git commit -m "macOS screenshots" || exit 0
+          for i in 1 2 3 4 5 6; do git pull --rebase && git push && exit 0; sleep 15; done; exit 1
+
   ios:
-    name: iPhone, iPad and Duo
+    name: ${{ matrix.device }}
     runs-on: xcode-27
-    timeout-minutes: 35
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        device: [iphone, ipad13, ipad11, iphone-duo, iphone-duo-open]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -20,7 +51,7 @@ jobs:
       - name: Get Maestro and the simulator build
         env:
           MAESTRO_ZIP: https://github.com/mobile-dev-inc/maestro/releases/download/cli-2.14.0/maestro.zip
-          APP_URL: https://expo.dev/artifacts/eas/lJejPShrHaJxJR5tpXOc1KGYq1-tT_A-B4iK0MDV18g.tar.gz
+          APP_URL: https://expo.dev/artifacts/eas/_Eozv17PWQdRk5MdtTaKia0ZRGJpZrXdsur7IrPta1U.tar.gz
         run: |
           curl -sL --fail -o "$RUNNER_TEMP/maestro.zip" "$MAESTRO_ZIP"
           unzip -q "$RUNNER_TEMP/maestro.zip" -d "$RUNNER_TEMP/m"
@@ -29,11 +60,12 @@ jobs:
           curl -sL --fail -o "$RUNNER_TEMP/app.tar.gz" "$APP_URL"
           tar -xzf "$RUNNER_TEMP/app.tar.gz" -C "$RUNNER_TEMP/app"
       - name: Build the unfold helper
+        if: matrix.device == 'iphone-duo-open'
         run: clang -fobjc-arc -framework Foundation -framework IOKit -o "$RUNNER_TEMP/duo_unfold" kit/duo_unfold.m
       - name: Capture
-        timeout-minutes: 25
+        timeout-minutes: 45
         env:
-          ONLY: iphone-duo-open
+          ONLY: ${{ matrix.device }}
           DUO_UNFOLD: ${{ runner.temp }}/duo_unfold
           MAESTRO_CLI_NO_ANALYTICS: '1'
           MAESTRO_DRIVER_STARTUP_TIMEOUT: '180000'
@@ -42,4 +74,5 @@ jobs:
         if: always()
         run: |
           git config user.name screenshots && git config user.email screenshots@users.noreply.github.com
-          git add out && git commit -m "iOS screenshots" && git push || echo "nothing to save"
+          git add out && git commit -m "${{ matrix.device }} screenshots" || exit 0
+          for i in 1 2 3 4 5 6 7 8; do git pull --rebase && git push && exit 0; sleep 20; done; exit 1
