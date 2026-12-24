@@ -35,7 +35,7 @@ appId: com.ballewcifer.boardgamelibrary
       platform: Android
       visible: "Back to games list"
     commands:
-      - tapOn: "Back to games list"
+      - back
 - waitForAnimationToEnd
 - tapOn: "Filters.*"
 - waitForAnimationToEnd
@@ -71,3 +71,24 @@ appId: com.ballewcifer.boardgamelibrary
 - tapOn: "Friends"
 - waitForAnimationToEnd
 - takeScreenshot: 11-friends
+
+- tapOn: "Friend groups"
+- waitForAnimationToEnd
+- takeScreenshot: 12-friend-groups
+- tapOn:
+    text: "Close"
+    index: 0
+- waitForAnimationToEnd
+
+- tapOn: "Games"
+- waitForAnimationToEnd
+- tapOn: "Azul.*"
+- waitForAnimationToEnd:
+    timeout: 8000
+- tapOn: "Log a play for this game"
+- waitForAnimationToEnd
+- tapOn: "Select players.*"
+- waitForAnimationToEnd
+- tapOn: "Add group Tuesday crew.*"
+- waitForAnimationToEnd
+- takeScreenshot: 13-group-pick
