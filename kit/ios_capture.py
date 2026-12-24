@@ -17,9 +17,9 @@ APP = sys.argv[1]
 OUT = Path(sys.argv[2])
 BUNDLE = "com.ballewcifer.boardgamelibrary"
 DEVICES = [  # folder, simulator device type, needed iOS version (prefix)
-    ("iphone", "iPhone 14 Plus", "27.0"),
-    ("ipad13", "iPad Pro 13-inch (M5)", "27.0"),
-    ("ipad11", "iPad Pro 11-inch (M5)", "27.0"),
+    ("iphone", "iPhone 14 Plus", "27.1"),
+    ("ipad13", "iPad Pro 13-inch (M5)", "27.1"),
+    ("ipad11", "iPad Pro 11-inch (M5)", "27.1"),
     ("iphone-duo", "iPhone Duo", "27.1"),
     ("iphone-duo-open", "iPhone Duo", "27.1"),
 ]
@@ -125,7 +125,15 @@ def main() -> None:
                 simctl("shutdown", udid, check=False)
                 continue
             log = dest / "maestro.log"
-            with open(log, "w") as out:
+            for attempt in (1, 2):  # the driver sometimes never starts; a fresh boot clears it
+              if attempt == 2:
+                if list(work.rglob("0*.png")) or list((Path.home() / ".maestro" / "tests").rglob("0*.png")):
+                    break
+                print("no pictures, restarting the simulator", flush=True)
+                simctl("shutdown", udid, check=False)
+                simctl("boot", udid)
+                simctl("bootstatus", udid, "-b")
+              with open(log, "w") as out:
                 try:
                     subprocess.run(["maestro", "--device", udid, "test", "--test-output-dir", str(work),
                                     str(KIT / "maestro" / "phone.yaml")], stdout=out, stderr=subprocess.STDOUT, timeout=600)
