@@ -17,9 +17,9 @@ APP = sys.argv[1]
 OUT = Path(sys.argv[2])
 BUNDLE = "com.ballewcifer.boardgamelibrary"
 DEVICES = [  # folder, simulator device type, needed iOS version (prefix)
-    ("iphone", "iPhone 14 Plus", "27.1"),
-    ("ipad13", "iPad Pro 13-inch (M5)", "27.1"),
-    ("ipad11", "iPad Pro 11-inch (M5)", "27.1"),
+    ("iphone", "iPhone 14 Plus", "27.0"),
+    ("ipad13", "iPad Pro 13-inch (M5)", "27.0"),
+    ("ipad11", "iPad Pro 11-inch (M5)", "27.0"),
     ("iphone-duo", "iPhone Duo", "27.1"),
     ("iphone-duo-open", "iPhone Duo", "27.1"),
 ]
@@ -75,8 +75,8 @@ def unfold(udid: str, dest: Path) -> None:
         f.rename(dest / f.name.replace("_final", "_opened"))
 
 
-def open_screens(udid: str, dest: Path) -> None:
-    """Unfolded Duo: taps cannot reach the inner screen, so jump to each screen by link."""
+def open_screens(udid: str, dest: Path, display: str = "3") -> None:
+    """Jump to each screen by link: for the unfolded Duo, or when Maestro will not start."""
     prefs = Path.home() / "Library/Developer/CoreSimulator/Devices" / udid / "data/Library/Preferences"
     prefs.mkdir(parents=True, exist_ok=True)
     with open(prefs / "com.apple.launchservices.schemeapproval.plist", "wb") as f:  # no "Open in app?" prompt
@@ -91,7 +91,7 @@ def open_screens(udid: str, dest: Path) -> None:
             simctl("terminate", udid, BUNDLE, check=False)
             simctl("openurl", udid, f"bgl://{route}", check=False)
         time.sleep(30)
-        simctl("io", udid, "screenshot", "--display=3", str(dest / f"{name}.png"))
+        simctl("io", udid, "screenshot", f"--display={display}", str(dest / f"{name}.png"))
     print(dest.name, "pictures:", len([f for f in dest.glob("[0-9]*.png")]))
 
 def main() -> None:
@@ -136,7 +136,7 @@ def main() -> None:
               with open(log, "w") as out:
                 try:
                     subprocess.run(["maestro", "--device", udid, "test", "--test-output-dir", str(work),
-                                    str(KIT / "maestro" / "phone.yaml")], stdout=out, stderr=subprocess.STDOUT, timeout=600)
+                                    str(KIT / "maestro" / "phone.yaml")], stdout=out, stderr=subprocess.STDOUT, timeout=420)
                 except subprocess.TimeoutExpired:
                     print("maestro ran out of time")
             print("\n".join(log.read_text(errors="replace").splitlines()[-40:]), flush=True)
@@ -145,6 +145,9 @@ def main() -> None:
                 if f.name[:2].isdigit():
                     shutil.copyfile(f, dest / f.name)
             shutil.rmtree(Path.home() / ".maestro" / "tests", ignore_errors=True)
+            if not list(dest.glob("0*.png")):
+                print("Maestro gave nothing; using links", flush=True)
+                open_screens(udid, dest, "1")
             final_shots(udid, dest)
             print(folder, "pictures:", len([f for f in dest.glob("*.png") if f.name[0] != "_"]))
             simctl("shutdown", udid, check=False)
